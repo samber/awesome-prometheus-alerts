@@ -51,6 +51,11 @@ pending periods. Their synthetic samples follow these producer contracts:
   cloud provider errors are counted per `controller`, `method`, `provider`, `error` and
   `nodepool`, and `Cluster.Synced()` sets `karpenter_cluster_state_synced` to 1 or 0 with no labels.
   `NodeClaimNotFoundError` and `InsufficientCapacityError` stay quiet.
+- [Kyverno v1.20.0 pkg/metrics/controller.go, lines 36–77](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/metrics/controller.go#L36-L77)
+  and [pkg/breaker/breaker.go](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/breaker/breaker.go):
+  Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
+  `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
+  admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
 - [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
