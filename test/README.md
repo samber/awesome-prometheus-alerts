@@ -56,6 +56,15 @@ pending periods. Their synthetic samples follow these producer contracts:
   Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
   `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
   admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
+- [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
+  and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
+  the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
+  failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [CloudNativePG 1.30.1 pg_collector.go, lines 108–215](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/pkg/management/postgres/webserver/metricserver/pg_collector.go#L108-L215)
+  and [default-monitoring.yaml, lines 110–200](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/config/manager/default-monitoring.yaml#L110-L200):
+  `cnpg_collector_up` carries `cluster`, the WAL archive gauge has `value="ready"|"done"`,
+  `pg_stat_archiver` runs only on the primary and reports -1 for a time that was never set,
+  and the replication lag query reports 0 once everything received has been replayed.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.
