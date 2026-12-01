@@ -128,7 +128,7 @@ groups:
         description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing metric points ({{ $value | humanize }}/s), likely due to backpressure.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpentelemetryCollectorExporterEnqueueFailedSpans
-      expr: 'rate(otelcol_exporter_enqueue_failed_spans_total[5m]) > 0.05'
+      expr: 'rate(otelcol_exporter_enqueue_failed_spans[5m]) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -137,7 +137,7 @@ groups:
         description: "OpenTelemetry Collector exporter {{ $labels.exporter }} is dropping {{ $value | humanize }}/s spans because its sending queue is full and rejects new items before they can be queued.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpentelemetryCollectorExporterEnqueueFailedMetricPoints
-      expr: 'rate(otelcol_exporter_enqueue_failed_metric_points_total[5m]) > 0.05'
+      expr: 'rate(otelcol_exporter_enqueue_failed_metric_points[5m]) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -146,7 +146,7 @@ groups:
         description: "OpenTelemetry Collector exporter {{ $labels.exporter }} is dropping {{ $value | humanize }}/s metric points because its sending queue is full and rejects new items before they can be queued.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpentelemetryCollectorExporterEnqueueFailedLogRecords
-      expr: 'rate(otelcol_exporter_enqueue_failed_log_records_total[5m]) > 0.05'
+      expr: 'rate(otelcol_exporter_enqueue_failed_log_records[5m]) > 0.05'
       for: 5m
       labels:
         severity: warning
