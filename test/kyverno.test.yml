@@ -39,7 +39,7 @@ tests:
         instance: 10.0.0.9:8000
       exp_annotations:
         summary: Kyverno admission review slow (p99 > 1s) (instance 10.0.0.9:8000)
-        description: "99th percentile of the Kyverno admission review latency on 10.0.0.9:8000 is 2.481s. Every API request matched by a policy waits for it, and the API server gives up on the webhook at its timeout (10s by default).\n  VALUE = 2.4812499999999997\n  LABELS = map[instance:10.0.0.9:8000]"
+        description: "99th percentile of the Kyverno admission review latency on 10.0.0.9:8000 is 2.481s. Every API request matched by a policy waits for it, and the API server gives up on the webhook at its timeout (10s by default).\n  VALUE = 2.48125\n  LABELS = map[instance:10.0.0.9:8000]"
 - name: controller dropping queue items
   interval: 1m
   input_series:
