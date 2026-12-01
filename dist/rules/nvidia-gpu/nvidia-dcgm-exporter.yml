@@ -6,6 +6,31 @@ groups:
   
   rules:
 
+    # Replace job="dcgm-exporter" with the actual job name in your Prometheus configuration.
+    # A single exporter target going down is already covered by the generic "Prometheus target missing" rule.
+    - alert: NvidiaDcgmExporterJobMissing
+      expr: 'absent(up{job="dcgm-exporter"})'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: NVIDIA DCGM exporter job missing (instance {{ $labels.instance }})
+        description: "Prometheus has no dcgm-exporter target. The exporter DaemonSet or its scrape config may be gone, so no GPU telemetry is collected and the other GPU alerts cannot fire.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # An up == 0 alert cannot see this case: the target answers and /health returns OK, but no GPU series come back.
+    # Replace job="dcgm-exporter" with the actual job name in your Prometheus configuration.
+    # Fires on nodes where the exporter runs without a usable GPU; scope the scrape job to GPU nodes.
+    # If you replaced the default metrics list, use a field that list still collects.
+    # dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_UTIL.
+    - alert: NvidiaDcgmExporterUpButNoGpuMetrics
+      expr: 'up{job="dcgm-exporter"} == 1 unless on (instance) DCGM_FI_DEV_GPU_UTIL_RATIO'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: NVIDIA DCGM exporter up but no GPU metrics (instance {{ $labels.instance }})
+        description: "{{ $labels.instance }} is scraped successfully but exports no DCGM_FI_DEV_GPU_UTIL_RATIO series. DCGM collection may have stopped while the exporter HTTP endpoint stays healthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # The gauge holds the last XID until the driver is reloaded or the GPU is reset, so the alert stays active until then.
     # Other codes (e.g. 13, 31, 43) are usually application faults, and 92 (high single-bit ECC rate) only needs monitoring. See https://docs.nvidia.com/deploy/xid-errors/
     # dcgm-exporter 4.8.x and older: DCGM_FI_DEV_XID_ERRORS.
