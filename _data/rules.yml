@@ -635,20 +635,20 @@ groups:
               #
               - name: NVIDIA DCGM exporter job missing
                 description: "Prometheus has no dcgm-exporter target. The exporter DaemonSet or its scrape config may be gone, so no GPU telemetry is collected and the other GPU alerts cannot fire."
-                query: 'absent(up{job="dcgm-exporter"})'
+                query: 'absent(up{job=~".*dcgm-exporter.*"})'
                 severity: critical
                 for: 5m
                 comments: |
-                  Replace job="dcgm-exporter" with the actual job name in your Prometheus configuration.
+                  job=~".*dcgm-exporter.*" matches the official dcgm-exporter Helm chart and the GPU Operator. Adjust it if you deploy otherwise.
                   A single exporter target going down is already covered by the generic "Prometheus target missing" rule.
               - name: NVIDIA DCGM exporter up but no GPU metrics
                 description: "{{ $labels.instance }} is scraped successfully but exports no DCGM_FI_DEV_GPU_UTIL_RATIO series. DCGM collection may have stopped while the exporter HTTP endpoint stays healthy."
-                query: 'up{job="dcgm-exporter"} == 1 unless on (instance) DCGM_FI_DEV_GPU_UTIL_RATIO'
+                query: 'up{job=~".*dcgm-exporter.*"} == 1 unless on (instance) DCGM_FI_DEV_GPU_UTIL_RATIO'
                 severity: critical
                 for: 5m
                 comments: |
                   An up == 0 alert cannot see this case: the target answers and /health returns OK, but no GPU series come back.
-                  Replace job="dcgm-exporter" with the actual job name in your Prometheus configuration.
+                  job=~".*dcgm-exporter.*" matches the official dcgm-exporter Helm chart and the GPU Operator. Adjust it if you deploy otherwise.
                   Fires on nodes where the exporter runs without a usable GPU; scope the scrape job to GPU nodes.
                   If you replaced the default metrics list, use a field that list still collects.
                   dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_UTIL.
