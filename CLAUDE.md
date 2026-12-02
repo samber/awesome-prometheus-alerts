@@ -145,17 +145,20 @@ crashed component serves no user traffic and its loss breaks nothing by itself.
 The exporter runs as its own process (sidecar or standalone) and reports whether it reached the service.
 Most expose a `<prefix>_up` gauge: `mysql_up`, `pg_up`, `redis_up`, `mongodb_up`, `pgbouncer_up`, `phpfpm_up`.
 
-- Use `<prefix>_up == 0`, with this exact shape:
+- Use `avg_over_time(<prefix>_up[5m]) < 0.8`, with this exact shape and no `for:`:
 
   ```yaml
   - name: "<Service> down"
     description: "<Service> instance is down on {{ $labels.instance }}"
-    query: "<prefix>_up == 0"
+    query: "avg_over_time(<prefix>_up[5m]) < 0.8"
     severity: critical
-    for: 1m
     comments: |
-      1m delay allows a restart without triggering an alert.
+      avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+      Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
   ```
+
+- Never write `<prefix>_up == 0` with `for:`: a crash-looping service alternates `0` and `1`, every `1` resets the
+  `for:` timer, and the alert never fires.
 
 - Never add a `job` selector: the metric name already identifies the service, and job names differ between
   environments.
@@ -163,16 +166,20 @@ Most expose a `<prefix>_up` gauge: `mysql_up`, `pg_up`, `redis_up`, `mongodb_up`
   service.
 - Without `<prefix>_up`, search the exporter source for another metric reporting a failed connection or health
   check, and use it in the same shape:
-  - Opt-in metric: `gnatsd_healthz_status_value == 0` needs the NATS exporter `-healthz` flag. State the flag in
+  - Opt-in metric: the NATS exporter `-healthz` flag enables `gnatsd_healthz_status_value`. State the flag in
     `comments:`.
-  - Per-collector metric: pin the label, e.g. `elasticsearch_scrape_success{collector="cluster-health"} == 0`.
-  - Inverted polarity: alert on the failure value, e.g. `jmx_scrape_error == 1`.
+  - Per-collector metric: pin the label, e.g.
+    `avg_over_time(elasticsearch_scrape_success{collector="cluster-health"}[5m]) < 0.8`.
+  - Inverted polarity: average the failure value, e.g. `avg_over_time(jmx_scrape_error[5m]) > 0.2`.
+  - Label that flips with the state: the series changes at each flip, so aggregate the label away in a subquery,
+    e.g. `avg_over_time((max without (value) (gnatsd_healthz_status_value))[5m:]) < 0.8`.
 - Confirm in source that the metric keeps being emitted while the service is down. A metric that vanishes
-  instead can never match `== 0`.
+  instead never lowers the average.
 
 Why it works: the exporter keeps answering scrapes while the service is down, so the gauge drops to `0` for
 that one instance instead of vanishing. The target-level `up` series cannot make this distinction (see
-"Query design" below).
+"Query design" below). The 5m average measures the share of downtime, so a steady outage and a crash-loop both
+cross the threshold, while one failed scrape does not.
 
 #### Embedded exporter of a clustered service
 
@@ -194,7 +201,7 @@ The exporter answers HTTP 5xx or exits when it cannot reach the service (e.g. `s
 `vmware_exporter`, `prometheus-pve-exporter`, `apcupsd_exporter`). The target's own `up` then carries the
 service state.
 
-- Use `up{job="<job>"} == 0` with an equality matcher, never a regex. This holds for every `job` selector in
+- Use `avg_over_time(up{job="<job>"}[5m]) < 0.8` with an equality matcher, never a regex. This holds for every `job` selector in
   the file. Exception: keep the regex of a query copied verbatim from an official mixin, and mark it with a
   plain `#` comment so nobody rewrites it.
 - Add the job-selector boilerplate from "Reusable boilerplate comments" below, so the user renames the job.
@@ -234,6 +241,7 @@ empty on both sides, so the join still matches.
 Reuse these verbatim where they apply, instead of rewording:
 
 - Restart tolerance: `1m delay allows a restart without triggering an alert.`
+- Service-down rule: the two `comments:` lines of the canonical shape in "Service-down pattern" above.
 - Job selector: `Replace job="<job>" with the actual job name in your Prometheus configuration.`
 - Arbitrary/workload-dependent threshold: `Threshold of X is arbitrary. Adjust ... to your workload.` (or
   `... is a rough default. Adjust based on your workload.`) — see "Thresholds" below for when to add this.
@@ -296,7 +304,7 @@ These are the most frequent issues raised during code review on this repo:
 - Never write `rate(a) or rate(b)` to mean "a or b is happening". `rate()` drops `__name__`, so both operands end up with identical label sets, and `or` keeps only elements of the right side that have *no* match on the left — i.e. it silently discards `rate(b)` entirely and degenerates into `rate(a)`. This is worse when `a` is always present (Vault increments `vault_audit_log_request_failure` on every request, with `0.0` on success, so the masking branch is always taken). Compare each side against its threshold *before* the `or`: `sum(rate(a[5m])) by (instance) > 0 or sum(rate(b[5m])) by (instance) > 0`. Note `sum(rate({__name__=~"a|b"}[5m]))` does not work either — it errors with "vector cannot contain metrics with the same labelset".
 - When a query groups by labels (e.g., `by (le, worker)`), consider the cardinality impact — hundreds of label values means hundreds of independent alerts.
 - Ensure `{{ $value | humanizeDuration }}` is only used on values in seconds. If the metric is in milliseconds, divide by 1000 first or use `{{ $value | humanize }}ms`.
-- Avoid using `up{job=~"exporter-name"} == 0` to detect whether a service is down. When targets are managed via service discovery or a job reaches multiple targets, a disappeared target causes the `up` series to become stale and vanish rather than drop to 0, so the alert never fires. Prefer application-level or cluster-level metrics instead (e.g., "number of consul cluster members < 3", "PostgreSQL primary node absent"). Exception: an exporter that fails its scrape whenever the service is unreachable, where `up{job="<job>"} == 0` is the service signal (see "Standalone exporter that fails with the service").
+- Avoid using `up{job=~"exporter-name"} == 0` to detect whether a service is down. When targets are managed via service discovery or a job reaches multiple targets, a disappeared target causes the `up` series to become stale and vanish rather than drop to 0, so the alert never fires. Prefer application-level or cluster-level metrics instead (e.g., "number of consul cluster members < 3", "PostgreSQL primary node absent"). Exception: an exporter that fails its scrape whenever the service is unreachable, where `avg_over_time(up{job="<job>"}[5m]) < 0.8` is the service signal (see "Standalone exporter that fails with the service").
 - `absent(up{...} == 1)` is **not** an instance of the rule above — it is the fix for it. `absent()` fires *because* the series vanished, which is the failure mode `== 0` misses. Its actual limitation is different: it is cluster-wide (fires only once every matching target is gone) and cannot name the failing instance. To alert on one specific job/instance disappearing rather than waiting for the whole cluster to go dark, pin its identity into the selector as an equality matcher (e.g. `absent(up{job="x", instance="y"})`) — those are also the only labels `absent()` propagates onto the resulting alert. Because of this, one `absent()` rule covers exactly one job/instance combination, so an environment tracking several jobs/instances individually needs roughly as many `absent()` rules. Always pair `absent()` with a `for:` (e.g. `for: 5m`) so it doesn't fire on Prometheus's own startup, before the first scrape has populated the series.
 
 ### Thresholds

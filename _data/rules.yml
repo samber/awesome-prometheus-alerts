@@ -20,10 +20,11 @@ groups:
               #
               - name: Prometheus target missing
                 description: A Prometheus target has disappeared. An exporter might be crashed.
-                query: "up == 0 unless on(job) (sum by (job) (up) == 0)"
+                query: "avg_over_time(up[5m]) < 0.8 unless on(job) (sum by (job) (up) == 0)"
                 severity: critical
-                for: 1m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Only fire if at least one target in the job is still up.
                   If all targets are down, PrometheusJobMissing or PrometheusAllTargetsMissing will fire instead.
               - name: Prometheus all targets missing
@@ -518,10 +519,11 @@ groups:
                 severity: critical
               - name: IPMI collector down
                 description: "IPMI collector {{ $labels.collector }} on {{ $labels.instance }} failed to scrape sensor data. Check FreeIPMI tools and BMC connectivity."
-                query: 'ipmi_up == 0'
+                query: "avg_over_time(ipmi_up[5m]) < 0.8"
                 severity: warning
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   The ipmi_up metric is per-collector. A value of 0 means the collector could not retrieve data from the BMC.
               #
               # Resource saturation (USE)
@@ -897,10 +899,11 @@ groups:
               #
               - name: VMware API down
                 description: "VMware exporter failed to collect from vCenter/ESXi on {{ $labels.instance }}"
-                query: 'up{job="vmware"} == 0'
+                query: 'avg_over_time(up{job="vmware"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   vmware_exporter answers HTTP 500 when collection fails, so up drops to 0 when vCenter/ESXi is unreachable.
                   Replace job="vmware" with the actual job name in your Prometheus configuration.
               #
@@ -967,10 +970,11 @@ groups:
                   intentionally stopped guests with additional label matchers.
               - name: PVE API down
                 description: "Proxmox VE API is unreachable from the exporter for target {{ $labels.instance }}"
-                query: 'up{job="pve"} == 0'
+                query: 'avg_over_time(up{job="pve"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   prometheus-pve-exporter answers HTTP 500 when the Proxmox API call fails, so up drops to 0.
                   Replace job="pve" with the actual job name in your Prometheus configuration.
               #
@@ -1254,11 +1258,11 @@ groups:
               #
               - name: MySQL down
                 description: MySQL instance is down on {{ $labels.instance }}
-                query: "mysql_up == 0"
+                query: "avg_over_time(mysql_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: MySQL Slave IO thread not running
                 description: "MySQL Slave IO thread not running on {{ $labels.instance }}"
                 query: "( mysql_slave_status_slave_io_running and ON (instance) mysql_slave_status_master_server_id > 0 ) == 0"
@@ -1391,11 +1395,11 @@ groups:
               #
               - name: Postgresql down
                 description: Postgresql instance is down
-                query: "pg_up == 0"
+                query: "avg_over_time(pg_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: Postgresql replication role changed
                 description: The replication role (primary/replica) of {{ $labels.instance }} has just changed, which usually indicates a failover happened. Verify whether this was expected.
                 query: "pg_replication_is_replica and changes(pg_replication_is_replica[1m]) > 0"
@@ -1553,11 +1557,11 @@ groups:
               #
               - name: SQL Server down
                 description: SQL server instance is down
-                query: mssql_up == 0
+                query: "avg_over_time(mssql_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Performance and errors (RED)
               #
@@ -1579,11 +1583,11 @@ groups:
               #
               - name: Oracle DB down
                 description: Oracle Database instance is down on {{ $labels.instance }}
-                query: "oracledb_up == 0"
+                query: "avg_over_time(oracledb_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Resource saturation (USE)
               #
@@ -1666,11 +1670,11 @@ groups:
               #
               - name: PGBouncer down
                 description: "PGBouncer instance is down on {{ $labels.instance }}"
-                query: "pgbouncer_up == 0"
+                query: "avg_over_time(pgbouncer_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   pgbouncer_up also drops to 0 when any SHOW query fails, not only when PGBouncer is unreachable.
               #
               # Resource saturation (USE)
@@ -1729,11 +1733,11 @@ groups:
               #
               - name: CloudNativePG instance down
                 description: PostgreSQL of cluster {{ $labels.cluster }} is not accepting connections on {{ $labels.instance }}.
-                query: "cnpg_collector_up == 0"
+                query: "avg_over_time(cnpg_collector_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: CloudNativePG replica not streaming
                 description: Replica {{ $labels.instance }} is in recovery but its WAL receiver is not running. It no longer receives changes from the primary.
                 query: "cnpg_pg_replication_in_recovery == 1 and cnpg_pg_replication_is_wal_receiver_up == 0"
@@ -1798,11 +1802,11 @@ groups:
               #
               - name: Redis down
                 description: Redis instance is down
-                query: "redis_up == 0"
+                query: "avg_over_time(redis_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: Redis missing master
                 description: Redis cluster has no node marked as master.
                 query: '(count(redis_instance_info{role="master"}) or vector(0)) < 1'
@@ -1905,11 +1909,11 @@ groups:
               #
               - name: Memcached down
                 description: Memcached instance is down on {{ $labels.instance }}
-                query: "memcached_up == 0"
+                query: "avg_over_time(memcached_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Resource saturation (USE)
               #
@@ -1981,11 +1985,11 @@ groups:
               #
               - name: MongoDB Down
                 description: MongoDB instance is down
-                query: "mongodb_up == 0"
+                query: "avg_over_time(mongodb_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: Mongodb replica member unhealthy
                 description: MongoDB replica member is not healthy
                 query: "mongodb_rs_members_health == 0"
@@ -2076,11 +2080,11 @@ groups:
               #
               - name: MongoDB down (DCU)
                 description: "MongoDB instance is down on {{ $labels.instance }}"
-                query: "mongodb_up == 0"
+                query: "avg_over_time(mongodb_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: MongoDB replication Status 8
                 description: MongoDB Replication set member as seen from another member of the set, is unreachable
                 query: "mongodb_replset_member_state == 8"
@@ -2156,11 +2160,11 @@ groups:
               #
               - name: Elasticsearch down
                 description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}"
-                query: 'elasticsearch_scrape_success{collector="cluster-health"} == 0'
+                query: 'avg_over_time(elasticsearch_scrape_success{collector="cluster-health"}[5m]) < 0.8'
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Pinned to the cluster-health collector: optional collectors (ilm, snapshots...) also report 0 when they return no data.
               - name: Elasticsearch Cluster Red
                 description: Elastic Cluster Red status
@@ -2594,11 +2598,12 @@ groups:
               # Availability
               #
               - name: ClickHouse node down
-                description: "No metrics received from ClickHouse exporter for over 2 minutes."
-                query: 'up{job="clickhouse"} == 0'
+                description: "ClickHouse on {{ $labels.instance }} was unreachable for more than 20% of the last 5 minutes."
+                query: 'avg_over_time(up{job="clickhouse"}[5m]) < 0.8'
                 severity: critical
-                for: 2m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Adjust the job label to match your Prometheus configuration.
               - name: ClickHouse No Available Replicas
                 description: "No available replicas in ClickHouse."
@@ -2749,10 +2754,12 @@ groups:
               # Availability
               #
               - name: CouchDB node down
-                description: CouchDB node is not responding (node_up metric is 0) for more than 2 minutes
-                query: "couchdb_httpd_node_up == 0 or couchdb_httpd_up == 0"
+                description: "CouchDB node on {{ $labels.instance }} was not responding for more than 20% of the last 5 minutes."
+                query: "avg_over_time(couchdb_httpd_node_up[5m]) < 0.8 or avg_over_time(couchdb_httpd_up[5m]) < 0.8"
                 severity: critical
-                for: 2m
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Resource saturation (USE)
               #
@@ -3067,11 +3074,11 @@ groups:
               #
               - name: RabbitMQ down
                 description: RabbitMQ node down
-                query: "rabbitmq_up == 0"
+                query: "avg_over_time(rabbitmq_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: RabbitMQ cluster down
                 description: Less than 3 nodes running in RabbitMQ cluster
                 query: "sum(rabbitmq_running) < 3"
@@ -3159,11 +3166,11 @@ groups:
               #
               - name: Zookeeper Down
                 description: "Zookeeper down on instance {{ $labels.instance }}"
-                query: "zk_up == 0"
+                query: "avg_over_time(zk_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: Zookeeper missing leader
                 description: "Zookeeper cluster has no node marked as leader"
                 query: "sum(zk_server_leader) == 0"
@@ -3320,16 +3327,18 @@ groups:
             rules:
               # gnatsd_healthz_status_value keeps reporting with value="unreachable" when the exporter cannot reach
               # NATS. Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes in that case.
+              # It moves to a new series when its value label flips (ok -> unreachable), so each series stays constant:
+              # max without (value) rebuilds one series per server before averaging.
               #
               # Availability
               #
               - name: Nats server down
-                description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})"
-                query: "gnatsd_healthz_status_value == 0"
+                description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }}"
+                query: "avg_over_time((max without (value) (gnatsd_healthz_status_value))[5m:]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Requires the exporter to run with the -healthz flag.
               # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               #
@@ -3467,8 +3476,11 @@ groups:
               #
               - name: Apache down
                 description: Apache down
-                query: "apache_up == 0"
+                query: "avg_over_time(apache_up[5m]) < 0.8"
                 severity: critical
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Performance and errors (RED)
               #
@@ -3612,8 +3624,11 @@ groups:
               #
               - name: HAProxy down
                 description: HAProxy down
-                query: "haproxy_up == 0"
+                query: "avg_over_time(haproxy_up[5m]) < 0.8"
                 severity: critical
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               - name: HAProxy backend down
                 description: HAProxy backend is down
                 query: "haproxy_backend_up == 0"
@@ -4044,11 +4059,11 @@ groups:
               #
               - name: PHP-FPM down
                 description: "PHP-FPM instance is down on {{ $labels.instance }}"
-                query: "phpfpm_up == 0"
+                query: "avg_over_time(phpfpm_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Performance and errors (RED)
               #
@@ -4562,10 +4577,11 @@ groups:
               #
               - name: Hadoop Name Node Down
                 description: "The Hadoop NameNode service is unavailable."
-                query: up{job="hadoop-namenode"} == 0
+                query: 'avg_over_time(up{job="hadoop-namenode"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
                   so this alert may not fire. Prefer application-level availability metrics if available.
                   Rename job="hadoop-namenode" to match the actual job name in your Prometheus scrape config.
@@ -4573,10 +4589,11 @@ groups:
               # Alert rule for ResourceManager availability
               - name: Hadoop Resource Manager Down
                 description: "The Hadoop ResourceManager service is unavailable."
-                query: up{job="hadoop-resourcemanager"} == 0
+                query: 'avg_over_time(up{job="hadoop-resourcemanager"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
                   so this alert may not fire. Prefer application-level availability metrics if available.
                   Rename job="hadoop-resourcemanager" to match the actual job name in your Prometheus scrape config.
@@ -5012,9 +5029,11 @@ groups:
                 for: 1m
               - name: Consul exporter query failure
                 description: The consul_exporter's last query against the local Consul agent failed, meaning the exported Consul metrics on {{ $labels.instance }} are stale or missing even though the exporter itself is still being scraped successfully.
-                query: "consul_up != 1"
+                query: "avg_over_time(consul_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
 
       - name: Etcd
         logo: /images/services/etcd.svg
@@ -5164,10 +5183,11 @@ groups:
               #
               - name: OpenStack exporter down
                 description: The OpenStack exporter is down. OpenStack cloud metrics are no longer being collected.
-                query: 'up{job="openstack"} == 0'
+                query: 'avg_over_time(up{job="openstack"}[5m]) < 0.8'
                 severity: critical
-                for: 2m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Replace job="openstack" with the actual job name in your Prometheus configuration.
               - name: OpenStack Nova agent down
                 description: "Nova agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}"
@@ -6059,8 +6079,11 @@ groups:
               #
               - name: Juniper switch down
                 description: The switch appears to be down
-                query: junos_up == 0
+                query: "avg_over_time(junos_up[5m]) < 0.8"
                 severity: critical
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Resource saturation (USE)
               #
@@ -6152,9 +6175,11 @@ groups:
               #
               - name: Freeswitch down
                 description: "Freeswitch {{ $labels.instance }} is unresponsive."
-                query: "freeswitch_up == 0"
+                query: "avg_over_time(freeswitch_up[5m]) < 0.8"
                 severity: critical
-                for: 1m
+                comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
               #
               # Performance and errors (RED)
               #
@@ -6470,10 +6495,11 @@ groups:
               #
               - name: SNMP target down
                 description: "SNMP device {{ $labels.instance }} is unreachable."
-                query: 'up{job="snmp"} == 0'
+                query: 'avg_over_time(up{job="snmp"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Replace job="snmp" with the actual job name in your Prometheus configuration.
               - name: SNMP interface down
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up."
@@ -8600,11 +8626,11 @@ groups:
               #
               - name: OpenTelemetry Collector down
                 description: "OpenTelemetry Collector instance {{ $labels.instance }} is down"
-                query: 'up{job="otel-collector"} == 0'
+                query: 'avg_over_time(up{job="otel-collector"}[5m]) < 0.8'
                 severity: critical
-                for: 1m
                 comments: |
-                  1m delay allows a restart without triggering an alert.
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   Replace job="otel-collector" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
@@ -8877,10 +8903,11 @@ groups:
               #
               - name: APC UPS daemon down
                 description: "apcupsd is unreachable from the exporter on {{ $labels.instance }}"
-                query: 'up{job="apcupsd"} == 0'
+                query: 'avg_over_time(up{job="apcupsd"}[5m]) < 0.8'
                 severity: critical
-                for: 5m
                 comments: |
+                  avg_over_time() also catches a crash-looping service, which `== 0` with a for: delay misses because each successful scrape resets the timer.
+                  Fires when down more than 20% of the last 5m, which tolerates a restart of about 1 minute.
                   apcupsd_exporter answers HTTP 500 when it cannot reach apcupsd, so up drops to 0.
                   Replace job="apcupsd" with the actual job name in your Prometheus configuration.
               #
