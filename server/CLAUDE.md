@@ -38,6 +38,8 @@ Interfaces (`share.ObjectStore`, `share.RuleValidator`, `api.Sharer`) are declar
 - `X-Forwarded-For` is trusted only from `TRUSTED_PROXY_CIDRS` (chi `ClientIPFromXFF`). Never switch to
   `middleware.RealIP` or `httprate.LimitByRealIP`: both trust spoofable headers.
 - Size limits mirror the CLI constants in `../cli/src/constants.ts`. Change both sides together.
+- Parity with `../server2` (the default endpoint, on Supabase): same HTTP contract, validation results,
+  rejection reasons, bucket layout and `manifest.json`. Mirror any behaviour change there, tests included.
 - Server credentials are write-only (`s3:PutObject`). Never add a code path that reads, lists, heads or
   deletes objects: it would fail in production. The startup check is therefore a probe write.
 - A Scaleway bucket policy denies every unlisted principal, the owner included. Any statement change in
