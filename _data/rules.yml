@@ -3455,12 +3455,12 @@ groups:
             slug: nats-exporter
             doc_url: https://github.com/nats-io/prometheus-nats-exporter
             rules:
-              # ⚠️ absent(up{job="nats"}) never fires on a NATS outage: the exporter answers HTTP 200 without gnatsd_*
-              # series, so up stays 1. healthz_status_value keeps reporting 0 with value="unreachable".
-              # Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes when NATS is unreachable.
               #
               # Availability
               #
+              # ⚠️ absent(up{job="nats"}) never fires on a NATS outage: the exporter answers HTTP 200 without gnatsd_*
+              # series, so up stays 1. healthz_status_value keeps reporting 0 with value="unreachable".
+              # Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes when NATS is unreachable.
               - name: Nats server down
                 description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})"
                 query: "gnatsd_healthz_status_value == 0"
@@ -3479,10 +3479,10 @@ groups:
                   The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
                   would see nothing: max without (value) rebuilds one series per server first.
                   Requires the exporter to run with the -healthz flag.
-              # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               #
               # Resource saturation (USE)
               #
+              # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               - name: Nats high CPU usage
                 description: NATS server is using more than 80% CPU for the last 5 minutes
                 query: "gnatsd_varz_cpu > 80"
@@ -4812,10 +4812,10 @@ groups:
                 severity: warning
                 for: 15m
 
-              # Alert rule for excessive MapReduce task failures
               #
               # Performance and errors (RED)
               #
+              # Alert rule for excessive MapReduce task failures
               - name: Hadoop Map Reduce Task Failures
                 description: "There is an unusually high number of MapReduce task failures."
                 query: increase(hadoop_mapreduce_task_failures_total[1h]) > 100
@@ -5223,6 +5223,8 @@ groups:
                 description: Etcd cluster have no leader
                 query: "etcd_server_has_leader == 0"
                 severity: critical
+              # without (instance) keeps the count scoped per etcd cluster: several clusters often share
+              # a job label (main and events), and aggregating across them both misfires and masks.
               - name: Etcd insufficient members for quorum
                 description: Only {{ $value }} etcd members are reachable, fewer than required for quorum; the cluster will reject writes until quorum is restored.
                 query: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
@@ -5329,8 +5331,6 @@ groups:
                 query: "sum(rate(etcd_network_peer_sent_failures_total[1m])) by (To) > 0.01"
                 severity: warning
                 for: 2m
-              # without (instance) keeps the count scoped per etcd cluster: several clusters often share
-              # a job label (main and events), and aggregating across them both misfires and masks.
               #
               # Capacity and trend
               #
@@ -5806,7 +5806,6 @@ groups:
                 query: "puma_running_workers < puma_workers"
                 severity: warning
                 for: 5m
-              # HTTP request handling
               #
               # Resource saturation (USE)
               #
@@ -5873,6 +5872,7 @@ groups:
                 query: "puma_pool_capacity == 0"
                 severity: critical
                 for: 5m
+              # HTTP request handling
               - name: GitLab high HTTP error rate
                 description: "GitLab is returning more than 5% HTTP 5xx errors on {{ $labels.instance }}."
                 query: 'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) * 100 > 5 and sum(rate(http_requests_total[5m])) > 0'

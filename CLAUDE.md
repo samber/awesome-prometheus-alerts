@@ -91,6 +91,9 @@ Use the category name as written above (`Availability`, `Resource saturation (US
 errors (RED)`, `Capacity and trend`, `Info, security, and config`). Omit the header for a category that
 has no rules in a given exporter.
 
+A plain `#` note about the first rule of a category goes between the header and that rule, never above the
+header: above it, the note reads as belonging to the previous category.
+
 ## YAML Authoring Conventions
 
 These are patterns observed consistently across the ~940 existing rules in `_data/rules.yml` but not
