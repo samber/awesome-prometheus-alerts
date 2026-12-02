@@ -4,19 +4,28 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SERVER_URL, LINKEDIN_URL, TWITTER_URL } from '../src/constants.js';
+import { DEFAULT_SERVER_URL, GITHUB_URL, LINKEDIN_URL, TWITTER_URL } from '../src/constants.js';
 import { palette } from '../src/output.js';
 import { share, type Io, type ShareOptions } from '../src/share.js';
 import { shareEndpoint, type UploadPayload } from '../src/upload.js';
 
 const ruleFile = 'groups:\n  - name: g\n    rules:\n      - alert: A\n        expr: up == 0\n';
 
-type Captured = { io: Io; stdout: string[]; stderr: string[]; requests: { url: string; payload: UploadPayload }[] };
+type Captured = {
+  io: Io;
+  stdout: string[];
+  stderr: string[];
+  requests: { url: string; payload: UploadPayload }[];
+  questions: string[];
+  opened: string[];
+};
 
 function captureIo(response: { status: number; body: unknown }, overrides: Partial<Io> = {}): Captured {
   const stdout: string[] = [];
   const stderr: string[] = [];
   const requests: Captured['requests'] = [];
+  const questions: string[] = [];
+  const opened: string[] = [];
   const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     requests.push({ url: String(url), payload: JSON.parse(String(init?.body)) as UploadPayload });
     return new Response(JSON.stringify(response.body), { status: response.status });
@@ -25,11 +34,20 @@ function captureIo(response: { status: number; body: unknown }, overrides: Parti
     stdout,
     stderr,
     requests,
+    questions,
+    opened,
     io: {
       out: (line = '') => stdout.push(line),
       err: (line = '') => stderr.push(line),
       interactive: true,
-      confirm: async () => true,
+      confirm: async (question) => {
+        questions.push(question);
+        return true;
+      },
+      openUrl: async (url) => {
+        opened.push(url);
+        return true;
+      },
       colors: palette({ isTTY: false }, {}),
       fetch: fetchMock as unknown as typeof fetch,
       ...overrides,
@@ -130,6 +148,69 @@ describe('share', () => {
 
     expect(code).toBe(1);
     expect(captured.requests).toHaveLength(0);
+  });
+});
+
+describe('star invitation', () => {
+  let root: string;
+  let options: ShareOptions;
+  const success = {
+    status: 201,
+    body: { id: '2026-12-02/prom-01/120000.000Z', hostname: 'prom-01', files: [{ path: 'rules/node.yml' }] },
+  };
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'apa-star-'));
+    await writeFile(path.join(root, 'node.yml'), ruleFile);
+    options = { paths: [path.join(root, 'node.yml')], serverUrl: 'https://share.example.com', hostname: 'h', yes: false, dryRun: false };
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('offers to open the repository after a successful share', async () => {
+    const captured = captureIo(success);
+
+    expect(await share(options, captured.io)).toBe(0);
+    expect(captured.questions).toEqual(['Share these files? [y/N] ', '⭐ Star awesome-prometheus-alerts on GitHub? [Y/n] ']);
+    expect(captured.opened).toEqual([GITHUB_URL]);
+  });
+
+  it('respects a refusal', async () => {
+    const captured = captureIo(success, { confirm: async (question) => !question.includes('Star') });
+
+    expect(await share(options, captured.io)).toBe(0);
+    expect(captured.opened).toEqual([]);
+    expect(captured.stdout.join('\n')).not.toContain(GITHUB_URL);
+  });
+
+  it('prints the link when no browser can be opened', async () => {
+    const captured = captureIo(success, { openUrl: async () => false });
+
+    await share(options, captured.io);
+
+    expect(captured.stdout.at(-1)).toContain(GITHUB_URL);
+  });
+
+  it.each([
+    ['--yes', { yes: true }, {}],
+    ['a non-interactive shell', { yes: true }, { interactive: false }],
+  ])('only prints the link with %s', async (_name, optionOverrides, ioOverrides) => {
+    const captured = captureIo(success, ioOverrides);
+
+    expect(await share({ ...options, ...optionOverrides }, captured.io)).toBe(0);
+    expect(captured.questions).toEqual([]);
+    expect(captured.opened).toEqual([]);
+    expect(captured.stdout.at(-1)).toBe(`⭐ Like the project? Star it on GitHub: ${GITHUB_URL}`);
+  });
+
+  it('does not invite to star after a failed upload', async () => {
+    const captured = captureIo({ status: 500, body: { error: 'boom' } });
+
+    expect(await share(options, captured.io)).toBe(1);
+    expect(captured.questions).toEqual(['Share these files? [y/N] ']);
+    expect(captured.stdout.join('\n')).not.toContain(GITHUB_URL);
   });
 });
 

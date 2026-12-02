@@ -1,9 +1,10 @@
 import { hostname as osHostname } from 'node:os';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
+import { openUrl } from './browser.js';
 import { CLIENT_NAME, CLIENT_VERSION, DEFAULT_SERVER_URL, SERVER_URL_ENV } from './constants.js';
 import { palette } from './output.js';
+import { createPrompter } from './prompt.js';
 import { share } from './share.js';
 
 const USAGE = `Usage: npx ${CLIENT_NAME} share [options] <file or directory...>
@@ -77,30 +78,26 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
 
-  return share(
-    {
-      paths,
-      serverUrl: values.server ?? process.env[SERVER_URL_ENV] ?? DEFAULT_SERVER_URL,
-      hostname: values.hostname ?? osHostname(),
-      yes: values.yes,
-      dryRun: values['dry-run'],
-    },
-    {
-      out: (line = '') => process.stdout.write(`${line}\n`),
-      err,
-      interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
-      confirm: askYesNo,
-      colors: palette(process.stdout),
-    },
-  );
-}
-
-async function askYesNo(question: string): Promise<boolean> {
-  const readline = createInterface({ input: process.stdin, output: process.stdout });
+  const prompter = createPrompter();
   try {
-    const answer = await readline.question(question);
-    return /^y(es)?$/i.test(answer.trim());
+    return await share(
+      {
+        paths,
+        serverUrl: values.server ?? process.env[SERVER_URL_ENV] ?? DEFAULT_SERVER_URL,
+        hostname: values.hostname ?? osHostname(),
+        yes: values.yes,
+        dryRun: values['dry-run'],
+      },
+      {
+        out: (line = '') => process.stdout.write(`${line}\n`),
+        err,
+        interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+        confirm: prompter.ask,
+        openUrl,
+        colors: palette(process.stdout),
+      },
+    );
   } finally {
-    readline.close();
+    prompter.close();
   }
 }

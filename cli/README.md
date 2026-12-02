@@ -33,6 +33,8 @@ npx awesome-prometheus-alerts share --dry-run /etc/prometheus/rules
 npx awesome-prometheus-alerts share alerts.yml k8s/prometheus-rules/ thanos/rules/
 ```
 
+After a successful upload, the CLI offers to open the GitHub repository so you can star it. It only asks in an interactive terminal without `--yes`; otherwise it prints the link.
+
 Requires Node.js 22 or later.
 
 ## What is sent

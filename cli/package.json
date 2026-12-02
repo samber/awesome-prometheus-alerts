@@ -1,6 +1,6 @@
 {
   "name": "awesome-prometheus-alerts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Share your Prometheus alerting rules with the awesome-prometheus-alerts project.",
   "keywords": [
     "prometheus",

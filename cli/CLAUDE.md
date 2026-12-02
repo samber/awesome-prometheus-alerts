@@ -12,6 +12,7 @@ uploads Prometheus rule files to the share server (`../server`). User-facing doc
 - `src/collect.ts` — expands arguments into YAML files and computes upload paths.
 - `src/classify.ts` — decides whether a YAML file is a rule file, and strips non-rule documents.
 - `src/upload.ts` — HTTP client for `POST /v1/shares`, endpoint resolution.
+- `src/browser.ts` — opens the GitHub repository after a share; refuses over SSH and on headless Linux.
 - `src/constants.ts` — default server URL, social links, size limits.
 
 ## Invariants

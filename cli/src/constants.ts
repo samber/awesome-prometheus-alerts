@@ -16,6 +16,7 @@ export const SERVER_URL_ENV = 'APA_SHARE_URL';
 export const TWITTER_URL = 'https://x.com/samuelberthe';
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/samuelberthe/';
 export const PROJECT_URL = 'https://samber.github.io/awesome-prometheus-alerts/';
+export const GITHUB_URL = 'https://github.com/samber/awesome-prometheus-alerts';
 
 // Keep these limits aligned with the server defaults
 // (server/supabase/functions/_shared/config.ts).
