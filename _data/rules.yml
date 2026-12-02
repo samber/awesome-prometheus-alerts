@@ -3454,8 +3454,9 @@ groups:
             slug: nats-exporter
             doc_url: https://github.com/nats-io/prometheus-nats-exporter
             rules:
-              # gnatsd_healthz_status_value keeps reporting with value="unreachable" when the exporter cannot reach
-              # NATS. Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes in that case.
+              # ⚠️ absent(up{job="nats"}) never fires on a NATS outage: the exporter answers HTTP 200 without gnatsd_*
+              # series, so up stays 1. healthz_status_value keeps reporting 0 with value="unreachable".
+              # Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes when NATS is unreachable.
               #
               # Availability
               #
