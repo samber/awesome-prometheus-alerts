@@ -2378,8 +2378,8 @@ groups:
                 query: "meilisearch_index_docs_count == 0"
                 severity: warning
               - name: Meilisearch http response time
-                description: Meilisearch http response time is too high
-                query: "meilisearch_http_response_time_seconds > 0.5"
+                description: 'Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}'
+                query: "histogram_quantile(0.95, sum by (le, instance) (rate(meilisearch_http_response_time_seconds_bucket[5m]))) > 0.5"
                 severity: warning
                 comments: |
                   0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
@@ -2939,9 +2939,11 @@ groups:
                 description: Solr collection {{ $labels.collection }} has less than two live nodes for replica {{ $labels.replica }} on {{ $labels.base_url }}.
                 query: "solr_collections_live_nodes < 2"
                 severity: critical
+              # solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
+              # empties the set when no replica is active, so count() returns nothing and the rule never fires.
               - name: Solr shard has no active replica
                 description: Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.
-                query: 'count by (collection, shard) (solr_collections_replica_state{state="active"}) < 1'
+                query: 'max by (collection, shard) (solr_collections_replica_state) < 1'
                 severity: critical
                 for: 5m
               - name: Solr blocked or deadlocked JVM threads
@@ -3707,8 +3709,8 @@ groups:
               # Availability
               #
               - name: Traefik service down
-                description: All Traefik services are down
-                query: "count(traefik_service_server_up) by (service) == 0"
+                description: "All servers of Traefik service {{ $labels.service }} are down"
+                query: "max by (service) (traefik_service_server_up) == 0"
                 severity: critical
               #
               # Performance and errors (RED)
@@ -3737,6 +3739,8 @@ groups:
                 query: "sum(rate(traefik_config_reloads_failure_total[3m])) by (job) > 0"
                 severity: warning
                 for: 1m
+                comments: |
+                  Traefik v3 removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
               - name: Traefik certificate expiring soon
                 description: TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 14 days.
                 query: "min by (instance, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 14"
@@ -3749,8 +3753,8 @@ groups:
               # Availability
               #
               - name: Traefik backend down
-                description: All Traefik backends are down
-                query: "count(traefik_backend_server_up) by (backend) == 0"
+                description: "All servers of Traefik backend {{ $labels.backend }} are down"
+                query: "max by (backend) (traefik_backend_server_up) == 0"
                 severity: critical
               #
               # Performance and errors (RED)
@@ -6027,12 +6031,9 @@ groups:
                 for: 10m
               - name: Cert-Manager hitting ACME rate limits
                 description: Cert-Manager is being rate-limited by the ACME provider. Certificate issuance and renewal may be blocked for up to a week.
-                query: 'sum by (host) (rate(certmanager_acme_client_request_count{status="429"}[5m])) > 0'
+                query: 'sum by (host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
                 severity: critical
                 for: 5m
-                comments: |
-                  Metric renamed in cert-manager v1.19+ (dropped the http_ prefix): certmanager_acme_client_request_count.
-                  For cert-manager < v1.19, use: certmanager_http_acme_client_request_count.
               - name: Cert-Manager certificate expiring soon
                 description: The certificate {{ $labels.name }} is expiring in less than 21 days.
                 query: 'avg by (exported_namespace, namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
@@ -7772,7 +7773,7 @@ groups:
               #
               - name: Loki compactor not running compaction
                 description: The Loki compactor in {{ $labels.namespace }} has not completed a successful compaction in over 3 hours (or never since startup), leaving index growth unbounded and retention unenforced.
-                query: "min(time() - (loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0)) by (cluster, namespace) > 10800 or max(max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h])) by (cluster, namespace) == 0"
+                query: "min(time() - ((loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0) or (loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0))) by (cluster, namespace) > 10800 or max(max_over_time(loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h]) or max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h])) by (cluster, namespace) == 0"
                 severity: critical
                 for: 1h
                 comments: |
