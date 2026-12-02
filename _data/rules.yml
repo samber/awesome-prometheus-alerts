@@ -893,6 +893,17 @@ groups:
             doc_url: https://github.com/pryorda/vmware_exporter
             rules:
               #
+              # Availability
+              #
+              - name: VMware API down
+                description: "VMware exporter failed to collect from vCenter/ESXi on {{ $labels.instance }}"
+                query: 'up{job="vmware"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  vmware_exporter answers HTTP 500 when collection fails, so up drops to 0 when vCenter/ESXi is unreachable.
+                  Replace job="vmware" with the actual job name in your Prometheus configuration.
+              #
               # Resource saturation (USE)
               #
               - name: Virtual Machine Memory Critical
@@ -954,6 +965,14 @@ groups:
                   This alert triggers for all VMs and containers that are not running.
                   You may want to filter by specific guests using the `id` label, or exclude
                   intentionally stopped guests with additional label matchers.
+              - name: PVE API down
+                description: "Proxmox VE API is unreachable from the exporter for target {{ $labels.instance }}"
+                query: 'up{job="pve"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  prometheus-pve-exporter answers HTTP 500 when the Proxmox API call fails, so up drops to 0.
+                  Replace job="pve" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
               #
@@ -1643,6 +1662,17 @@ groups:
             doc_url: https://github.com/spreaker/prometheus-pgbouncer-exporter
             rules:
               #
+              # Availability
+              #
+              - name: PGBouncer down
+                description: "PGBouncer instance is down on {{ $labels.instance }}"
+                query: "pgbouncer_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+                  pgbouncer_up also drops to 0 when any SHOW query fails, not only when PGBouncer is unreachable.
+              #
               # Resource saturation (USE)
               #
               - name: PGBouncer max connections
@@ -2044,6 +2074,13 @@ groups:
               #
               # Availability
               #
+              - name: MongoDB down (DCU)
+                description: "MongoDB instance is down on {{ $labels.instance }}"
+                query: "mongodb_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
               - name: MongoDB replication Status 8
                 description: MongoDB Replication set member as seen from another member of the set, is unreachable
                 query: "mongodb_replset_member_state == 8"
@@ -2117,6 +2154,14 @@ groups:
               #
               # Availability
               #
+              - name: Elasticsearch down
+                description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}"
+                query: 'elasticsearch_scrape_success{collector="cluster-health"} == 0'
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+                  Pinned to the cluster-health collector: optional collectors (ilm, snapshots...) also report 0 when they return no data.
               - name: Elasticsearch Cluster Red
                 description: Elastic Cluster Red status
                 query: 'elasticsearch_cluster_health_status{color="red"} == 1'
@@ -3271,16 +3316,19 @@ groups:
             slug: nats-exporter
             doc_url: https://github.com/nats-io/prometheus-nats-exporter
             rules:
+              # gnatsd_healthz_status_value keeps reporting with value="unreachable" when the exporter cannot reach
+              # NATS. Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes in that case.
               #
               # Availability
               #
               - name: Nats server down
-                description: NATS server has disappeared from Prometheus service discovery
-                query: 'absent(up{job="nats"})'
+                description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})"
+                query: "gnatsd_healthz_status_value == 0"
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="nats" with the actual job name in your Prometheus configuration.
+                  1m delay allows a restart without triggering an alert.
+                  Requires the exporter to run with the -healthz flag.
               # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               #
               # Resource saturation (USE)
@@ -3987,6 +4035,16 @@ groups:
             slug: bakins-fpm-exporter
             doc_url: https://github.com/bakins/php-fpm-exporter
             rules:
+              #
+              # Availability
+              #
+              - name: PHP-FPM down
+                description: "PHP-FPM instance is down on {{ $labels.instance }}"
+                query: "phpfpm_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
               #
               # Performance and errors (RED)
               #
@@ -4962,6 +5020,7 @@ groups:
                 description: Etcd cluster have no leader
                 query: "etcd_server_has_leader == 0"
                 severity: critical
+              # Copied verbatim from the official etcd mixin: keep its job regex.
               - name: Etcd insufficient members for quorum
                 description: Only {{ $value }} etcd members are reachable, fewer than required for quorum; the cluster will reject writes until quorum is restored.
                 query: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
@@ -5096,11 +5155,11 @@ groups:
               #
               - name: OpenStack exporter down
                 description: The OpenStack exporter is down. OpenStack cloud metrics are no longer being collected.
-                query: 'up{job=~".*openstack.*"} == 0'
+                query: 'up{job="openstack"} == 0'
                 severity: critical
                 for: 2m
                 comments: |
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  Replace job="openstack" with the actual job name in your Prometheus configuration.
               - name: OpenStack Nova agent down
                 description: "Nova agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}"
                 query: 'openstack_nova_agent_state{adminState="enabled"} == 0'
@@ -6405,11 +6464,11 @@ groups:
               #
               - name: SNMP target down
                 description: "SNMP device {{ $labels.instance }} is unreachable."
-                query: 'up{job=~"snmp.*"} == 0'
+                query: 'up{job="snmp"} == 0'
                 severity: critical
                 for: 5m
                 comments: |
-                  Rename job=~"snmp.*" to match the actual job name in your Prometheus scrape config.
+                  Replace job="snmp" with the actual job name in your Prometheus configuration.
               - name: SNMP interface down
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up."
                 query: '(ifOperStatus{job=~"snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~"snmp.*"} == 1)'
@@ -7363,6 +7422,7 @@ groups:
           - name: Thanos Compactor
             slug: thanos-compactor
             rules:
+              # Queries using up{job=~...} are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Performance and errors (RED)
               #
@@ -7447,6 +7507,7 @@ groups:
           - name: Thanos Receiver
             slug: thanos-receiver
             rules:
+              # Queries using up{job=~...} are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Resource saturation (USE)
               #
@@ -7646,6 +7707,7 @@ groups:
           - name: Thanos Component Absent
             slug: thanos-component-absent
             rules:
+              # Queries are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Availability
               #
@@ -8522,12 +8584,13 @@ groups:
               # Availability
               #
               - name: OpenTelemetry Collector down
-                description: OpenTelemetry Collector instance has disappeared or is not being scraped
-                query: 'up{job=~".*otel.*collector.*"} == 0'
+                description: "OpenTelemetry Collector instance {{ $labels.instance }} is down"
+                query: 'up{job="otel-collector"} == 0'
                 severity: critical
                 for: 1m
                 comments: |
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  1m delay allows a restart without triggering an alert.
+                  Replace job="otel-collector" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
               #
@@ -8794,6 +8857,17 @@ groups:
             slug: apcupsd_exporter
             doc_url: https://github.com/mdlayher/apcupsd_exporter
             rules:
+              #
+              # Availability
+              #
+              - name: APC UPS daemon down
+                description: "apcupsd is unreachable from the exporter on {{ $labels.instance }}"
+                query: 'up{job="apcupsd"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  apcupsd_exporter answers HTTP 500 when it cannot reach apcupsd, so up drops to 0.
+                  Replace job="apcupsd" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
               #
