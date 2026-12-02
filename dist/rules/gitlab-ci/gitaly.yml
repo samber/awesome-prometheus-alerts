@@ -17,6 +17,7 @@ groups:
 
     # ResourceExhausted errors from Gitaly mean Git operations are being rejected due to
     # concurrency limits. This directly impacts users trying to push, pull, or clone.
+    # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabGitalyResourceExhausted
       expr: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
       for: 5m
@@ -39,6 +40,7 @@ groups:
 
     # Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
     # responses and are deliberately excluded from the error rate.
+    # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabGitalyHighGrpcErrorRate
       expr: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
       for: 5m
@@ -48,7 +50,7 @@ groups:
         summary: GitLab Gitaly high gRPC error rate (instance {{ $labels.instance }})
         description: "Gitaly on {{ $labels.instance }} is returning more than 5% gRPC errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Replace job="gitaly" with the actual job name in your Prometheus configuration. The 1s p95 latency threshold is a rough default; adjust based on your workload.
+    # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise. The 1s p95 latency threshold is a rough default; adjust based on your workload.
     - alert: GitlabGitalyHighRpcLatency
       expr: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (le)) > 1'
       for: 5m

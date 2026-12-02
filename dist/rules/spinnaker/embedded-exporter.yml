@@ -105,6 +105,7 @@ groups:
         summary: Spinnaker API rate limit throttling (instance {{ $labels.instance }})
         description: "Gate is actively throttling API requests on {{ $labels.instance }} ({{ $value }} throttled requests per second).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # job=~".*clouddriver.*" matches the spin-clouddriver services that Halyard and the Spinnaker Operator create. Adjust it if you deploy otherwise.
     - alert: SpinnakerClouddriverHighErrorRate
       expr: 'sum by (instance) (rate(controller_invocations_total{status="5xx", job=~".*clouddriver.*"}[5m])) / sum by (instance) (rate(controller_invocations_total{job=~".*clouddriver.*"}[5m])) > 0.05 and sum by (instance) (rate(controller_invocations_total{job=~".*clouddriver.*"}[5m])) > 0'
       for: 5m

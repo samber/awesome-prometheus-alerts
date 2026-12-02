@@ -2,6 +2,7 @@ groups:
 
 - name: ThanosCompactor
 
+  # job=~".*thanos-compact.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
   
   rules:
 

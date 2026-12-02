@@ -16,6 +16,7 @@ groups:
 
     # Threshold of 2GB may need adjustment based on your instance size.
     # High memory usage can lead to OOM kills and service disruptions.
+    # job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabHighMemoryUsage
       expr: 'process_resident_memory_bytes{job=~".*gitlab.*"} > 2e+9'
       for: 10m
@@ -27,6 +28,7 @@ groups:
 
     # Heap fragmentation above 50% means a significant amount of memory is wasted.
     # A Puma worker restart may help reclaim memory.
+    # job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabRubyHeapFragmentation
       expr: 'ruby_gc_stat_ext_heap_fragmentation{job=~".*gitlab.*"} > 0.5'
       for: 15m
@@ -76,6 +78,7 @@ groups:
         summary: GitLab database connection pool waiting (instance {{ $labels.instance }})
         description: "GitLab on {{ $labels.instance }} has {{ $value }} threads waiting for a database connection.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabHighFileDescriptorUsage
       expr: 'process_open_fds{job=~".*gitlab.*"} / process_max_fds * 100 > 80 and process_max_fds > 0'
       for: 5m

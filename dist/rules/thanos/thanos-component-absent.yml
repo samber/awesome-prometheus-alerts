@@ -2,6 +2,7 @@ groups:
 
 - name: ThanosComponentAbsent
 
+  # The job regexes match the Bitnami thanos Helm chart and kube-thanos (sidecar and bucket replicate: kube-thanos only). Adjust them if you deploy otherwise.
   
   rules:
 
