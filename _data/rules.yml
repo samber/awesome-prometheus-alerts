@@ -8478,16 +8478,23 @@ groups:
                 severity: warning
                 for: 1h
               # Gossip
+              # Queries are copied verbatim from the official Mimir mixin: keep their job regex.
               - name: Mimir gossip members count too high
-                description: Mimir gossip cluster has more members than expected.
-                query: 'max by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) > (sum by (job) (up{job=~".*(mimir|cortex).*"}) + 10)'
+                description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see more gossip members than expected."
+                query: 'max by (cluster, namespace) (memberlist_client_cluster_members_count) > (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) + 10)'
                 severity: warning
                 for: 20m
+                comments: |
+                  Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+                  With another naming scheme, adapt the job regex, otherwise the rule never fires.
               - name: Mimir gossip members count too low
-                description: Mimir gossip cluster has fewer members than expected.
-                query: 'min by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) < (sum by (job) (up{job=~".*(mimir|cortex).*"}) * 0.5)'
+                description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see fewer gossip members than expected."
+                query: 'min by (cluster, namespace) (memberlist_client_cluster_members_count) < (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) * 0.5)'
                 severity: warning
                 for: 20m
+                comments: |
+                  Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+                  With another naming scheme, adapt the job regex, otherwise the rule never fires.
               # Go runtime
               - name: Mimir go threads too high warning
                 description: 'Mimir {{ $labels.instance }} has {{ $value }} Go threads.'
