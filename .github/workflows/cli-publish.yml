@@ -50,6 +50,13 @@ jobs:
             exit 1
           fi
 
+      - name: Check the default server URL is configured
+        run: |
+          if grep -q "YOUR-PROJECT-REF.supabase.co" src/constants.ts; then
+            echo "::error::DEFAULT_SERVER_URL in cli/src/constants.ts is still a placeholder"
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 

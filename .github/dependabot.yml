@@ -62,3 +62,11 @@ updates:
       server-images:
         patterns:
           - "*"
+
+  # Share server bucket on Scaleway (Terraform provider).
+  - package-ecosystem: "terraform"
+    directory: "/server/deploy/scaleway"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7

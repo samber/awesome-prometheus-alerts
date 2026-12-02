@@ -1,10 +1,11 @@
-name: Share CLI and server
+name: Share CLI and servers
 
 on:
   pull_request:
     paths:
       - cli/**
       - server/**
+      - server2/**
       - .github/workflows/share.yml
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - cli/**
       - server/**
+      - server2/**
       - .github/workflows/share.yml
 
 permissions:
@@ -45,6 +47,54 @@ jobs:
 
       - name: Build Docker image
         run: docker build --tag share-server:ci .
+
+  server-deploy:
+    name: Scaleway Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/deploy/scaleway
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Format
+        run: terraform fmt -check -diff
+
+      - name: Validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  server2:
+    name: Supabase function
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server2/supabase/functions/shares
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Format
+        run: deno fmt --check . ../_shared
+
+      - name: Lint
+        run: deno lint . ../_shared
+
+      - name: Type check
+        run: deno task check
+
+      - name: Test
+        run: deno task test
 
   cli:
     name: npx CLI
