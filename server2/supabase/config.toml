@@ -1,0 +1,26 @@
+# Supabase project for the share function. Only the settings that differ from
+# the CLI defaults are listed; run `supabase start` for a local stack.
+project_id = "awesome-prometheus-alerts-share"
+
+[storage]
+enabled = true
+file_size_limit = "1MiB"
+
+# Private bucket holding the uploads. Create it on the hosted project with:
+#   supabase seed buckets --remote
+[storage.buckets.shares]
+public = false
+file_size_limit = "1MiB"
+allowed_mime_types = ["application/yaml", "application/json"]
+
+[functions.shares]
+enabled = true
+# Anonymous npx users have no Supabase key: the function authenticates nothing
+# (withSupabase auth "none") and relies on validation and rate limiting.
+verify_jwt = false
+import_map = "./functions/shares/deno.json"
+entrypoint = "./functions/shares/index.ts"
+
+[edge_runtime]
+enabled = true
+deno_version = 2
