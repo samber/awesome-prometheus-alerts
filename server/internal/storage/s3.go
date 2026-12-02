@@ -4,7 +4,6 @@ package storage
 import (
 	"bytes"
 	"context"
-	"errors"
 	"log/slog"
 	"net/url"
 	"path"
@@ -20,6 +19,10 @@ import (
 const (
 	pingAttempts = 15
 	pingDelay    = 2 * time.Second
+
+	// HealthcheckKey is overwritten at every startup. It sits outside the
+	// <date>/ folders, so review tooling never mistakes it for an upload.
+	HealthcheckKey = "_healthcheck/share-server"
 )
 
 // S3Store puts objects into a single bucket, under an optional key prefix.
@@ -72,20 +75,20 @@ func (s *S3Store) Put(ctx context.Context, key string, body []byte, contentType 
 	return nil
 }
 
-// WaitUntilReachable checks that the bucket exists and is accessible,
-// retrying so that the server tolerates an object store that starts later.
-func (s *S3Store) WaitUntilReachable(ctx context.Context, logger *slog.Logger) error {
+// WaitUntilWritable checks that the server can write to the bucket, retrying
+// so that the server tolerates an object store that starts later.
+//
+// The server credentials are write-only (s3:PutObject), so the check writes a
+// small probe object: a HeadBucket or ListObjects call would be denied.
+func (s *S3Store) WaitUntilWritable(ctx context.Context, logger *slog.Logger) error {
 	var err error
 	for attempt := 1; attempt <= pingAttempts; attempt++ {
-		var exists bool
-		exists, err = s.client.BucketExists(ctx, s.bucket)
-		if err == nil && exists {
+		probe := []byte(time.Now().UTC().Format(time.RFC3339) + "\n")
+		err = s.Put(ctx, HealthcheckKey, probe, "text/plain")
+		if err == nil {
 			return nil
 		}
-		if err == nil {
-			err = errors.New("bucket does not exist")
-		}
-		logger.WarnContext(ctx, "bucket not reachable yet",
+		logger.WarnContext(ctx, "bucket not writable yet",
 			slog.String("bucket", s.bucket),
 			slog.Int("attempt", attempt),
 			slog.Any("error", err),
@@ -96,5 +99,5 @@ func (s *S3Store) WaitUntilReachable(ctx context.Context, logger *slog.Logger) e
 		case <-time.After(pingDelay):
 		}
 	}
-	return oops.In("storage").With("bucket", s.bucket).Wrapf(err, "bucket not reachable")
+	return oops.In("storage").With("bucket", s.bucket).Wrapf(err, "bucket not writable")
 }

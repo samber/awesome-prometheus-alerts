@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+
+region      = "fr-par"
+bucket_name = "awesome-prometheus-alerts-shares"
+
+# Your IAM user ID (console > IAM > Users). Without it, the bucket policy
+# locks you out of the bucket.
+admin_user_ids = ["00000000-0000-0000-0000-000000000000"]
+
+# Add the IAM application running Terraform here, if Terraform does not run
+# with your own user's API key.
+admin_application_ids = []

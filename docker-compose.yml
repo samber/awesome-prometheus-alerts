@@ -4,7 +4,8 @@
 #   docker compose up
 #   node cli/dist/index.js share --server http://localhost:4242 <paths...>
 #
-# MinIO console: http://localhost:9001 (minioadmin / minioadmin).
+# MinIO console: http://localhost:9001 (minioadmin / minioadmin). The share
+# server itself uses a write-only user, like in production.
 # minio/minio images were removed from Docker Hub; pgsty/minio is a maintained,
 # drop-in community fork.
 
@@ -21,15 +22,14 @@ services:
     volumes:
       - ./.data/minio:/data
 
+  # Creates the bucket and the write-only share-server user (see server/deploy/minio).
   minio-init:
     image: pgsty/mc:RELEASE.2026-10-26T00-00-00Z
     depends_on:
       - minio
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done
-        mc mb --ignore-existing local/awesome-prometheus-alerts-shares
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    volumes:
+      - ./server/deploy/minio:/init:ro
 
   share-server:
     image: golang:1.27.3-trixie

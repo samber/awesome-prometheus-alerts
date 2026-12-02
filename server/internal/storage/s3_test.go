@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -93,4 +94,28 @@ func TestNewS3StoreRejectsInvalidEndpoints(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+func TestWaitUntilWritableWritesProbeObject(t *testing.T) {
+	server, requests := fakeS3(t, http.StatusOK)
+	store := newTestStore(t, server.URL, "uploads")
+
+	err := store.WaitUntilWritable(context.Background(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	require.NoError(t, err)
+	got := requests()
+	require.Len(t, got, 1)
+	assert.Equal(t, http.MethodPut, got[0].method)
+	assert.Equal(t, "/shares/uploads/_healthcheck/share-server", got[0].path)
+}
+
+func TestWaitUntilWritableStopsWhenContextIsCanceled(t *testing.T) {
+	server, _ := fakeS3(t, http.StatusForbidden)
+	store := newTestStore(t, server.URL, "")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := store.WaitUntilWritable(ctx, slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	require.ErrorIs(t, err, context.Canceled)
 }

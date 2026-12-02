@@ -86,7 +86,7 @@ Environment variables (see [`.env.dist`](.env.dist)):
 | `S3_FORCE_PATH_STYLE` | `false` | Path-style addressing, required by MinIO. |
 | `S3_PREFIX` | (empty) | Optional key prefix in front of the date folders. |
 
-Credentials are looked up, in order, in `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`, the shared AWS credentials file, then the host IAM role (EC2, ECS, EKS web identity). The server only needs `s3:PutObject` on the bucket, plus `s3:ListBucket` for the startup reachability check.
+Credentials are looked up, in order, in `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`, the shared AWS credentials file, then the host IAM role (EC2, ECS, EKS web identity). Give the server **write-only** credentials: `s3:PutObject` on the bucket, nothing else. [`deploy/scaleway`](deploy/scaleway) creates such a key on Scaleway Object Storage, and the local stack uses an equivalent MinIO user ([`deploy/minio`](deploy/minio)).
 
 ## Running
 
@@ -97,6 +97,8 @@ cp server/.env.dist server/.env
 docker compose up
 ```
 
+Bucket and credentials on Scaleway: see [`deploy/scaleway/README.md`](deploy/scaleway/README.md), then feed `terraform output -raw server_env` to the server.
+
 Production image:
 
 ```sh
@@ -104,7 +106,7 @@ docker build -t awesome-prometheus-alerts-share-server server/
 docker run -p 4242:4242 -e S3_BUCKET=… -e AWS_ACCESS_KEY_ID=… -e AWS_SECRET_ACCESS_KEY=… awesome-prometheus-alerts-share-server
 ```
 
-The server waits up to 30 seconds for the bucket at startup, then exits if it is still unreachable. On `SIGTERM`, it stops accepting connections and lets in-flight uploads finish for up to 25 seconds.
+At startup, the server overwrites a small `_healthcheck/share-server` object to check that its credentials can write: with write-only credentials, a non-mutating check such as `HeadBucket` would be denied. It retries for up to 30 seconds, then exits. Review tooling ignores this key, since it sits outside the date folders. On `SIGTERM`, it stops accepting connections and lets in-flight uploads finish for up to 25 seconds.
 
 ## Development
 
