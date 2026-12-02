@@ -3877,6 +3877,9 @@ groups:
                 description: "All servers of Traefik service {{ $labels.service }} are down"
                 query: "max by (service) (traefik_service_server_up) == 0"
                 severity: critical
+                comments: |
+                  max keeps one series per service and reads 0 once every server is down. count() counts series, not values,
+                  so count(...) == 0 is never true.
               #
               # Performance and errors (RED)
               #
@@ -3921,6 +3924,9 @@ groups:
                 description: "All servers of Traefik backend {{ $labels.backend }} are down"
                 query: "max by (backend) (traefik_backend_server_up) == 0"
                 severity: critical
+                comments: |
+                  max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
+                  so count(...) == 0 is never true.
               #
               # Performance and errors (RED)
               #

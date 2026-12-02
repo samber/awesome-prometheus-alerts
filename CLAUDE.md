@@ -360,9 +360,15 @@ The split between the two `comments:` fields and a plain `#` comment is by audie
 - The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, hard-coded workload names (`deployment=`, `namespace=`, `container=`...; a value set by an official Helm chart stays, and its comment names the chart), range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
 - The next contributor or reviewer editing the file, so they don't "fix" a rule that is already correct → plain `#` comment. Anything that would be noise inside a copy-pasted Prometheus config belongs here. Typical case: recording that a metric is a gauge despite a `_total` suffix, so nobody wraps it in `rate()` later (see the `argocd_repo_pending_request_total` and `phpfpm_processes_total` rules).
 
-Explain a non-obvious query shape (why `max` instead of `count`, why a subquery) in the rule-level `comments:`
-field: an operator or agent copying the rule would otherwise "simplify" it and bring the bug back. Place a plain `#`
-comment directly above the rule it concerns, never above a category header that would separate them.
+Explain a non-obvious query shape in the rule-level `comments:` field: an operator or agent copying the rule would
+otherwise "simplify" it and bring the bug back. Recurring cases:
+- `max` instead of `count`: `count()` counts series, not values, and returns no series for an empty group. So
+  `count by (service) (x) == 0` is never true, and `count(x{state="active"}) < 1` vanishes once no member is active.
+- `max by (service) (x) == 0` keeps one result per group while any member reports, and reads `0` once every member
+  is down. Known fixes: `traefik_service_server_up`, `solr_collections_replica_state`.
+- A subquery around a label that flips with the state: see the `changes()` bullets in "Service-down pattern".
+
+Place a plain `#` comment directly above the rule it concerns, never above a category header that would separate them.
 
 A rule or exporter block may have only **one** `comments:` key. YAML silently discards the first when there are duplicate keys in the same mapping — merge multiple paragraphs into a single `comments:` field using the multiline `|` block scalar.
 
