@@ -86,7 +86,7 @@ cd server
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase seed buckets --remote          # creates the private "shares" bucket from config.toml
-npx supabase db push                        # schedules the keep-alive cron job (supabase/migrations)
+npx supabase db push --remote               # schedules the keep-alive cron job (supabase/migrations)
 npx supabase functions deploy shares        # verify_jwt = false comes from config.toml
 # optional: tune limits (see .env.dist)
 npx supabase secrets set --env-file .env
