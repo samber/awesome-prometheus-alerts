@@ -3061,13 +3061,14 @@ groups:
                 description: Solr collection {{ $labels.collection }} has less than two live nodes for replica {{ $labels.replica }} on {{ $labels.base_url }}.
                 query: "solr_collections_live_nodes < 2"
                 severity: critical
-              # solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
-              # empties the set when no replica is active, so count() returns nothing and the rule never fires.
               - name: Solr shard has no active replica
                 description: Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.
                 query: 'max by (collection, shard) (solr_collections_replica_state) < 1'
                 severity: critical
                 for: 5m
+                comments: |
+                  solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
+                  would empty the set when no replica is active, so count() would return nothing and never fire.
               - name: Solr blocked or deadlocked JVM threads
                 description: Solr node {{ $labels.base_url }} has blocked or deadlocked JVM threads, indicating the JVM may be stuck and unable to serve requests.
                 query: 'max by (base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
@@ -3468,8 +3469,6 @@ groups:
                 comments: |
                   1m delay allows a restart without triggering an alert.
                   Requires the exporter to run with the -healthz flag.
-              # The flapping rule rebuilds one series per server with max without (value): the value label flips
-              # with the state (ok -> unreachable), so each raw series stays constant and changes() would see nothing.
               - name: Nats server flapping
                 description: 'NATS server {{ $labels.server_id }} on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
                 query: "changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4"
@@ -3477,6 +3476,8 @@ groups:
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
+                  would see nothing: max without (value) rebuilds one series per server first.
                   Requires the exporter to run with the -healthz flag.
               # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               #
@@ -4676,8 +4677,6 @@ groups:
                 comments: |
                   diskUsed is a gauge, not a counter — do not use rate(). Threshold of 1GB is a rough default.
                   Disk spilling indicates insufficient memory for the workload.
-              # A standby master (ZooKeeper HA) rejects worker registrations but still reports
-              # aliveWorkers = 0, so only the max across the masters of a deployment is meaningful.
               #
               # Performance and errors (RED)
               #
@@ -4686,6 +4685,9 @@ groups:
                 query: "max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0"
                 severity: critical
                 for: 1m
+                comments: |
+                  A standby master (ZooKeeper HA) rejects worker registrations but still reports aliveWorkers = 0,
+                  so only the max across the masters of a deployment is meaningful.
               - name: Spark executor all tasks failing
                 description: "Spark executor {{ $labels.executor_id }} has only failing tasks ({{ $value }} failed, 0 completed)."
                 query: "metrics_executor_failedTasks_total > 0 and metrics_executor_completedTasks_total == 0"
