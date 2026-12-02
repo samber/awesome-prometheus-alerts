@@ -4,6 +4,9 @@ name: Publish CLI to npm
 # cli/package.json. It fails when npm already has that version: every merge
 # touching cli/ must bump "version" in cli/package.json.
 #
+# It can also be started by hand (Actions > Publish CLI to npm > Run workflow),
+# e.g. to retry a failed publish. Manual runs publish from master only.
+#
 # Authentication uses npm trusted publishing (OIDC), so no NPM_TOKEN secret is
 # needed. Configure it once on npmjs.com: package settings > Trusted publisher >
 # GitHub Actions, repository samber/awesome-prometheus-alerts, workflow
@@ -17,6 +20,7 @@ on:
       - master
     paths:
       - cli/**
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,7 +34,9 @@ concurrency:
 jobs:
   publish:
     name: Publish
-    if: github.repository_owner == 'samber'
+    # The manual trigger lets anyone with write access pick a branch: only
+    # master may reach npm.
+    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     defaults:
       run:

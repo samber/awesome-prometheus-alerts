@@ -42,3 +42,5 @@ TypeScript is pinned to 6.x because typescript-eslint does not support 7.x yet.
 Every change to `cli/` must bump `version` in `package.json`. Merging it to `master` triggers
 `.github/workflows/cli-publish.yml`, which publishes that version with npm trusted publishing (no token).
 The workflow fails when npm already has the version, so a forgotten bump shows up as a red run.
+It can also be run by hand from the Actions tab (`workflow_dispatch`), from `master` only, e.g. to retry
+a failed publish.
