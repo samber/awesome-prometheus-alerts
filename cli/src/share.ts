@@ -5,6 +5,7 @@ import { collect } from './collect.js';
 import {
   CLIENT_NAME,
   CLIENT_VERSION,
+  GITHUB_URL,
   LINKEDIN_URL,
   MAX_FILE_BYTES,
   MAX_FILES,
@@ -28,7 +29,10 @@ export type Io = {
   err: (line?: string) => void;
   /** Whether a human can answer the confirmation prompt. */
   interactive: boolean;
-  confirm: (question: string) => Promise<boolean>;
+  /** Asks a yes/no question; an empty answer returns defaultYes. */
+  confirm: (question: string, defaultYes?: boolean) => Promise<boolean>;
+  /** Opens a URL in the user's browser; resolves false when that is not possible. */
+  openUrl: (url: string) => Promise<boolean>;
   colors: Palette;
   fetch?: typeof fetch;
   cwd?: string;
@@ -145,6 +149,7 @@ export async function share(options: ShareOptions, io: Io): Promise<number> {
   }
 
   printSuccess(manifest, io);
+  await askForStar(options, io);
   return 0;
 }
 
@@ -160,4 +165,20 @@ function printSuccess(manifest: Manifest, { out, colors }: Io): void {
   out('Follow the project and its author for updates:');
   out(`  X (Twitter): ${colors.cyan(TWITTER_URL)}`);
   out(`  LinkedIn:    ${colors.cyan(LINKEDIN_URL)}`);
+}
+
+/** Invites the user to star the repository, without prompting in unattended runs. */
+async function askForStar(options: ShareOptions, io: Io): Promise<void> {
+  const { out, colors } = io;
+  out();
+  if (!io.interactive || options.yes) {
+    out(`⭐ Like the project? Star it on GitHub: ${colors.cyan(GITHUB_URL)}`);
+    return;
+  }
+  if (!(await io.confirm('⭐ Star awesome-prometheus-alerts on GitHub? [Y/n] ', true))) {
+    return;
+  }
+  if (!(await io.openUrl(GITHUB_URL))) {
+    out(`Open ${colors.cyan(GITHUB_URL)} to star the project. Thank you!`);
+  }
 }
