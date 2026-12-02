@@ -11,7 +11,7 @@ review pitfalls), see the repository-root `../CLAUDE.md`. This file covers only 
 - **`src/data/rules.ts`** — Typed wrappers and helper functions over `../_data/rules.yml`.
 - **`src/data/site.ts`** — Shared site metadata constants (URLs, author, schema objects).
 - **`src/pages/`** — Astro page routes: `index.astro` (homepage), `rules/[group]/[service].astro` (per-service rule pages), `alertmanager.astro`, `blackbox-exporter.astro`, `sleep-peacefully.astro` (guides).
-- **`src/layouts/BaseLayout.astro`** — Root HTML layout (SEO, GA, dark mode).
+- **`src/layouts/BaseLayout.astro`** — Root HTML layout (SEO, GA, dark mode). Renders `ShareRulesCallout` (the `npx awesome-prometheus-alerts share` invitation) above the footer of every page.
 - **`src/layouts/GuideLayout.astro`** — Layout for guide pages (TOC, hero, related guides).
 - **`src/components/`** — Shared Astro components (Header, Footer, Sidebar, RuleCard, ExporterSection, etc.).
 - **`astro.config.mjs`** — Astro configuration (sitemap, Vite YAML plugin, base URL).
