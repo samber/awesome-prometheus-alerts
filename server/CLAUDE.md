@@ -6,6 +6,7 @@ them in Supabase Storage. Bucket layout, manifest, API, deployment and configura
 ## Architecture
 
 - `supabase/config.toml` — the `shares` function (`verify_jwt = false`) and the private `shares` bucket.
+- `supabase/migrations/` — the daily `pg_cron` keep-alive job that prevents Free-plan pausing.
 - `supabase/functions/shares/index.ts` — entrypoint: `withSupabase({ auth: "none" })`, wiring only.
 - `supabase/functions/shares/deno.json` — import map, tasks, fmt/lint settings; `deno.lock` beside it.
 - `supabase/functions/_shared/` — all logic, free of Supabase imports except `storage.ts`, so it runs
@@ -25,7 +26,10 @@ them in Supabase Storage. Bucket layout, manifest, API, deployment and configura
 - The function is public. Never relax validation, size limits or the private bucket on that basis.
 - The secret key (`ctx.supabaseAdmin`) stays inside the function; the bucket has no RLS policy.
 - Client IPs are personal data: rate limiting only, never logged or stored.
-- No database table: the user chose Storage only. Discuss before adding one.
+- No database table: uploads live in Storage only. The database only runs the keep-alive cron job.
+  Discuss before adding a table.
+- The keep-alive job must stay a real write (its `DELETE` on `cron.job_run_details`) and run more often
+  than weekly: a read-only query may not count as activity for Supabase's pausing check.
 
 ## Commands
 

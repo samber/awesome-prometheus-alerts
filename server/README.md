@@ -82,10 +82,19 @@ cd server
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase seed buckets --remote          # creates the private "shares" bucket from config.toml
+npx supabase db push                        # schedules the keep-alive cron job (supabase/migrations)
 npx supabase functions deploy shares        # verify_jwt = false comes from config.toml
 # optional: tune limits (see .env.dist)
 npx supabase secrets set --env-file .env
 ```
+
+## Keep-alive
+
+Supabase pauses Free-plan projects after about a week without database activity, and a paused project makes every upload fail until it is resumed by hand from the dashboard. Uploads may be rarer than weekly, so a `pg_cron` job (`keep-alive-and-cron-history-cleanup`, daily at 03:17 UTC) deletes `pg_cron` run records older than 7 days. That is real database activity, and the cleanup Supabase recommends anyway, since `cron.job_run_details` is never purged automatically.
+
+The job runs inside the database: it prevents a pause, but cannot resume a project that is already paused. Supabase does not document exactly what counts as activity. Check the project status after a quiet week, and run `select * from cron.job_run_details order by end_time desc limit 5;` to see the job's last runs.
+
+## Using another deployment
 
 `DEFAULT_SERVER_URL` in `cli/src/constants.ts` points to the production project. For another deployment, pass `--server https://<project-ref>.supabase.co/functions` or set `APA_SHARE_URL`.
 
