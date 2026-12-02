@@ -5,6 +5,29 @@ groups:
   
   rules:
 
+    # apcupsd_exporter answers HTTP 500 when it cannot reach apcupsd, so up drops to 0.
+    # Replace job="apcupsd" with the actual job name in your Prometheus configuration.
+    - alert: ApcUpsDaemonDown
+      expr: 'up{job="apcupsd"} == 0'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: APC UPS daemon down (instance {{ $labels.instance }})
+        description: "apcupsd is unreachable from the exporter on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # Replace job="apcupsd" with the actual job name in your Prometheus configuration.
+    - alert: ApcUpsDaemonFlapping
+      expr: 'changes(up{job="apcupsd"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: APC UPS daemon flapping (instance {{ $labels.instance }})
+        description: "APC UPS daemon on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: ApcUpsLowBatteryVoltage
       expr: '(apcupsd_battery_volts / apcupsd_battery_nominal_volts) < 0.95 and apcupsd_battery_nominal_volts > 0'
       for: 0m

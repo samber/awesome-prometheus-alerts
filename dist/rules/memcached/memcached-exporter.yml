@@ -15,6 +15,17 @@ groups:
         summary: Memcached down (instance {{ $labels.instance }})
         description: "Memcached instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: MemcachedFlapping
+      expr: 'changes(memcached_up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Memcached flapping (instance {{ $labels.instance }})
+        description: "Memcached on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # High memory usage is expected if the cache is well-utilized. This alert fires when it approaches the configured limit, which may cause evictions.
     - alert: MemcachedMemoryUsageHigh(>90%)
       expr: '(memcached_current_bytes / memcached_limit_bytes * 100) > 90 and memcached_limit_bytes > 0'

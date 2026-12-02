@@ -14,6 +14,17 @@ groups:
         summary: Juniper switch down (instance {{ $labels.instance }})
         description: "The switch appears to be down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: JuniperSwitchFlapping
+      expr: 'changes(junos_up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Juniper switch flapping (instance {{ $labels.instance }})
+        description: "Juniper switch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # 0.90GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
     - alert: JuniperCriticalBandwidthUsage1gib
       expr: 'rate(junos_interface_transmit_bytes[1m]) * 8 > 1e+9 * 0.90'

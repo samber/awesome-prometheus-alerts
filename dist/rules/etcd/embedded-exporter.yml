@@ -14,6 +14,7 @@ groups:
         summary: Etcd no Leader (instance {{ $labels.instance }})
         description: "Etcd cluster have no leader\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # job=~".*etcd.*" matches the official kube-prometheus-stack Helm chart (kube-etcd job). Adjust it if you deploy otherwise.
     - alert: EtcdInsufficientMembersForQuorum
       expr: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
       for: 3m
@@ -63,7 +64,7 @@ groups:
         description: "Etcd database in-use size is below 50% of its allocated size ({{ $value | humanizePercentage }}), indicating fragmentation; run 'etcdctl defrag' to reclaim disk space.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdInsufficientMembers
-      expr: 'count(etcd_server_id) % 2 == 0'
+      expr: 'count by (cluster, namespace, job) (etcd_server_id) % 2 == 0'
       for: 0m
       labels:
         severity: critical

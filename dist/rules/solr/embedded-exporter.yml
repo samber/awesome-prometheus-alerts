@@ -68,8 +68,10 @@ groups:
         summary: Solr low live node count (instance {{ $labels.instance }})
         description: "Solr collection {{ $labels.collection }} has less than two live nodes for replica {{ $labels.replica }} on {{ $labels.base_url }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
+    # would empty the set when no replica is active, so count() would return nothing and never fire.
     - alert: SolrShardHasNoActiveReplica
-      expr: 'count by (collection, shard) (solr_collections_replica_state{state="active"}) < 1'
+      expr: 'max by (collection, shard) (solr_collections_replica_state) < 1'
       for: 5m
       labels:
         severity: critical

@@ -15,6 +15,18 @@ groups:
         summary: ClickHouse node down (instance {{ $labels.instance }})
         description: "No metrics received from ClickHouse exporter for over 2 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # Replace job="clickhouse" with the actual job name in your Prometheus configuration.
+    - alert: ClickhouseNodeFlapping
+      expr: 'changes(up{job="clickhouse"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: ClickHouse node flapping (instance {{ $labels.instance }})
+        description: "ClickHouse node on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: ClickhouseNoAvailableReplicas
       expr: 'increase(ClickHouseErrorMetric_NO_AVAILABLE_REPLICA[5m]) > 0'
       for: 3m

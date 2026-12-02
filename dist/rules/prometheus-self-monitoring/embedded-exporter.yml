@@ -16,6 +16,17 @@ groups:
         summary: Prometheus target missing (instance {{ $labels.instance }})
         description: "A Prometheus target has disappeared. An exporter might be crashed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: PrometheusTargetFlapping
+      expr: 'changes(up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Prometheus target flapping (instance {{ $labels.instance }})
+        description: "Prometheus target on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PrometheusAllTargetsMissing
       expr: 'sum by (job) (up) == 0'
       for: 1m
@@ -43,9 +54,9 @@ groups:
         summary: Prometheus not connected to alertmanager (instance {{ $labels.instance }})
         description: "Prometheus cannot connect the alertmanager\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Replace job="prometheus" with the actual job name in your Prometheus configuration.
+    # job=~".*prometheus" matches the official prometheus and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
     - alert: PrometheusJobMissing
-      expr: 'absent(up{job="prometheus"})'
+      expr: 'absent(up{job=~".*prometheus"})'
       for: 1m
       labels:
         severity: critical
@@ -53,9 +64,9 @@ groups:
         summary: Prometheus job missing (instance {{ $labels.instance }})
         description: "A Prometheus job has disappeared\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Replace job="alertmanager" with the actual job name in your Prometheus configuration.
+    # job=~".*alertmanager" matches the official alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
     - alert: PrometheusAlertmanagerJobMissing
-      expr: 'absent(up{job="alertmanager"})'
+      expr: 'absent(up{job=~".*alertmanager"})'
       for: 1m
       labels:
         severity: critical
@@ -207,8 +218,9 @@ groups:
         summary: Prometheus target sync failure (instance {{ $labels.instance }})
         description: "{{ $value }} Prometheus targets failed to sync because invalid scrape configuration was supplied, meaning those targets are not being scraped.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The job regex matches the official prometheus, prometheus-pushgateway, alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
     - alert: PrometheusTooManyRestarts
-      expr: 'changes(process_start_time_seconds{job=~"prometheus|pushgateway|alertmanager"}[15m]) > 2'
+      expr: 'changes(process_start_time_seconds{job=~".*(prometheus|pushgateway|alertmanager)"}[15m]) > 2'
       for: 0m
       labels:
         severity: warning

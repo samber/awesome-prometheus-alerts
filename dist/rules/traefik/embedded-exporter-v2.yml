@@ -5,14 +5,16 @@ groups:
   
   rules:
 
+    # max keeps one series per service and reads 0 once every server is down. count() counts series, not values,
+    # so count(...) == 0 is never true.
     - alert: TraefikServiceDown
-      expr: 'count(traefik_service_server_up) by (service) == 0'
+      expr: 'max by (service) (traefik_service_server_up) == 0'
       for: 0m
       labels:
         severity: critical
       annotations:
         summary: Traefik service down (instance {{ $labels.instance }})
-        description: "All Traefik services are down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "All servers of Traefik service {{ $labels.service }} are down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by service (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
     - alert: TraefikHighHttp4xxErrorRateService
@@ -42,6 +44,7 @@ groups:
         summary: Traefik certificate expiring imminently (instance {{ $labels.instance }})
         description: "TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 7 days and must be renewed urgently.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Traefik v3 removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
     - alert: TraefikConfigReloadFailure
       expr: 'sum(rate(traefik_config_reloads_failure_total[3m])) by (job) > 0'
       for: 1m

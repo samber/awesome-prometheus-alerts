@@ -5,14 +5,15 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
     - alert: GrafanaAlloyServiceDown
-      expr: 'count by (instance) (alloy_build_info offset 2h) unless count by (instance) (alloy_build_info)'
+      expr: 'group by (cluster, namespace, job) (present_over_time(alloy_build_info[1d])) unless on (cluster, namespace, job) group by (cluster, namespace, job) (alloy_build_info)'
       for: 0m
       labels:
         severity: critical
       annotations:
         summary: Grafana Alloy service down (instance {{ $labels.instance }})
-        description: "Alloy on instance {{ $labels.instance }} is not responding or has stopped running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Alloy in {{ $labels.cluster }}/{{ $labels.namespace }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyOpentelemetryExporterFailingToSendData
       expr: '(1 - (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'

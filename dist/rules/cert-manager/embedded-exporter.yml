@@ -5,7 +5,7 @@ groups:
   
   rules:
 
-    # Replace job="cert-manager" with the actual job name in your Prometheus configuration.
+    # job="cert-manager" matches the official cert-manager Helm chart. Adjust it if you deploy otherwise.
     - alert: Cert-managerAbsent
       expr: 'absent(up{job="cert-manager"})'
       for: 1m
@@ -24,10 +24,8 @@ groups:
         summary: Cert-Manager certificate not ready (instance {{ $labels.instance }})
         description: "The certificate {{ $labels.name }} in namespace {{ $labels.exported_namespace }} is not ready to serve traffic.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Metric renamed in cert-manager v1.19+ (dropped the http_ prefix): certmanager_acme_client_request_count.
-    # For cert-manager < v1.19, use: certmanager_http_acme_client_request_count.
     - alert: Cert-managerHittingAcmeRateLimits
-      expr: 'sum by (host) (rate(certmanager_acme_client_request_count{status="429"}[5m])) > 0'
+      expr: 'sum by (host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
       for: 5m
       labels:
         severity: critical

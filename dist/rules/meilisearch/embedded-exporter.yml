@@ -16,10 +16,10 @@ groups:
 
     # 0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
     - alert: MeilisearchHttpResponseTime
-      expr: 'meilisearch_http_response_time_seconds > 0.5'
+      expr: 'histogram_quantile(0.95, sum by (le, instance) (rate(meilisearch_http_response_time_seconds_bucket[5m]))) > 0.5'
       for: 0m
       labels:
         severity: warning
       annotations:
         summary: Meilisearch http response time (instance {{ $labels.instance }})
-        description: "Meilisearch http response time is too high\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

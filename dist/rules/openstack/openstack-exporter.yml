@@ -5,7 +5,7 @@ groups:
   
   rules:
 
-    # Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+    # job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
     - alert: OpenstackExporterDown
       expr: 'up{job=~".*openstack.*"} == 0'
       for: 2m
@@ -14,6 +14,18 @@ groups:
       annotations:
         summary: OpenStack exporter down (instance {{ $labels.instance }})
         description: "The OpenStack exporter is down. OpenStack cloud metrics are no longer being collected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
+    - alert: OpenstackExporterFlapping
+      expr: 'changes(up{job=~".*openstack.*"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: OpenStack exporter flapping (instance {{ $labels.instance }})
+        description: "OpenStack exporter on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaAgentDown
       expr: 'openstack_nova_agent_state{adminState="enabled"} == 0'

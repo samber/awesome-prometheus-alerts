@@ -24,6 +24,17 @@ groups:
         summary: IPMI collector down (instance {{ $labels.instance }})
         description: "IPMI collector {{ $labels.collector }} on {{ $labels.instance }} failed to scrape sensor data. Check FreeIPMI tools and BMC connectivity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: IpmiCollectorFlapping
+      expr: 'changes(ipmi_up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: IPMI collector flapping (instance {{ $labels.instance }})
+        description: "IPMI collector on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # SEL storage is typically very limited (e.g., 16KB). When full, new events may be dropped.
     - alert: IpmiSelAlmostFull
       expr: 'ipmi_sel_free_space_bytes < 512'

@@ -5,6 +5,27 @@ groups:
   
   rules:
 
+    # 1m delay allows a restart without triggering an alert.
+    - alert: Php-fpmDown
+      expr: 'phpfpm_up == 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: PHP-FPM down (instance {{ $labels.instance }})
+        description: "PHP-FPM instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: Php-fpmFlapping
+      expr: 'changes(phpfpm_up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: PHP-FPM flapping (instance {{ $labels.instance }})
+        description: "PHP-FPM on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: Php-fpmMax-childrenReached
       expr: 'sum(increase(phpfpm_max_children_reached_total[5m])) by (instance) > 3'
       for: 0m

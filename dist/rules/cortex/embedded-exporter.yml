@@ -33,8 +33,9 @@ groups:
         summary: Cortex ruler missed evaluations (instance {{ $labels.instance }})
         description: "Cortex ruler {{ $labels.instance }} is missing {{ printf \"%.2f\" $value }}% of evaluation iterations for rule group {{ $labels.rule_group }}, meaning alerting/recording rules are not evaluated on schedule.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
     - alert: CortexCompactorHasNotUploadedBlocks
-      expr: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 0)'
+      expr: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 0)'
       for: 15m
       labels:
         severity: critical
@@ -64,7 +65,7 @@ groups:
 
     # for: 5m tolerates transient ring-membership flapping during rolling restarts and deploys.
     - alert: CortexIngesterUnhealthy
-      expr: 'cortex_ring_members{state="Unhealthy", name="ingester"} > 0'
+      expr: 'min by (cluster, namespace) (cortex_ring_members{state="Unhealthy", name="ingester"}) > 0'
       for: 5m
       labels:
         severity: critical
@@ -110,8 +111,9 @@ groups:
         summary: Cortex query-scheduler queries stuck (instance {{ $labels.instance }})
         description: "There are {{ $value }} queued up queries in Cortex query-scheduler {{ $labels.job }}, indicating queriers are not keeping up or are unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
     - alert: CortexIngesterHasNotShippedBlocks
-      expr: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
+      expr: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
       for: 15m
       labels:
         severity: critical

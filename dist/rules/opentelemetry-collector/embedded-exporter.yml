@@ -8,15 +8,28 @@ groups:
   
   rules:
 
-    # Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+    # 1m delay allows a restart without triggering an alert.
+    # The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
     - alert: OpentelemetryCollectorDown
-      expr: 'up{job=~".*otel.*collector.*"} == 0'
+      expr: 'up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"} == 0'
       for: 1m
       labels:
         severity: critical
       annotations:
         summary: OpenTelemetry Collector down (instance {{ $labels.instance }})
-        description: "OpenTelemetry Collector instance has disappeared or is not being scraped\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "OpenTelemetry Collector instance {{ $labels.instance }} is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
+    - alert: OpentelemetryCollectorFlapping
+      expr: 'changes(up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: OpenTelemetry Collector flapping (instance {{ $labels.instance }})
+        description: "OpenTelemetry Collector on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpentelemetryCollectorHighMemoryUsage
       expr: '(otelcol_process_runtime_heap_alloc_bytes / on(instance, job) otelcol_process_runtime_total_sys_memory_bytes) > 0.9'

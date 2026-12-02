@@ -17,6 +17,18 @@ groups:
         summary: Hadoop Name Node Down (instance {{ $labels.instance }})
         description: "The Hadoop NameNode service is unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # Replace job="hadoop-namenode" with the actual job name in your Prometheus configuration.
+    - alert: HadoopNameNodeFlapping
+      expr: 'changes(up{job="hadoop-namenode"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Hadoop Name Node flapping (instance {{ $labels.instance }})
+        description: "Hadoop Name Node on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
     # so this alert may not fire. Prefer application-level availability metrics if available.
     # Rename job="hadoop-resourcemanager" to match the actual job name in your Prometheus scrape config.
@@ -28,6 +40,18 @@ groups:
       annotations:
         summary: Hadoop Resource Manager Down (instance {{ $labels.instance }})
         description: "The Hadoop ResourceManager service is unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # Replace job="hadoop-resourcemanager" with the actual job name in your Prometheus configuration.
+    - alert: HadoopResourceManagerFlapping
+      expr: 'changes(up{job="hadoop-resourcemanager"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Hadoop Resource Manager flapping (instance {{ $labels.instance }})
+        description: "Hadoop Resource Manager on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopHdfsMissingBlocks
       expr: 'max without(job,name)(hadoop_namenode_missingblocks) > 0'
@@ -101,8 +125,10 @@ groups:
         summary: Hadoop Map Reduce Task Failures (instance {{ $labels.instance }})
         description: "There is an unusually high number of MapReduce task failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Decommissioned dead DataNodes are subtracted, so a planned decommission does not fire forever.
+    # The FSNamesystemState bean is pinned because NumDeadDataNodes is also exposed by the FSNamesystem bean.
     - alert: HadoopDataNodeOutOfService
-      expr: 'hadoop_namenode_numdeaddatanodes > 0'
+      expr: 'hadoop_namenode_numdeaddatanodes{name="FSNamesystemState"} - hadoop_namenode_numdecomdeaddatanodes{name="FSNamesystemState"} > 0'
       for: 10m
       labels:
         severity: warning

@@ -30,8 +30,10 @@ groups:
         summary: Spark executor high disk spill (instance {{ $labels.instance }})
         description: "Spark executor {{ $labels.executor_id }} is spilling data to disk. Consider increasing executor memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # A standby master (ZooKeeper HA) rejects worker registrations but still reports aliveWorkers = 0,
+    # so only the max across the masters of a deployment is meaningful.
     - alert: SparkNoAliveWorkers
-      expr: 'metrics_master_aliveWorkers_Value == 0'
+      expr: 'max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0'
       for: 1m
       labels:
         severity: critical

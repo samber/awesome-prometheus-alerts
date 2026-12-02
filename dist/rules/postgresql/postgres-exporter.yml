@@ -15,6 +15,17 @@ groups:
         summary: Postgresql down (instance {{ $labels.instance }})
         description: "Postgresql instance is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: PostgresqlFlapping
+      expr: 'changes(pg_up[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Postgresql flapping (instance {{ $labels.instance }})
+        description: "Postgresql on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PostgresqlReplicationRoleChanged
       expr: 'pg_replication_is_replica and changes(pg_replication_is_replica[1m]) > 0'
       for: 0m

@@ -24,15 +24,16 @@ groups:
         summary: Istio Pilot Duplicate Entry (instance {{ $labels.instance }})
         description: "Istio Pilot has detected {{ $value }} duplicate Envoy cluster(s), indicating misconfigured DestinationRules or ServiceEntries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 2 is a rough default; adjust to match your actual configured replica count for the ingress gateway deployment.
+    # Compares available pods with the deployment's desired replica count. 5m delay tolerates a rolling update.
+    # Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.
     - alert: IstioKubernetesGatewayAvailabilityDrop
-      expr: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < 2'
-      for: 1m
+      expr: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < min(kube_deployment_spec_replicas{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod)'
+      for: 5m
       labels:
         severity: warning
       annotations:
         summary: Istio Kubernetes gateway availability drop (instance {{ $labels.instance }})
-        description: "Istio ingress gateway has only {{ $value }} available pod(s). Inbound traffic will likely be affected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Istio ingress gateway has only {{ $value }} available pod(s), fewer than its desired replica count. Inbound traffic will likely be affected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioPilotHighPushErrorRate
       expr: 'sum(rate(pilot_xds_push_errors[1m])) / sum(rate(pilot_xds_pushes[1m])) * 100 > 5 and sum(rate(pilot_xds_pushes[1m])) > 0'

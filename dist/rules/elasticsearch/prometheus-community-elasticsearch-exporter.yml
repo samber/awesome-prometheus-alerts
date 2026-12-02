@@ -5,6 +5,28 @@ groups:
   
   rules:
 
+    # 1m delay allows a restart without triggering an alert.
+    # Pinned to the cluster-health collector: optional collectors (ilm, snapshots...) also report 0 when they return no data.
+    - alert: ElasticsearchDown
+      expr: 'elasticsearch_scrape_success{collector="cluster-health"} == 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: Elasticsearch down (instance {{ $labels.instance }})
+        description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: ElasticsearchFlapping
+      expr: 'changes(elasticsearch_scrape_success{collector="cluster-health"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Elasticsearch flapping (instance {{ $labels.instance }})
+        description: "Elasticsearch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: ElasticsearchClusterRed
       expr: 'elasticsearch_cluster_health_status{color="red"} == 1'
       for: 0m

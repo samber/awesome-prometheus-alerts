@@ -23,9 +23,10 @@ groups:
         summary: Blackbox probe HTTP failure (instance {{ $labels.instance }})
         description: "HTTP status code is not 200-399\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Replace job="blackbox-exporter" with the actual job name in your Prometheus configuration. The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+    # The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+    # job=~".*blackbox-exporter.*" matches the official prometheus-blackbox-exporter Helm chart. Adjust it if you deploy otherwise.
     - alert: BlackboxProbeLowUptime
-      expr: 'avg_over_time(probe_success{job="blackbox-exporter"}[30d]) * 100 < 99.9'
+      expr: 'avg_over_time(probe_success{job=~".*blackbox-exporter.*"}[30d]) * 100 < 99.9'
       for: 0m
       labels:
         severity: info

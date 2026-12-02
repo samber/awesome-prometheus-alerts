@@ -37,6 +37,29 @@ groups:
         summary: PVE VM/CT down (instance {{ $labels.instance }})
         description: "Proxmox VE guest {{ $labels.id }} is not running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # prometheus-pve-exporter answers HTTP 500 when the Proxmox API call fails, so up drops to 0.
+    # Replace job="pve" with the actual job name in your Prometheus configuration.
+    - alert: PveApiDown
+      expr: 'up{job="pve"} == 0'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: PVE API down (instance {{ $labels.instance }})
+        description: "Proxmox VE API is unreachable from the exporter for target {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # Replace job="pve" with the actual job name in your Prometheus configuration.
+    - alert: PveApiFlapping
+      expr: 'changes(up{job="pve"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: PVE API flapping (instance {{ $labels.instance }})
+        description: "PVE API on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PveHighCpuUsage
       expr: 'pve_cpu_usage_ratio * 100 > 90'
       for: 5m

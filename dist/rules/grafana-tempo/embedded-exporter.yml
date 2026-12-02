@@ -11,7 +11,7 @@ groups:
   rules:
 
     - alert: TempoLiveStoreUnhealthy
-      expr: 'max by (job) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0'
+      expr: 'max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0'
       for: 15m
       labels:
         severity: critical
@@ -20,7 +20,7 @@ groups:
         description: "Tempo has {{ $value }} unhealthy live store(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoMetricsGeneratorUnhealthy
-      expr: 'max by (job) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0'
+      expr: 'max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0'
       for: 15m
       labels:
         severity: critical
@@ -136,6 +136,7 @@ groups:
         description: "Tempo distributor {{ $labels.job }} is failing to produce {{ printf \"%.2f\" $value }}% of trace records to Kafka, an early indicator of write-path trace loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+    # Replace container="live-store" if your deployment names the Tempo container differently.
     - alert: TempoLiveStoreAllOwnersLagging
       expr: 'min by (job, partition) (tempo_ingest_group_partition_lag_seconds{container="live-store"}) > 300'
       for: 2m
@@ -146,6 +147,7 @@ groups:
         description: "All live-store owners of Tempo partition {{ $labels.partition }} are lagging by {{ $value }}s behind their Kafka ingest partition, causing a partial read outage for recent traces.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+    # Replace container="live-store" if your deployment names the Tempo container differently.
     - alert: TempoLiveStorePartitionLagCritical
       expr: 'tempo_ingest_group_partition_lag_seconds{container="live-store"} > 1200'
       for: 2m
@@ -165,6 +167,7 @@ groups:
         description: "{{ $labels.job }} has live-store partitions with no owner in the partition ring; spans for those partitions are fully unqueryable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+    # Replace container="block-builder" if your deployment names the Tempo container differently.
     - alert: TempoBlockBuilderPartitionLagCritical
       expr: 'tempo_ingest_group_partition_lag_seconds{container="block-builder"} > 300'
       for: 2m
@@ -184,6 +187,7 @@ groups:
         description: "Tempo backend-scheduler job failure rate is {{ printf \"%.2f\" $value }}% for {{ $labels.job }}, indicating compaction jobs are failing in the backend-scheduler/backend-worker pipeline.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 900s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+    # container="metrics-generator" matches the official tempo-distributed Helm chart. Adjust it if you deploy otherwise.
     - alert: TempoMetricsGeneratorPartitionLagCritical
       expr: 'tempo_ingest_group_partition_lag_seconds{container="metrics-generator"} > 900'
       for: 2m
@@ -194,16 +198,16 @@ groups:
         description: "Tempo metrics-generator {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; generated service-graph and span metrics reflect stale data.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoBlockBuildersPartitionsMismatch
-      expr: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (job) (tempo_block_builder_owned_partitions)'
+      expr: 'max by (cluster, namespace) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (cluster, namespace) (tempo_block_builder_owned_partitions)'
       for: 10m
       labels:
         severity: critical
       annotations:
         summary: Tempo block builders partitions mismatch (instance {{ $labels.instance }})
-        description: "{{ $labels.job }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "{{ $labels.cluster }}/{{ $labels.namespace }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoDistributorUnhealthy
-      expr: 'max by (job) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0'
+      expr: 'max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0'
       for: 15m
       labels:
         severity: warning
@@ -241,6 +245,7 @@ groups:
         description: "Tempo memcached error rate is {{ printf \"%.2f\" $value }}% for {{ $labels.name }} in {{ $labels.job }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+    # Replace container="live-store" if your deployment names the Tempo container differently.
     - alert: TempoLiveStorePartitionLagWarning
       expr: 'tempo_ingest_group_partition_lag_seconds{container="live-store"} > 200'
       for: 2m
@@ -254,6 +259,7 @@ groups:
     # (5m by default) on every healthy cycle. The 6m average is what makes 200s meaningful: it
     # means the block-builder is burning roughly 45% of its cycle budget. Raise the window
     # alongside consume_cycle_duration if you tune it.
+    # Replace container="block-builder" if your deployment names the Tempo container differently.
     - alert: TempoBlockBuilderPartitionLagWarning
       expr: 'avg_over_time(tempo_ingest_group_partition_lag_seconds{container="block-builder"}[6m]) > 200'
       for: 0m

@@ -5,15 +5,30 @@ groups:
   
   rules:
 
-    # Replace job="nats" with the actual job name in your Prometheus configuration.
+    # 1m delay allows a restart without triggering an alert.
+    # Requires the exporter to run with the -healthz flag.
     - alert: NatsServerDown
-      expr: 'absent(up{job="nats"})'
+      expr: 'gnatsd_healthz_status_value == 0'
       for: 1m
       labels:
         severity: critical
       annotations:
         summary: Nats server down (instance {{ $labels.instance }})
-        description: "NATS server has disappeared from Prometheus service discovery\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
+    # would see nothing: max without (value) rebuilds one series per server first.
+    # Requires the exporter to run with the -healthz flag.
+    - alert: NatsServerFlapping
+      expr: 'changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Nats server flapping (instance {{ $labels.instance }})
+        description: "NATS server {{ $labels.server_id }} on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # gnatsd_varz_cpu reports CPU usage on a 0-100 scale, not 0-1.
     - alert: NatsHighCpuUsage

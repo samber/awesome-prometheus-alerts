@@ -25,6 +25,7 @@ groups:
         summary: Mimir ruler missed evaluations (instance {{ $labels.instance }})
         description: "Mimir ruler {{ $labels.instance }} is missing {{ printf \"%.2f\" $value }}% of rule group evaluations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
     - alert: MimirMemoryMapAreasTooHigh
       expr: 'process_memory_map_areas{job=~".*(ingester|cortex|mimir|store-gateway).*"} / process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} * 100 > 80 and process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} > 0'
       for: 5m
@@ -330,8 +331,9 @@ groups:
         description: "Mimir alertmanager {{ $labels.job }} is failing to persist state ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 8000 is a rough default; Go thread count scales with your workload's I/O patterns and any cgo usage — adjust based on your baseline.
+    # The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
     - alert: MimirGoThreadsTooHighCritical
-      expr: 'go_threads{job=~".*(mimir|cortex).*"} > 8000'
+      expr: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 8000'
       for: 15m
       labels:
         severity: critical
@@ -460,27 +462,32 @@ groups:
         summary: Mimir alertmanager instance has no tenants (instance {{ $labels.instance }})
         description: "Mimir alertmanager {{ $labels.instance }} has no tenants assigned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+    # With another naming scheme, adapt the job regex, otherwise the rule never fires.
     - alert: MimirGossipMembersCountTooHigh
-      expr: 'max by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) > (sum by (job) (up{job=~".*(mimir|cortex).*"}) + 10)'
+      expr: 'max by (cluster, namespace) (memberlist_client_cluster_members_count) > (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) + 10)'
       for: 20m
       labels:
         severity: warning
       annotations:
         summary: Mimir gossip members count too high (instance {{ $labels.instance }})
-        description: "Mimir gossip cluster has more members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see more gossip members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+    # With another naming scheme, adapt the job regex, otherwise the rule never fires.
     - alert: MimirGossipMembersCountTooLow
-      expr: 'min by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) < (sum by (job) (up{job=~".*(mimir|cortex).*"}) * 0.5)'
+      expr: 'min by (cluster, namespace) (memberlist_client_cluster_members_count) < (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) * 0.5)'
       for: 20m
       labels:
         severity: warning
       annotations:
         summary: Mimir gossip members count too low (instance {{ $labels.instance }})
-        description: "Mimir gossip cluster has fewer members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see fewer gossip members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A high number of Go threads may indicate a goroutine leak.
+    # The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
     - alert: MimirGoThreadsTooHighWarning
-      expr: 'go_threads{job=~".*(mimir|cortex).*"} > 5000'
+      expr: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 5000'
       for: 15m
       labels:
         severity: warning

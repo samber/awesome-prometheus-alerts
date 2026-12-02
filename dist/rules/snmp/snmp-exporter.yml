@@ -4,12 +4,12 @@ groups:
 
   # These rules use standard IF-MIB and SNMPv2-MIB metrics. Metric names depend on your snmp.yml module configuration.
   # Thresholds for bandwidth and error rates are rough defaults - adjust to your environment.
+  # job=~".*snmp.*" matches the official prometheus-snmp-exporter Helm chart. Adjust it if you deploy otherwise.
   
   rules:
 
-    # Rename job=~"snmp.*" to match the actual job name in your Prometheus scrape config.
     - alert: SnmpTargetDown
-      expr: 'up{job=~"snmp.*"} == 0'
+      expr: 'up{job=~".*snmp.*"} == 0'
       for: 5m
       labels:
         severity: critical
@@ -17,8 +17,19 @@ groups:
         summary: SNMP target down (instance {{ $labels.instance }})
         description: "SNMP device {{ $labels.instance }} is unreachable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: SnmpTargetFlapping
+      expr: 'changes(up{job=~".*snmp.*"}[10m]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: SNMP target flapping (instance {{ $labels.instance }})
+        description: "SNMP target on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: SnmpInterfaceDown
-      expr: '(ifOperStatus{job=~"snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~"snmp.*"} == 1)'
+      expr: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
       for: 2m
       labels:
         severity: critical
@@ -28,7 +39,7 @@ groups:
 
     # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
     - alert: SnmpInterfaceHighBandwidthUsageInbound
-      expr: 'rate(ifHCInOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+      expr: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
       for: 15m
       labels:
         severity: warning
@@ -38,7 +49,7 @@ groups:
 
     # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
     - alert: SnmpInterfaceHighBandwidthUsageOutbound
-      expr: 'rate(ifHCOutOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+      expr: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
       for: 15m
       labels:
         severity: warning
@@ -48,7 +59,7 @@ groups:
 
     # Threshold is a rough default. Adjust based on your network environment.
     - alert: SnmpInterfaceHighInboundErrorRate
-      expr: 'rate(ifInErrors{job=~"snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+      expr: 'rate(ifInErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -58,7 +69,7 @@ groups:
 
     # Threshold is a rough default. Adjust based on your network environment.
     - alert: SnmpInterfaceHighOutboundErrorRate
-      expr: 'rate(ifOutErrors{job=~"snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+      expr: 'rate(ifOutErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
       for: 5m
       labels:
         severity: warning

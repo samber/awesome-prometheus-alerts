@@ -24,7 +24,7 @@ groups:
         description: "Vault instance is sealed on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VaultClusterHealth
-      expr: 'sum(vault_core_active) < 1'
+      expr: 'sum by (cluster, namespace, job) (vault_core_active) < 1'
       for: 5m
       labels:
         severity: critical

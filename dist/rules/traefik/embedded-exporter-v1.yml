@@ -5,14 +5,16 @@ groups:
   
   rules:
 
+    # max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
+    # so count(...) == 0 is never true.
     - alert: TraefikBackendDown
-      expr: 'count(traefik_backend_server_up) by (backend) == 0'
+      expr: 'max by (backend) (traefik_backend_server_up) == 0'
       for: 0m
       labels:
         severity: critical
       annotations:
         summary: Traefik backend down (instance {{ $labels.instance }})
-        description: "All Traefik backends are down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "All servers of Traefik backend {{ $labels.backend }} are down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
     - alert: TraefikHighHttp4xxErrorRateBackend
