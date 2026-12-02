@@ -120,7 +120,7 @@ export async function share(options: ShareOptions, io: Io): Promise<number> {
       err(colors.red('✖ Refusing to upload without confirmation in a non-interactive shell. Re-run with --yes.'));
       return 1;
     }
-    if (!(await io.confirm('Share these files? [y/N] '))) {
+    if (!(await io.confirm('Share these files? [Y/n] ', true))) {
       out('Aborted: nothing was uploaded.');
       return 1;
     }
