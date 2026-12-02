@@ -8,21 +8,18 @@ rule_files:
 - rules/cloudnativepg/embedded-exporter.yml
 evaluation_interval: 1m
 tests:
-# The down rule averages cnpg_collector_up over 5m (5 samples at a 1m interval) and fires
-# below 0.8: one failed scrape (average 0.8) stays quiet, a steady outage and a crash-loop
-# alternating 0 and 1 both fire. avg_over_time() drops __name__ from the alert labels.
 - name: instance down
   interval: 1m
   input_series:
   - series: cnpg_collector_up{instance="10.0.1.4:9187",job="cnpg",cluster="pg-main"}
-    values: 1x5 0x5
+    values: 1 1 0 0 0 0
   - series: cnpg_collector_up{instance="10.0.1.5:9187",job="cnpg",cluster="pg-main"}
-    values: 1x10
+    values: 1x5
   alert_rule_test:
-  - eval_time: 6m
+  - eval_time: 2m
     alertname: CloudnativepgInstanceDown
     exp_alerts: []
-  - eval_time: 10m
+  - eval_time: 3m
     alertname: CloudnativepgInstanceDown
     exp_alerts:
     - exp_labels:
@@ -32,7 +29,9 @@ tests:
         cluster: pg-main
       exp_annotations:
         summary: CloudNativePG instance down (instance 10.0.1.4:9187)
-        description: "PostgreSQL of cluster pg-main is not accepting connections on 10.0.1.4:9187.\n  VALUE = 0\n  LABELS = map[cluster:pg-main instance:10.0.1.4:9187 job:cnpg]"
+        description: "PostgreSQL of cluster pg-main is not accepting connections on 10.0.1.4:9187.\n  VALUE = 0\n  LABELS = map[__name__:cnpg_collector_up cluster:pg-main instance:10.0.1.4:9187 job:cnpg]"
+# A crash-looping instance alternates 0 and 1: every 1 resets the down rule's for: timer, so only
+# the flapping rule fires. changes() drops __name__ from the alert labels.
 - name: instance crash-loop
   interval: 1m
   input_series:
@@ -40,10 +39,13 @@ tests:
     values: 1x5 0 1 0 1 0
   alert_rule_test:
   - eval_time: 7m
-    alertname: CloudnativepgInstanceDown
+    alertname: CloudnativepgInstanceFlapping
     exp_alerts: []
   - eval_time: 10m
     alertname: CloudnativepgInstanceDown
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: CloudnativepgInstanceFlapping
     exp_alerts:
     - exp_labels:
         severity: critical
@@ -51,8 +53,8 @@ tests:
         job: cnpg
         cluster: pg-main
       exp_annotations:
-        summary: CloudNativePG instance down (instance 10.0.1.6:9187)
-        description: "PostgreSQL of cluster pg-main is not accepting connections on 10.0.1.6:9187.\n  VALUE = 0.4\n  LABELS = map[cluster:pg-main instance:10.0.1.6:9187 job:cnpg]"
+        summary: CloudNativePG instance flapping (instance 10.0.1.6:9187)
+        description: "CloudNativePG instance on 10.0.1.6:9187 changed state 5 times in the last 10 minutes.\n  VALUE = 5\n  LABELS = map[cluster:pg-main instance:10.0.1.6:9187 job:cnpg]"
 - name: replica without WAL receiver and lagging replica
   interval: 1m
   input_series:
