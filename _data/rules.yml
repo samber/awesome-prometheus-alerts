@@ -49,18 +49,18 @@ groups:
                 severity: critical
               - name: Prometheus job missing
                 description: A Prometheus job has disappeared
-                query: 'absent(up{job="prometheus"})'
+                query: 'absent(up{job=~".*prometheus"})'
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="prometheus" with the actual job name in your Prometheus configuration.
+                  job=~".*prometheus" matches the official prometheus and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               - name: Prometheus AlertManager job missing
                 description: A Prometheus AlertManager job has disappeared
-                query: 'absent(up{job="alertmanager"})'
+                query: 'absent(up{job=~".*alertmanager"})'
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="alertmanager" with the actual job name in your Prometheus configuration.
+                  job=~".*alertmanager" matches the official alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               #
               # Resource saturation (USE)
               #
@@ -138,8 +138,10 @@ groups:
                 for: 5m
               - name: Prometheus too many restarts
                 description: Prometheus has restarted more than twice in the last 15 minutes. It might be crashlooping.
-                query: 'changes(process_start_time_seconds{job=~"prometheus|pushgateway|alertmanager"}[15m]) > 2'
+                query: 'changes(process_start_time_seconds{job=~".*(prometheus|pushgateway|alertmanager)"}[15m]) > 2'
                 severity: warning
+                comments: |
+                  The job regex matches the official prometheus, prometheus-pushgateway, alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               - name: Prometheus rule evaluation slow
                 description: "Prometheus rule evaluation took more time than the scheduled interval. It indicates a slower storage backend access or too complex query."
                 query: "prometheus_rule_group_last_duration_seconds > prometheus_rule_group_interval_seconds"
@@ -789,10 +791,11 @@ groups:
                 for: 1m
               - name: Blackbox probe low uptime
                 description: Blackbox probe has had lower uptime than 99.9% over the last 30 days, which may indicate cumulative outages or repeated flapping not caught by immediate down alerts.
-                query: 'avg_over_time(probe_success{job="blackbox-exporter"}[30d]) * 100 < 99.9'
+                query: 'avg_over_time(probe_success{job=~".*blackbox-exporter.*"}[30d]) * 100 < 99.9'
                 severity: info
                 comments: |
-                  Replace job="blackbox-exporter" with the actual job name in your Prometheus configuration. The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+                  The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+                  job=~".*blackbox-exporter.*" matches the official prometheus-blackbox-exporter Helm chart. Adjust it if you deploy otherwise.
               #
               # Performance and errors (RED)
               #
@@ -5230,6 +5233,8 @@ groups:
                 query: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
                 severity: critical
                 for: 3m
+                comments: |
+                  job=~".*etcd.*" matches the official kube-prometheus-stack Helm chart (kube-etcd job). Adjust it if you deploy otherwise.
               - name: Etcd high fsync durations critical
                 description: Etcd WAL fsync duration is critically high, 99th percentile is over 1s, which can cause request timeouts and trigger leader elections.
                 query: "histogram_quantile(0.99, sum(rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])) by (instance, le)) > 1"
@@ -5357,19 +5362,19 @@ groups:
               #
               - name: OpenStack exporter down
                 description: The OpenStack exporter is down. OpenStack cloud metrics are no longer being collected.
-                query: 'up{job="openstack"} == 0'
+                query: 'up{job=~".*openstack.*"} == 0'
                 severity: critical
                 for: 2m
                 comments: |
-                  Replace job="openstack" with the actual job name in your Prometheus configuration.
+                  job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
               - name: OpenStack exporter flapping
                 description: 'OpenStack exporter on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
-                query: 'changes(up{job="openstack"}[10m]) >= 4'
+                query: 'changes(up{job=~".*openstack.*"}[10m]) >= 4'
                 severity: critical
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
-                  Replace job="openstack" with the actual job name in your Prometheus configuration.
+                  job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
               - name: OpenStack Nova agent down
                 description: "Nova agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}"
                 query: 'openstack_nova_agent_state{adminState="enabled"} == 0'
@@ -6226,7 +6231,7 @@ groups:
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="cert-manager" with the actual job name in your Prometheus configuration.
+                  job="cert-manager" matches the official cert-manager Helm chart. Adjust it if you deploy otherwise.
               #
               # Info, security, and config
               #
@@ -6679,28 +6684,26 @@ groups:
             comments: |
               These rules use standard IF-MIB and SNMPv2-MIB metrics. Metric names depend on your snmp.yml module configuration.
               Thresholds for bandwidth and error rates are rough defaults - adjust to your environment.
+              job=~".*snmp.*" matches the official prometheus-snmp-exporter Helm chart. Adjust it if you deploy otherwise.
             rules:
               #
               # Availability
               #
               - name: SNMP target down
                 description: "SNMP device {{ $labels.instance }} is unreachable."
-                query: 'up{job="snmp"} == 0'
+                query: 'up{job=~".*snmp.*"} == 0'
                 severity: critical
                 for: 5m
-                comments: |
-                  Replace job="snmp" with the actual job name in your Prometheus configuration.
               - name: SNMP target flapping
                 description: 'SNMP target on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
-                query: 'changes(up{job="snmp"}[10m]) >= 4'
+                query: 'changes(up{job=~".*snmp.*"}[10m]) >= 4'
                 severity: critical
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
-                  Replace job="snmp" with the actual job name in your Prometheus configuration.
               - name: SNMP interface down
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up."
-                query: '(ifOperStatus{job=~"snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~"snmp.*"} == 1)'
+                query: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
                 severity: critical
                 for: 2m
               #
@@ -6708,14 +6711,14 @@ groups:
               #
               - name: SNMP interface high bandwidth usage inbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} inbound utilization is above 80%."
-                query: 'rate(ifHCInOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
                   Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
               - name: SNMP interface high bandwidth usage outbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} outbound utilization is above 80%."
-                query: 'rate(ifHCOutOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
@@ -6725,13 +6728,13 @@ groups:
               #
               - name: SNMP interface high inbound error rate
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an inbound error rate above 5%."
-                query: 'rate(ifInErrors{job=~"snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+                query: 'rate(ifInErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold is a rough default. Adjust based on your network environment.
               - name: SNMP interface high outbound error rate
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an outbound error rate above 5%."
-                query: 'rate(ifOutErrors{job=~"snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+                query: 'rate(ifOutErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold is a rough default. Adjust based on your network environment.
@@ -8026,6 +8029,8 @@ groups:
                 description: A loki process had too many restarts (target {{ $labels.instance }})
                 query: changes(process_start_time_seconds{job=~".*loki.*"}[15m]) > 2
                 severity: warning
+                comments: |
+                  job=~".*loki.*" matches the official loki Helm chart. Adjust it if you deploy otherwise.
               - name: Loki too many compactors running
                 description: More than one Loki compactor is running in cluster {{ $labels.cluster }}; the compactor must run as a singleton, or index compaction and retention can be duplicated or corrupted.
                 query: "sum(loki_boltdb_shipper_compactor_running) by (cluster) > 1"
@@ -8087,9 +8092,11 @@ groups:
               #
               - name: Cortex compactor has not uploaded blocks
                 description: Cortex compactor {{ $labels.instance }} has not uploaded any compacted block to storage in the last 24 hours.
-                query: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 0)'
+                query: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 0)'
                 severity: critical
                 for: 15m
+                comments: |
+                  The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
               #
               # Performance and errors (RED)
               #
@@ -8137,9 +8144,11 @@ groups:
                 for: 5m
               - name: Cortex ingester has not shipped blocks
                 description: Cortex ingester {{ $labels.instance }} has not shipped any TSDB block to long-term storage in the last 4 hours despite ingesting samples, risking data loss if it crashes before flushing.
-                query: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
+                query: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
                 severity: critical
                 for: 15m
+                comments: |
+                  The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
               - name: Cortex ingester TSDB WAL corrupted
                 description: Cortex ingester {{ $labels.instance }} detected a corrupted TSDB WAL or checkpoint, which can lead to loss of unflushed samples.
                 query: "rate(cortex_ingester_tsdb_wal_corruptions_total[5m]) > 0"
@@ -8347,7 +8356,7 @@ groups:
                 for: 2m
                 comments: |
                   900s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
-                  Replace container="metrics-generator" if your deployment names the Tempo container differently.
+                  container="metrics-generator" matches the official tempo-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Tempo block builders partitions mismatch
                 description: "{{ $labels.cluster }}/{{ $labels.namespace }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
                 query: 'max by (cluster, namespace) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (cluster, namespace) (tempo_block_builder_owned_partitions)'
@@ -8440,6 +8449,8 @@ groups:
                 query: 'process_memory_map_areas{job=~".*(ingester|cortex|mimir|store-gateway).*"} / process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} * 100 > 80 and process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} > 0'
                 severity: critical
                 for: 5m
+                comments: |
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir ingester reaching series limit critical
                 description: 'Mimir ingester {{ $labels.instance }} has reached {{ printf "%.0f" $value }}% of its series limit.'
                 query: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 90) and cortex_ingester_instance_limits{limit="max_series"} > 0'
@@ -8631,11 +8642,12 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Mimir go threads too high critical
                 description: 'Mimir {{ $labels.instance }} has {{ $value }} Go threads.'
-                query: 'go_threads{job=~".*(mimir|cortex).*"} > 8000'
+                query: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 8000'
                 severity: critical
                 for: 15m
                 comments: |
                   8000 is a rough default; Go thread count scales with your workload's I/O patterns and any cgo usage — adjust based on your baseline.
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir ingester not shipping blocks
                 description: Mimir ingester {{ $labels.instance }} has not shipped any TSDB block to object storage in the last 4 hours despite actively ingesting samples, risking data loss if the ingester is replaced or crashes.
                 query: "(time() - cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 4 * 3600) and (cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 0) and (rate(cortex_ingester_ingested_samples_total[5m]) > 0)"
@@ -8729,11 +8741,12 @@ groups:
               # Go runtime
               - name: Mimir go threads too high warning
                 description: 'Mimir {{ $labels.instance }} has {{ $value }} Go threads.'
-                query: 'go_threads{job=~".*(mimir|cortex).*"} > 5000'
+                query: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 5000'
                 severity: warning
                 for: 15m
                 comments: |
                   A high number of Go threads may indicate a goroutine leak.
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir compactor never run compaction warning
                 description: Mimir compactor {{ $labels.instance }} has not run compaction since it started, over 6 hours ago.
                 query: "cortex_compactor_last_successful_run_timestamp_seconds == 0"
@@ -8825,20 +8838,20 @@ groups:
               #
               - name: OpenTelemetry Collector down
                 description: "OpenTelemetry Collector instance {{ $labels.instance }} is down"
-                query: 'up{job=~".*otel.*collector.*"} == 0'
+                query: 'up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"} == 0'
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
               - name: OpenTelemetry Collector flapping
                 description: 'OpenTelemetry Collector on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
-                query: 'changes(up{job=~".*otel.*collector.*"}[10m]) >= 4'
+                query: 'changes(up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"}[10m]) >= 4'
                 severity: critical
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
               #
               # Resource saturation (USE)
               #
