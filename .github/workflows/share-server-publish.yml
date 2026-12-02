@@ -27,7 +27,7 @@ permissions:
 
 # Two quick merges must not deploy concurrently.
 concurrency:
-  group: share-server-deploy
+  group: share-server-publish
   cancel-in-progress: false
 
 env:
