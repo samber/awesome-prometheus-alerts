@@ -5847,6 +5847,7 @@ groups:
                 comments: |
                   Threshold of 2GB may need adjustment based on your instance size.
                   High memory usage can lead to OOM kills and service disruptions.
+                  job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
               - name: GitLab Ruby heap fragmentation
                 description: "GitLab Ruby heap fragmentation on {{ $labels.instance }} is {{ $value }}. High fragmentation wastes memory."
                 query: "ruby_gc_stat_ext_heap_fragmentation{job=~\".*gitlab.*\"} > 0.5"
@@ -5855,6 +5856,7 @@ groups:
                 comments: |
                   Heap fragmentation above 50% means a significant amount of memory is wasted.
                   A Puma worker restart may help reclaim memory.
+                  job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
               # Uncaught errors
               - name: GitLab Puma high queued connections
                 description: "GitLab Puma has {{ $value }} queued connections on {{ $labels.instance }}. Requests are waiting for an available worker thread."
@@ -5888,6 +5890,8 @@ groups:
                 query: 'process_open_fds{job=~".*gitlab.*"} / process_max_fds * 100 > 80 and process_max_fds > 0'
                 severity: warning
                 for: 5m
+                comments: |
+                  job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
               # Ruby threads
               - name: GitLab Puma high thread pool utilization
                 description: GitLab Puma thread pool on {{ $labels.instance }} is {{ $value }}% utilized, indicating sustained saturation before it becomes fully blocked.
@@ -6060,6 +6064,7 @@ groups:
                 comments: |
                   ResourceExhausted errors from Gitaly mean Git operations are being rejected due to
                   concurrency limits. This directly impacts users trying to push, pull, or clone.
+                  job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
               - name: GitLab Gitaly circuit breaker tripped
                 description: "Gitaly circuit breaker has tripped on {{ $labels.instance }}. Git operations are failing."
                 query: 'increase(gitaly_circuit_breaker_transitions_total{to_state="open"}[5m]) > 0'
@@ -6075,13 +6080,14 @@ groups:
                 comments: |
                   Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
                   responses and are deliberately excluded from the error rate.
+                  job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
               - name: GitLab Gitaly high RPC latency
                 description: "Gitaly on {{ $labels.instance }} p95 unary RPC latency exceeds 1 second ({{ $value }}s)."
                 query: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (le)) > 1'
                 severity: warning
                 for: 5m
                 comments: |
-                  Replace job="gitaly" with the actual job name in your Prometheus configuration. The 1s p95 latency threshold is a rough default; adjust based on your workload.
+                  job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise. The 1s p95 latency threshold is a rough default; adjust based on your workload.
               #
               # Info, security, and config
               #
@@ -6175,6 +6181,8 @@ groups:
                 query: 'sum by (instance) (rate(controller_invocations_total{status="5xx", job=~".*clouddriver.*"}[5m])) / sum by (instance) (rate(controller_invocations_total{job=~".*clouddriver.*"}[5m])) > 0.05 and sum by (instance) (rate(controller_invocations_total{job=~".*clouddriver.*"}[5m])) > 0'
                 severity: warning
                 for: 5m
+                comments: |
+                  job=~".*clouddriver.*" matches the spin-clouddriver services that Halyard and the Spinnaker Operator create. Adjust it if you deploy otherwise.
               - name: Spinnaker AWS rate limiting
                 description: "Clouddriver is being rate-limited by AWS on {{ $labels.instance }} ({{ $value }}ms delay). Cloud operations will be slower."
                 query: 'amazonClientProvider_rateLimitDelayMil > 1000'
@@ -7678,6 +7686,8 @@ groups:
         exporters:
           - name: Thanos Compactor
             slug: thanos-compactor
+            comments: |
+              job=~".*thanos-compact.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Performance and errors (RED)
@@ -7709,6 +7719,8 @@ groups:
 
           - name: Thanos Query
             slug: thanos-query
+            comments: |
+              job=~".*thanos-query.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Performance and errors (RED)
@@ -7762,6 +7774,8 @@ groups:
                 for: 15m
           - name: Thanos Receiver
             slug: thanos-receiver
+            comments: |
+              job=~".*thanos-receive.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Resource saturation (USE)
@@ -7826,6 +7840,8 @@ groups:
                 for: 5m
           - name: Thanos Sidecar
             slug: thanos-sidecar
+            comments: |
+              job=~".*thanos-sidecar.*" matches kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Resource saturation (USE)
@@ -7847,6 +7863,8 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
           - name: Thanos Store
             slug: thanos-store
+            comments: |
+              job=~".*thanos-store.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Performance and errors (RED)
@@ -7877,6 +7895,8 @@ groups:
                   2s threshold is a rough default; object storage latency depends on your backend (S3 vs GCS vs local) and network path — adjust based on your baseline.
           - name: Thanos Ruler
             slug: thanos-ruler
+            comments: |
+              job=~".*thanos-rule.*" matches the Bitnami thanos Helm chart and kube-thanos. Adjust it if you deploy otherwise.
             rules:
               #
               # Performance and errors (RED)
@@ -7961,6 +7981,8 @@ groups:
                   20s threshold is a rough default; replication latency depends on your data volume and object storage backend — adjust based on your baseline.
           - name: Thanos Component Absent
             slug: thanos-component-absent
+            comments: |
+              The job regexes match the Bitnami thanos Helm chart and kube-thanos (sidecar and bucket replicate: kube-thanos only). Adjust them if you deploy otherwise.
             rules:
               #
               # Availability
