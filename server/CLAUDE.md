@@ -7,6 +7,9 @@ them in Supabase Storage. Bucket layout, manifest, API, deployment and configura
 
 - `supabase/config.toml` — the `shares` function (`verify_jwt = false`) and the private `shares` bucket.
 - `supabase/migrations/` — the daily `pg_cron` keep-alive job that prevents Free-plan pausing.
+- `../.github/workflows/share-server-deploy.yml` — deploys on merge to `master` (migrations, buckets,
+  function) with a project-scoped `SUPABASE_ACCESS_TOKEN`. Keep its permission list in sync with the
+  CLI commands it runs (`supabase <command> --help` lists them).
 - `supabase/functions/shares/index.ts` — entrypoint: `withSupabase({ auth: "none" })`, wiring only.
 - `supabase/functions/shares/deno.json` — import map, tasks, fmt/lint settings; `deno.lock` beside it.
 - `supabase/functions/_shared/` — all logic, free of Supabase imports except `storage.ts`, so it runs

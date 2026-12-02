@@ -77,6 +77,10 @@ The function is deployed as `shares`, so its URL is `https://<project-ref>.supab
 
 ## Deploy
 
+Merging a change under `server/` to `master` deploys it: [`share-server-deploy.yml`](../.github/workflows/share-server-deploy.yml) tests the function, applies migrations, creates the buckets and deploys the function. It can also be run by hand from the Actions tab (from `master` only). It needs one repository secret, `SUPABASE_ACCESS_TOKEN`: a personal access token scoped to the project, with the permissions listed at the top of the workflow.
+
+To deploy by hand from your machine:
+
 ```sh
 cd server
 npx supabase login
