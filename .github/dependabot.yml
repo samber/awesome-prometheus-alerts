@@ -35,3 +35,18 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - "version-update:semver-major"
+
+  # Share server: Supabase Edge Function (JSR and npm imports in deno.json).
+  - package-ecosystem: "deno"
+    directory: "/server/supabase/functions/shares"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      server-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
