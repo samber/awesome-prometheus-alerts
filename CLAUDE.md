@@ -222,8 +222,10 @@ service state.
   - An official Helm chart exists: match the job names it produces, e.g. `job=~".*snmp.*"` for
     `<release>-prometheus-snmp-exporter`. Use an equality matcher only when the chart fixes the name, e.g.
     `job="cert-manager"`. Add the Helm-chart boilerplate from "Reusable boilerplate comments" below.
-  - No official Helm chart: use an equality matcher, never a regex, and add the job-selector boilerplate, so the
-    user renames the job.
+  - No official chart, but a de facto standard deployment names the job (community chart, upstream manifests,
+    Omnibus package): match it the same way, and name that deployment in the comment.
+  - Neither: use an equality matcher, never a regex, and add the job-selector boilerplate, so the user renames the
+    job.
 - Read the job name from the chart templates: a ServiceMonitor uses the Service name, unless its `jobLabel` names a
   label the Service carries. A PodMonitor uses `<namespace>/<podmonitor>`. A `relabelings` entry on `job` wins.
 - Confirm in source that a failed collection fails the scrape. An exporter answering HTTP 200 with missing
@@ -267,7 +269,8 @@ Reuse these verbatim where they apply, instead of rewording:
 - Job selector: `Replace job="<job>" with the actual job name in your Prometheus configuration.`
 - Workload selector (any hard-coded `deployment=`, `namespace=`, `container=`... value): name each label to change,
   e.g. `Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.`
-- Selector value set by an official Helm chart (`job`, or a workload label): keep the chart's value and name the chart, e.g.
+- Selector value set by an official Helm chart or a de facto standard deployment (`job`, or a workload label): keep
+  its value and name its source, e.g.
   `job=~".*snmp.*" matches the official prometheus-snmp-exporter Helm chart. Adjust it if you deploy otherwise.`
 - Arbitrary/workload-dependent threshold: `Threshold of X is arbitrary. Adjust ... to your workload.` (or
   `... is a rough default. Adjust based on your workload.`) — see "Thresholds" below for when to add this.
@@ -361,7 +364,7 @@ Three distinct scopes exist — don't confuse them:
 
 The split between the two `comments:` fields and a plain `#` comment is by audience, not by importance. Ask who needs the note:
 - The operator copying the snippet, to run or tune the alert (threshold rationale, version requirement, a caveat that changes how they read the alert) → rule-level `comments:` field.
-- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, hard-coded workload names (`deployment=`, `namespace=`, `container=`...; a value set by an official Helm chart stays, and its comment names the chart), range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
+- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, hard-coded workload names (`deployment=`, `namespace=`, `container=`...; a value set by an official Helm chart or a de facto standard deployment stays, and its comment names it), range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
 - The next contributor or reviewer editing the file, so they don't "fix" a rule that is already correct → plain `#` comment. Anything that would be noise inside a copy-pasted Prometheus config belongs here. Typical case: recording that a metric is a gauge despite a `_total` suffix, so nobody wraps it in `rate()` later (see the `argocd_repo_pending_request_total` and `phpfpm_processes_total` rules).
 
 Explain a non-obvious query shape in the rule-level `comments:` field: an operator or agent copying the rule would
