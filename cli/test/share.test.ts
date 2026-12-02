@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LINKEDIN_URL, TWITTER_URL } from '../src/constants.js';
+import { DEFAULT_SERVER_URL, LINKEDIN_URL, TWITTER_URL } from '../src/constants.js';
 import { palette } from '../src/output.js';
 import { share, type Io, type ShareOptions } from '../src/share.js';
 import { shareEndpoint, type UploadPayload } from '../src/upload.js';
@@ -145,5 +145,15 @@ describe('shareEndpoint', () => {
 
   it.each(['http://share.example.com', 'ftp://localhost', 'not a url'])('rejects %s', (server) => {
     expect(() => shareEndpoint(server)).toThrow();
+  });
+
+  it('resolves a Supabase functions base to the shares function', () => {
+    expect(shareEndpoint('https://abcdefgh.supabase.co/functions').toString()).toBe(
+      'https://abcdefgh.supabase.co/functions/v1/shares',
+    );
+  });
+
+  it('refuses the placeholder default server', () => {
+    expect(() => shareEndpoint(DEFAULT_SERVER_URL)).toThrow(/no upload server is configured/);
   });
 });

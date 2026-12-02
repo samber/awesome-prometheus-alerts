@@ -23,7 +23,11 @@ uploads Prometheus rule files to the share server (`../server`). User-facing doc
   directory layouts and usernames are not sent.
 - Plain `http://` is refused except for localhost, so rule files never travel unencrypted.
 - `MAX_FILES`, `MAX_FILE_BYTES` and `MAX_TOTAL_BYTES` mirror the server defaults in
-  `../server/internal/config/config.go`. Change both sides together.
+  `../server/internal/config/config.go` and `../server2/supabase/functions/_shared/config.ts`. Change all
+  three together.
+- `DEFAULT_SERVER_URL` targets the Supabase function of `../server2` (`<base>/v1/shares`). It holds the
+  `YOUR-PROJECT-REF` placeholder until the project exists: `shareEndpoint` refuses it, and
+  `cli-publish.yml` fails while it is present.
 - The only runtime dependency is `yaml`. Keep it that way: `npx` downloads the dependency tree on every
   cold run.
 

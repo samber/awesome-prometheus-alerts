@@ -19,7 +19,7 @@ npx awesome-prometheus-alerts share [options] <file or directory...>
 | `-y`, `--yes` | Skip the confirmation prompt (required in non-interactive shells such as CI). |
 | `--dry-run` | Show what would be shared, without uploading anything. |
 | `--hostname <name>` | Hostname to share under. Defaults to the machine's hostname. |
-| `--server <url>` | Upload server. Defaults to `$APA_SHARE_URL`, then `https://share.awesome-prometheus-alerts.samber.dev`. |
+| `--server <url>` | Upload server. Defaults to `$APA_SHARE_URL`, then the project's Supabase endpoint (`https://<project-ref>.supabase.co/functions`). |
 | `-h`, `--help` | Show the help. |
 | `-v`, `--version` | Show the version. |
 
@@ -60,7 +60,7 @@ npm run build   # compiles to dist/
 node dist/index.js share --server http://localhost:4242 --dry-run ../dist/rules
 ```
 
-The upload server lives in [`../server`](../server). Run both locally with the repository's `docker-compose.yml`.
+The default upload server is the Supabase Edge Function in [`../server2`](../server2); the Go server in [`../server`](../server) implements the same API (run it locally with the repository's `docker-compose.yml`). Both accept `--server <base URL>`: the CLI posts to `<base>/v1/shares`.
 
 ## License
 
