@@ -3971,12 +3971,12 @@ groups:
               # dropping to 0 when istiod stops. Only absent() detects the outage; istio_build < 1 or
               # == 0 can never fire.
               - name: Istio Kubernetes gateway availability drop
-                description: Istio ingress gateway has only {{ $value }} available pod(s). Inbound traffic will likely be affected.
-                query: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < 2'
+                description: Istio ingress gateway has only {{ $value }} available pod(s), fewer than its desired replica count. Inbound traffic will likely be affected.
+                query: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < min(kube_deployment_spec_replicas{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod)'
                 severity: warning
-                for: 1m
+                for: 5m
                 comments: |
-                  2 is a rough default; adjust to match your actual configured replica count for the ingress gateway deployment.
+                  Compares available pods with the deployment's desired replica count. 5m delay tolerates a rolling update.
               - name: Istio Pilot high push error rate
                 description: Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.
                 query: "sum(rate(pilot_xds_push_errors[1m])) / sum(rate(pilot_xds_pushes[1m])) * 100 > 5 and sum(rate(pilot_xds_pushes[1m])) > 0"
@@ -4507,12 +4507,14 @@ groups:
                 comments: |
                   diskUsed is a gauge, not a counter — do not use rate(). Threshold of 1GB is a rough default.
                   Disk spilling indicates insufficient memory for the workload.
+              # A standby master (ZooKeeper HA) rejects worker registrations but still reports
+              # aliveWorkers = 0, so only the max across the masters of a deployment is meaningful.
               #
               # Performance and errors (RED)
               #
               - name: Spark no alive workers
                 description: "No Spark workers are alive. The cluster has no processing capacity."
-                query: "metrics_master_aliveWorkers_Value == 0"
+                query: "max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0"
                 severity: critical
                 for: 1m
               - name: Spark executor all tasks failing
@@ -4637,9 +4639,12 @@ groups:
               # Alert rule for NameNode availability
               - name: Hadoop Data Node Out Of Service
                 description: "The Hadoop DataNode is not sending heartbeats."
-                query: hadoop_namenode_numdeaddatanodes > 0
+                query: 'hadoop_namenode_numdeaddatanodes{name="FSNamesystemState"} - hadoop_namenode_numdecomdeaddatanodes{name="FSNamesystemState"} > 0'
                 severity: warning
                 for: 10m
+                comments: |
+                  Decommissioned dead DataNodes are subtracted, so a planned decommission does not fire forever.
+                  The FSNamesystemState bean is pinned because NumDeadDataNodes is also exposed by the FSNamesystem bean.
 
               # Alert rule for low HDFS disk space
               - name: Hadoop YARN Container Allocation Failures
@@ -5064,7 +5069,7 @@ groups:
               #
               - name: Etcd insufficient Members
                 description: Etcd cluster should have an odd number of members
-                query: "count(etcd_server_id) % 2 == 0"
+                query: "count by (cluster, namespace, job) (etcd_server_id) % 2 == 0"
                 severity: critical
               - name: Etcd high number of failed GRPC requests critical
                 description: More than 5% GRPC request failure detected in Etcd
@@ -6241,7 +6246,7 @@ groups:
                 for: 1m
               - name: Vault cluster health
                 description: "Vault cluster has no active node — the cluster cannot serve requests."
-                query: "sum(vault_core_active) < 1"
+                query: "sum by (cluster, namespace, job) (vault_core_active) < 1"
                 severity: critical
                 for: 5m
               # Each side must be compared to its threshold before the or. rate() drops __name__, so both
@@ -7882,7 +7887,7 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Cortex ingester unhealthy
                 description: Cortex has an unhealthy ingester
-                query: cortex_ring_members{state="Unhealthy", name="ingester"} > 0
+                query: min by (cluster, namespace) (cortex_ring_members{state="Unhealthy", name="ingester"}) > 0
                 severity: critical
                 for: 5m
                 comments: |
@@ -8007,12 +8012,12 @@ groups:
               #
               - name: Tempo live store unhealthy
                 description: Tempo has {{ $value }} unhealthy live store(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0
                 severity: critical
                 for: 15m
               - name: Tempo metrics generator unhealthy
                 description: Tempo has {{ $value }} unhealthy metrics generator(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0
                 severity: critical
                 for: 15m
               - name: Tempo compactions failing
@@ -8120,13 +8125,13 @@ groups:
                 comments: |
                   900s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
               - name: Tempo block builders partitions mismatch
-                description: "{{ $labels.job }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
-                query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (job) (tempo_block_builder_owned_partitions)'
+                description: "{{ $labels.cluster }}/{{ $labels.namespace }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
+                query: 'max by (cluster, namespace) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (cluster, namespace) (tempo_block_builder_owned_partitions)'
                 severity: critical
                 for: 10m
               - name: Tempo distributor unhealthy
                 description: Tempo has {{ $value }} unhealthy distributor(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0
                 severity: warning
                 for: 15m
               - name: Tempo compaction too many outstanding blocks warning
@@ -8540,9 +8545,11 @@ groups:
               # Availability
               #
               - name: Grafana Alloy service down
-                description: "Alloy on instance {{ $labels.instance }} is not responding or has stopped running."
-                query: "count by (instance) (alloy_build_info offset 2h) unless count by (instance) (alloy_build_info)"
+                description: "Alloy in {{ $labels.cluster }}/{{ $labels.namespace }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (cluster, namespace, job) (present_over_time(alloy_build_info[1d])) unless on (cluster, namespace, job) group by (cluster, namespace, job) (alloy_build_info)"
                 severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
               - name: Grafana Alloy OpenTelemetry exporter failing to send data
                 description: The OpenTelemetry exporter in Alloy under job {{ $labels.job }} has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.
                 query: '(1 - (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
