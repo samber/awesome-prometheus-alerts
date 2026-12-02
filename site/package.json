@@ -17,7 +17,7 @@
     "@rollup/plugin-yaml": "^4.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.7",
-    "astro-icon": "^1.0.0",
+    "astro-icon": "^1.2.0",
     "js-yaml": "^4.3.2",
     "pagefind": "^1.5.2",
     "posthog-js": "^1.426.3",
