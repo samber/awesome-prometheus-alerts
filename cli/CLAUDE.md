@@ -40,8 +40,12 @@ TypeScript is pinned to 6.x because typescript-eslint does not support 7.x yet.
 
 ## Release
 
-Every change to `cli/` must bump `version` in `package.json`. Merging it to `master` triggers
-`.github/workflows/cli-publish.yml`, which publishes that version with npm trusted publishing (no token).
-The workflow fails when npm already has the version, so a forgotten bump shows up as a red run.
-It can also be run by hand from the Actions tab (`workflow_dispatch`), from `master` only, e.g. to retry
-a failed publish.
+Every change to `cli/` must bump `version` in `package.json`, except Dependabot updates. Merging it to
+`master` triggers `.github/workflows/cli-publish.yml`, which publishes that version with npm trusted
+publishing (no token). The workflow fails when npm already has the version, so a forgotten bump shows up
+as a red run.
+
+Dependabot merges skip the job (`if` on the head commit author), since they never bump the version. A
+`yaml` update therefore reaches npm only with the next human release: bump and publish by hand if it
+carries a fix users need. Manual runs from the Actions tab (`workflow_dispatch`) publish from `master`
+only, e.g. to retry a failed publish.
