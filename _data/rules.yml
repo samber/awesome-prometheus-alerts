@@ -4138,6 +4138,7 @@ groups:
                 for: 5m
                 comments: |
                   Compares available pods with the deployment's desired replica count. 5m delay tolerates a rolling update.
+                  Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.
               - name: Istio Pilot high push error rate
                 description: Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.
                 query: "sum(rate(pilot_xds_push_errors[1m])) / sum(rate(pilot_xds_pushes[1m])) * 100 > 5 and sum(rate(pilot_xds_pushes[1m])) > 0"
@@ -8310,6 +8311,7 @@ groups:
                 for: 2m
                 comments: |
                   300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo live store partition lag critical
                 description: Tempo live-store {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; recent traces on this partition may be significantly delayed.
                 query: 'tempo_ingest_group_partition_lag_seconds{container="live-store"} > 1200'
@@ -8317,6 +8319,7 @@ groups:
                 for: 2m
                 comments: |
                   1200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo live store partitions unowned
                 description: "{{ $labels.job }} has live-store partitions with no owner in the partition ring; spans for those partitions are fully unqueryable."
                 query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (partition, job) (tempo_live_store_partition_owned)) by (job)'
@@ -8329,6 +8332,7 @@ groups:
                 for: 2m
                 comments: |
                   300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="block-builder" if your deployment names the Tempo container differently.
               - name: Tempo backend scheduler jobs failing
                 description: 'Tempo backend-scheduler job failure rate is {{ printf "%.2f" $value }}% for {{ $labels.job }}, indicating compaction jobs are failing in the backend-scheduler/backend-worker pipeline.'
                 query: "100 * sum by (job) (increase(tempo_backend_scheduler_jobs_failed_total[5m])) / sum by (job) (increase(tempo_backend_scheduler_jobs_created_total[5m])) > 5 and sum by (job) (increase(tempo_backend_scheduler_jobs_created_total[5m])) > 0"
@@ -8341,6 +8345,7 @@ groups:
                 for: 2m
                 comments: |
                   900s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="metrics-generator" if your deployment names the Tempo container differently.
               - name: Tempo block builders partitions mismatch
                 description: "{{ $labels.cluster }}/{{ $labels.namespace }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
                 query: 'max by (cluster, namespace) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (cluster, namespace) (tempo_block_builder_owned_partitions)'
@@ -8377,6 +8382,7 @@ groups:
                 for: 2m
                 comments: |
                   200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo block builder partition lag warning
                 description: Tempo block-builder {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; traces are delayed in being flushed into durable blocks.
                 query: 'avg_over_time(tempo_ingest_group_partition_lag_seconds{container="block-builder"}[6m]) > 200'
@@ -8386,6 +8392,7 @@ groups:
                   (5m by default) on every healthy cycle. The 6m average is what makes 200s meaningful: it
                   means the block-builder is burning roughly 45% of its cycle budget. Raise the window
                   alongside consume_cycle_duration if you tune it.
+                  Replace container="block-builder" if your deployment names the Tempo container differently.
               #
               # Info, security, and config
               #

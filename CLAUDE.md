@@ -252,6 +252,8 @@ Reuse these verbatim where they apply, instead of rewording:
 - Restart tolerance: `1m delay allows a restart without triggering an alert.`
 - Flapping rule: the two `comments:` lines of the flapping rule in "Service-down pattern" above.
 - Job selector: `Replace job="<job>" with the actual job name in your Prometheus configuration.`
+- Workload selector (any hard-coded `deployment=`, `namespace=`, `container=`... value): name each label to change,
+  e.g. `Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.`
 - Arbitrary/workload-dependent threshold: `Threshold of X is arbitrary. Adjust ... to your workload.` (or
   `... is a rough default. Adjust based on your workload.`) — see "Thresholds" below for when to add this.
 
@@ -344,7 +346,7 @@ Three distinct scopes exist — don't confuse them:
 
 The split between the two `comments:` fields and a plain `#` comment is by audience, not by importance. Ask who needs the note:
 - The operator copying the snippet, to run or tune the alert (threshold rationale, version requirement, a caveat that changes how they read the alert) → rule-level `comments:` field.
-- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
+- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, hard-coded workload names (`deployment=`, `namespace=`, `container=`...), range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
 - The next contributor or reviewer editing the file, so they don't "fix" a rule that is already correct → plain `#` comment. Anything that would be noise inside a copy-pasted Prometheus config belongs here. Typical case: recording that a metric is a gauge despite a `_total` suffix, so nobody wraps it in `rate()` later (see the `argocd_repo_pending_request_total` and `phpfpm_processes_total` rules).
 
 A rule or exporter block may have only **one** `comments:` key. YAML silently discards the first when there are duplicate keys in the same mapping — merge multiple paragraphs into a single `comments:` field using the multiline `|` block scalar.
