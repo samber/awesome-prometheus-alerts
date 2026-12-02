@@ -8,13 +8,9 @@ const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.me
 export const CLIENT_NAME = packageJson.name;
 export const CLIENT_VERSION = packageJson.version;
 
-// Base URL of the Supabase Edge Functions of server/: the CLI posts to
+// Base URL of the Supabase Edge Functions hosting server/: the CLI posts to
 // <base>/v1/shares, i.e. the `shares` function.
-// TODO: replace YOUR-PROJECT-REF with the Supabase project ref before publishing.
-// While it is a placeholder, the CLI refuses to upload to it and the npm
-// publish workflow refuses to publish.
-export const DEFAULT_SERVER_URL = 'https://YOUR-PROJECT-REF.supabase.co/functions';
-export const PLACEHOLDER_PROJECT_REF = 'YOUR-PROJECT-REF';
+export const DEFAULT_SERVER_URL = 'https://xlefpdnvlfjtzsxenuqu.supabase.co/functions';
 export const SERVER_URL_ENV = 'APA_SHARE_URL';
 
 export const TWITTER_URL = 'https://x.com/samuelberthe';

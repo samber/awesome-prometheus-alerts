@@ -1,4 +1,4 @@
-import { CLIENT_NAME, CLIENT_VERSION, PLACEHOLDER_PROJECT_REF, REQUEST_TIMEOUT_MS, SERVER_URL_ENV } from './constants.js';
+import { CLIENT_NAME, CLIENT_VERSION, REQUEST_TIMEOUT_MS } from './constants.js';
 
 export type UploadFile = { path: string; content: string };
 
@@ -50,9 +50,6 @@ export function shareEndpoint(serverUrl: string): URL {
     base = new URL(serverUrl.endsWith('/') ? serverUrl : `${serverUrl}/`);
   } catch {
     throw new UploadError(`invalid server URL: ${serverUrl}`);
-  }
-  if (base.hostname.includes(PLACEHOLDER_PROJECT_REF.toLowerCase())) {
-    throw new UploadError(`no upload server is configured in this build: pass --server <url> or set ${SERVER_URL_ENV}`);
   }
   const isLocal = LOCAL_HOSTNAMES.has(base.hostname) || base.hostname.endsWith('.localhost');
   if (base.protocol !== 'https:' && !(base.protocol === 'http:' && isLocal)) {

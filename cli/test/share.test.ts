@@ -153,7 +153,7 @@ describe('shareEndpoint', () => {
     );
   });
 
-  it('refuses the placeholder default server', () => {
-    expect(() => shareEndpoint(DEFAULT_SERVER_URL)).toThrow(/no upload server is configured/);
+  it('resolves the default server to the shares function', () => {
+    expect(shareEndpoint(DEFAULT_SERVER_URL).toString()).toBe('https://xlefpdnvlfjtzsxenuqu.supabase.co/functions/v1/shares');
   });
 });

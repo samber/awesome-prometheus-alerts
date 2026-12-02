@@ -87,7 +87,7 @@ npx supabase functions deploy shares        # verify_jwt = false comes from conf
 npx supabase secrets set --env-file .env
 ```
 
-Then point the CLI at it: set `DEFAULT_SERVER_URL` in `cli/src/constants.ts` to `https://<project-ref>.supabase.co/functions` before publishing, or pass `--server` / `APA_SHARE_URL`.
+`DEFAULT_SERVER_URL` in `cli/src/constants.ts` points to the production project. For another deployment, pass `--server https://<project-ref>.supabase.co/functions` or set `APA_SHARE_URL`.
 
 ## Configuration
 

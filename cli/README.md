@@ -19,7 +19,7 @@ npx awesome-prometheus-alerts share [options] <file or directory...>
 | `-y`, `--yes` | Skip the confirmation prompt (required in non-interactive shells such as CI). |
 | `--dry-run` | Show what would be shared, without uploading anything. |
 | `--hostname <name>` | Hostname to share under. Defaults to the machine's hostname. |
-| `--server <url>` | Upload server. Defaults to `$APA_SHARE_URL`, then the project's Supabase endpoint (`https://<project-ref>.supabase.co/functions`). |
+| `--server <url>` | Upload server. Defaults to `$APA_SHARE_URL`, then the project's share server. |
 | `-h`, `--help` | Show the help. |
 | `-v`, `--version` | Show the version. |
 
