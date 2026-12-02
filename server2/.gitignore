@@ -1,6 +1,0 @@
-# Supabase CLI local state
-supabase/.temp/
-supabase/.branches/
-# Local secrets for `supabase functions serve --env-file`
-.env
-supabase/functions/.env

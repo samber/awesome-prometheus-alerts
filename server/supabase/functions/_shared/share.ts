@@ -3,8 +3,6 @@
 // Each upload is written under `<YYYY-MM-DD>/<hostname>/<HHMMSS.mmm>Z/` (UTC):
 // the files keep their relative paths, and manifest.json is written last. A
 // folder without manifest.json is an interrupted upload and must be ignored.
-// The layout and manifest match server/internal/share, so both servers feed
-// the same review tooling.
 
 import { MAX_PATH_LENGTH, sanitizeHostname, sanitizePath } from "./sanitize.ts";
 import { NotRuleFileError, type Report, truncateBytes, validate } from "./validator.ts";

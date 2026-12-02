@@ -1,13 +1,14 @@
 # Share server
 
-Receives Prometheus rule files sent by `npx awesome-prometheus-alerts share` (see [`../cli`](../cli)), validates them and stores them in an S3-compatible bucket for asynchronous review.
+The upload endpoint of `npx awesome-prometheus-alerts share`: a Supabase Edge Function that validates shared rule files and stores them in a private Supabase Storage bucket for asynchronous review. No database table is used.
 
-## Bucket layout
+## Layout in Storage
 
 ```
-<YYYY-MM-DD>/<hostname>/<HHMMSS.mmm>Z/
-├── <relative path of each shared file>.yml
-└── manifest.json
+shares/                                  (private bucket)
+└── <YYYY-MM-DD>/<hostname>/<HHMMSS.mmm>Z/
+    ├── <relative path of each shared file>.yml
+    └── manifest.json                    (written last)
 ```
 
 - Dates and times are UTC.
@@ -47,6 +48,8 @@ Receives Prometheus rule files sent by `npx awesome-prometheus-alerts share` (se
 
 Use `sha256` to deduplicate files shared by several hosts.
 
+Supabase Storage speaks the S3 protocol, so you can review uploads with any S3 client: create S3 access keys in the dashboard (Storage > S3 Connection) and use the endpoint `https://<project-ref>.supabase.co/storage/v1/s3`.
+
 ## Validation
 
 - A file is stored only if **every** YAML document in it is a Prometheus rule file (`groups`) or a `PrometheusRule` resource, with at least one alerting or recording rule. Anything else is rejected, which keeps credentials from other configuration files out of the bucket.
@@ -57,60 +60,67 @@ Use `sha256` to deduplicate files shared by several hosts.
 
 ## API
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `POST` | `/v1/shares` | JSON `{"hostname", "client": {"name", "version"}, "files": [{"path", "content"}]}`. Returns `201` and the manifest. Errors: `400`, `413`, `415`, `422`, `429`, `500`, with `{"error", "rejected"?}`. |
-| `GET` | `/healthz` | Liveness probe. |
-| `GET` | `/` | Short usage text. |
+The function is deployed as `shares`, so its URL is `https://<project-ref>.supabase.co/functions/v1/shares`. The CLI posts there when its server URL is `https://<project-ref>.supabase.co/functions`.
 
-`POST /v1/shares` is rate limited per client IP. Client IPs are kept in memory for rate limiting only: they are neither logged nor stored.
+| Method | Description |
+| --- | --- |
+| `POST` | JSON `{"hostname", "client": {"name", "version"}, "files": [{"path", "content"}]}`. Returns `201` and the manifest. Errors: `400`, `413`, `415`, `422`, `429`, `500`, with `{"error", "rejected"?}`. |
+| `GET …/healthz` | Liveness probe. |
+| `GET` | Short usage text. |
+
+## Security
+
+- The function is public (`verify_jwt = false`, `withSupabase({ auth: "none" })`): `npx` users have no Supabase key. Protection relies on validation, size limits and rate limiting.
+- Files are written with the project's secret key (`ctx.supabaseAdmin`), which never leaves the function. The bucket is private and has no RLS policy, so the public publishable key cannot read or write it. Uploads use `upsert: false`: an existing object is never overwritten.
+- The bucket only accepts `application/yaml` and `application/json` objects of at most 1 MiB.
+- Rate limiting is kept in the memory of each function instance, keyed by the first `X-Forwarded-For` address. It is best effort: instances are recycled, and that header can be prefilled by a client. Client IPs are never logged or stored.
+
+## Deploy
+
+```sh
+cd server
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase seed buckets --remote          # creates the private "shares" bucket from config.toml
+npx supabase functions deploy shares        # verify_jwt = false comes from config.toml
+# optional: tune limits (see .env.dist)
+npx supabase secrets set --env-file .env
+```
+
+Then point the CLI at it: set `DEFAULT_SERVER_URL` in `cli/src/constants.ts` to `https://<project-ref>.supabase.co/functions` before publishing, or pass `--server` / `APA_SHARE_URL`.
 
 ## Configuration
 
-Environment variables (see [`.env.dist`](.env.dist)):
+Function secrets (all optional, see [`.env.dist`](.env.dist)):
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `ENV` | `prod` | `dev` (text logs) or `prod` (JSON logs). |
-| `LISTEN_ADDR` | `:4242` | HTTP listen address. |
-| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
-| `TRUSTED_PROXY_CIDRS` | (empty) | Comma-separated CIDRs of reverse proxies allowed to set `X-Forwarded-For`. Empty means the TCP peer is the client. |
-| `RATE_LIMIT_REQUESTS` | `10` | Uploads allowed per client IP and window. |
-| `RATE_LIMIT_WINDOW` | `1h` | Rate limit window (Go duration). |
+| `SHARE_BUCKET` | `shares` | Storage bucket. |
+| `SHARE_PREFIX` | (empty) | Optional key prefix in front of the date folders. |
+| `RATE_LIMIT_REQUESTS` | `10` | Uploads per client IP and window, per function instance. |
+| `RATE_LIMIT_WINDOW_SECONDS` | `3600` | Rate limit window. |
 | `MAX_FILES` | `500` | Files per upload. |
 | `MAX_FILE_BYTES` | `1048576` | Size of a single file. |
 | `MAX_BODY_BYTES` | `16777216` | Size of the request body. |
-| `S3_BUCKET` | (required) | Destination bucket. It must already exist. |
-| `S3_REGION` | `us-east-1` | Bucket region. |
-| `S3_ENDPOINT` | `https://s3.amazonaws.com` | URL of AWS S3 or of an S3-compatible service (MinIO, R2, Scaleway…). |
-| `S3_FORCE_PATH_STYLE` | `false` | Path-style addressing, required by MinIO. |
-| `S3_PREFIX` | (empty) | Optional key prefix in front of the date folders. |
 
-Credentials are looked up, in order, in `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`, the shared AWS credentials file, then the host IAM role (EC2, ECS, EKS web identity). Give the server **write-only** credentials: `s3:PutObject` on the bucket, nothing else. [`deploy/scaleway`](deploy/scaleway) creates such a key on Scaleway Object Storage, and the local stack uses an equivalent MinIO user ([`deploy/minio`](deploy/minio)).
-
-## Running
-
-Locally, with MinIO and hot reload, from the repository root:
-
-```sh
-cp server/.env.dist server/.env
-docker compose up
-```
-
-Bucket and credentials on Scaleway: see [`deploy/scaleway/README.md`](deploy/scaleway/README.md), then feed `terraform output -raw server_env` to the server.
-
-Production image:
-
-```sh
-docker build -t awesome-prometheus-alerts-share-server server/
-docker run -p 4242:4242 -e S3_BUCKET=… -e AWS_ACCESS_KEY_ID=… -e AWS_SECRET_ACCESS_KEY=… awesome-prometheus-alerts-share-server
-```
-
-At startup, the server overwrites a small `_healthcheck/share-server` object to check that its credentials can write: with write-only credentials, a non-mutating check such as `HeadBucket` would be denied. It retries for up to 30 seconds, then exits. Review tooling ignores this key, since it sits outside the date folders. On `SIGTERM`, it stops accepting connections and lets in-flight uploads finish for up to 25 seconds.
+`SUPABASE_URL` and the secret key are injected by the platform.
 
 ## Development
 
+Tests need only [Deno](https://deno.com) 2:
+
 ```sh
-go test -race ./...
-golangci-lint run ./...
+cd server/supabase/functions/shares
+deno task test
+deno task check
+deno fmt --check . ../_shared && deno lint . ../_shared
+```
+
+A full local stack (Postgres, Storage, Edge Runtime) needs Docker:
+
+```sh
+cd server
+npx supabase start
+npx supabase functions serve shares
+node ../cli/dist/index.js share --server http://127.0.0.1:54321/functions <paths...>
 ```

@@ -5,9 +5,6 @@
 // least one alerting or recording rule. Expressions are not parsed: LogQL and
 // MetricsQL rules are worth collecting too, and PromQL is checked later, during
 // the asynchronous review (promtool check rules).
-//
-// Keep the behaviour aligned with server/internal/rules/validator.go: both
-// servers must accept and reject the same files.
 
 import { parseAllDocuments } from "yaml";
 
@@ -63,14 +60,23 @@ export function validate(content: string): Report {
     const index = offset + 1;
     const [firstError] = document.errors;
     if (firstError) {
-      throw new NotRuleFileError(`invalid YAML: ${truncateBytes(firstError.message.split("\n")[0] ?? "", MAX_ISSUE_MESSAGE_BYTES)}`);
+      throw new NotRuleFileError(
+        `invalid YAML: ${
+          truncateBytes(
+            firstError.message.split("\n")[0] ?? "",
+            MAX_ISSUE_MESSAGE_BYTES,
+          )
+        }`,
+      );
     }
 
     let value: unknown;
     try {
       value = document.toJS({ maxAliasCount: MAX_ALIAS_COUNT });
     } catch (error) {
-      throw new NotRuleFileError(`invalid YAML: ${truncateBytes((error as Error).message, MAX_ISSUE_MESSAGE_BYTES)}`);
+      throw new NotRuleFileError(
+        `invalid YAML: ${truncateBytes((error as Error).message, MAX_ISSUE_MESSAGE_BYTES)}`,
+      );
     }
     if (value === null || value === undefined) {
       return;
@@ -86,16 +92,23 @@ export function validate(content: string): Report {
     throw new NotRuleFileError("no alerting or recording rule found");
   }
 
-  report.formats = (["prometheus", "prometheus-rule-crd"] as const).filter((format) => formats.has(format));
+  report.formats = (["prometheus", "prometheus-rule-crd"] as const).filter((
+    format,
+  ) => formats.has(format));
   if (issues.length > 0) {
     report.issues = issues;
   }
   return report;
 }
 
-function locateGroups(value: unknown, index: number): { format: Format; groups: unknown[] } {
+function locateGroups(
+  value: unknown,
+  index: number,
+): { format: Format; groups: unknown[] } {
   if (!isRecord(value)) {
-    throw new NotRuleFileError(`document ${index}: top-level value is not a mapping`);
+    throw new NotRuleFileError(
+      `document ${index}: top-level value is not a mapping`,
+    );
   }
 
   let format: Format = "prometheus";
@@ -103,11 +116,17 @@ function locateGroups(value: unknown, index: number): { format: Format; groups: 
   if (value.kind !== undefined) {
     if (value.kind !== "PrometheusRule") {
       throw new NotRuleFileError(
-        `document ${index}: unsupported kind ${JSON.stringify(truncateBytes(String(value.kind), MAX_ISSUE_MESSAGE_BYTES))}`,
+        `document ${index}: unsupported kind ${
+          JSON.stringify(
+            truncateBytes(String(value.kind), MAX_ISSUE_MESSAGE_BYTES),
+          )
+        }`,
       );
     }
     if (!isRecord(value.spec)) {
-      throw new NotRuleFileError(`document ${index}: PrometheusRule has no spec mapping`);
+      throw new NotRuleFileError(
+        `document ${index}: PrometheusRule has no spec mapping`,
+      );
     }
     format = "prometheus-rule-crd";
     container = value.spec;
@@ -122,9 +141,18 @@ function locateGroups(value: unknown, index: number): { format: Format; groups: 
   return { format, groups: container.groups };
 }
 
-function inspectGroups(document: number, groups: unknown[], report: Report, issues: Issue[]): void {
+function inspectGroups(
+  document: number,
+  groups: unknown[],
+  report: Report,
+  issues: Issue[],
+): void {
   for (const group of groups) {
-    if (!isRecord(group) || (group.rules !== undefined && group.rules !== null && !Array.isArray(group.rules))) {
+    if (
+      !isRecord(group) ||
+      (group.rules !== undefined && group.rules !== null &&
+        !Array.isArray(group.rules))
+    ) {
       throw new NotRuleFileError(`document ${document}: malformed groups`);
     }
 

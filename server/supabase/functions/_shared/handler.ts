@@ -1,4 +1,4 @@
-// HTTP layer of the share function. Same contract as server/internal/api:
+// HTTP layer of the share function:
 // POST JSON {hostname, client, files[]} returns 201 and the manifest, or
 // {error, rejected?} with 400, 413, 415, 422, 429 or 500.
 

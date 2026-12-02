@@ -1,5 +1,5 @@
 // Function configuration, from secrets set with `supabase secrets set`.
-// Defaults mirror server/internal/config and the CLI limits in cli/src/constants.ts.
+// Defaults mirror the CLI limits in cli/src/constants.ts.
 
 export type Config = {
   bucket: string;

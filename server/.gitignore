@@ -1,8 +1,6 @@
-# Local configuration (copy .env.dist to .env)
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+# Local secrets for `supabase functions serve --env-file`
 .env
-
-# Build outputs (air writes into tmp/)
-tmp/
-/share-server
-*.test
-*.out
+supabase/functions/.env

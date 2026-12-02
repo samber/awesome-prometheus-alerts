@@ -1,11 +1,10 @@
-name: Share CLI and servers
+name: Share CLI and server
 
 on:
   pull_request:
     paths:
       - cli/**
       - server/**
-      - server2/**
       - .github/workflows/share.yml
   push:
     branches:
@@ -13,7 +12,6 @@ on:
     paths:
       - cli/**
       - server/**
-      - server2/**
       - .github/workflows/share.yml
 
 permissions:
@@ -21,60 +19,11 @@ permissions:
 
 jobs:
   server:
-    name: Go server
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-
-      - name: Lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.15
-          working-directory: server
-
-      - name: Test
-        run: go test -race ./...
-
-      - name: Build Docker image
-        run: docker build --tag share-server:ci .
-
-  server-deploy:
-    name: Scaleway Terraform
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server/deploy/scaleway
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
-
-      - name: Format
-        run: terraform fmt -check -diff
-
-      - name: Validate
-        run: |
-          terraform init -backend=false -input=false
-          terraform validate
-
-  server2:
     name: Supabase function
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server2/supabase/functions/shares
+        working-directory: server/supabase/functions/shares
     steps:
       - name: Checkout
         uses: actions/checkout@v7

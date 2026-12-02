@@ -1,6 +1,6 @@
 // Client-supplied hostnames and paths become Storage object keys. They are
 // untrusted: they must never introduce `..`, an absolute path or a `/` in the
-// hostname segment. Same rules as server/internal/share/sanitize.go.
+// hostname segment.
 
 const MAX_HOSTNAME_LENGTH = 128;
 export const MAX_PATH_LENGTH = 256;

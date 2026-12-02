@@ -8,7 +8,7 @@ const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.me
 export const CLIENT_NAME = packageJson.name;
 export const CLIENT_VERSION = packageJson.version;
 
-// Base URL of the Supabase Edge Functions of server2/: the CLI posts to
+// Base URL of the Supabase Edge Functions of server/: the CLI posts to
 // <base>/v1/shares, i.e. the `shares` function.
 // TODO: replace YOUR-PROJECT-REF with the Supabase project ref before publishing.
 // While it is a placeholder, the CLI refuses to upload to it and the npm
@@ -21,8 +21,8 @@ export const TWITTER_URL = 'https://x.com/samuelberthe';
 export const LINKEDIN_URL = 'https://www.linkedin.com/in/samuelberthe/';
 export const PROJECT_URL = 'https://samber.github.io/awesome-prometheus-alerts/';
 
-// Keep these limits aligned with the server defaults (server/internal/config
-// and server2/supabase/functions/_shared/config.ts).
+// Keep these limits aligned with the server defaults
+// (server/supabase/functions/_shared/config.ts).
 export const MAX_FILES = 500;
 export const MAX_FILE_BYTES = 1024 * 1024;
 export const MAX_TOTAL_BYTES = 10 * 1024 * 1024;

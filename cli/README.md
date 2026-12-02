@@ -60,7 +60,7 @@ npm run build   # compiles to dist/
 node dist/index.js share --server http://localhost:4242 --dry-run ../dist/rules
 ```
 
-The default upload server is the Supabase Edge Function in [`../server2`](../server2); the Go server in [`../server`](../server) implements the same API (run it locally with the repository's `docker-compose.yml`). Both accept `--server <base URL>`: the CLI posts to `<base>/v1/shares`.
+The upload server is the Supabase Edge Function in [`../server`](../server). Point the CLI at another deployment with `--server <base URL>`: it posts to `<base>/v1/shares`.
 
 ## License
 
