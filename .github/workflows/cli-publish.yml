@@ -1,0 +1,86 @@
+name: Publish CLI to npm
+
+# Runs when a change under cli/ lands on master, and publishes the version in
+# cli/package.json. It fails when npm already has that version: every merge
+# touching cli/ must bump "version" in cli/package.json.
+#
+# It can also be started by hand (Actions > Publish CLI to npm > Run workflow),
+# e.g. to retry a failed publish. Manual runs publish from master only.
+#
+# Authentication uses npm trusted publishing (OIDC), so no NPM_TOKEN secret is
+# needed. Configure it once on npmjs.com: package settings > Trusted publisher >
+# GitHub Actions, repository samber/awesome-prometheus-alerts, workflow
+# cli-publish.yml. The very first publish of a new package name must be done
+# manually (npm publish from cli/), since trusted publishers attach to an
+# existing package.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - cli/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Two quick merges must not race to publish.
+concurrency:
+  group: cli-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish
+    # The manual trigger lets anyone with write access pick a branch: only
+    # master may reach npm.
+    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          # Trusted publishing needs npm >= 11.5.1, bundled with Node.js 24.
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          # npm's trusted publishing guide: never restore a dependency cache in a
+          # release build, a poisoned cache would end up in the published package.
+          package-manager-cache: false
+
+      - name: Check the version was bumped
+        run: |
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          # npm answers E404 both for an unknown package and for an unknown
+          # version, so check the package first, then the version.
+          if ! npm view "${name}" name >/dev/null 2>npm-error.txt; then
+            if grep -q E404 npm-error.txt; then
+              echo "::error::${name} is not on npm yet: publish its first version by hand, trusted publishing needs an existing package"
+            else
+              cat npm-error.txt
+            fi
+            exit 1
+          fi
+          if npm view "${name}@${version}" version >/dev/null 2>npm-error.txt; then
+            echo "::error::${name}@${version} is already on npm: bump \"version\" in cli/package.json in every change to cli/"
+            exit 1
+          fi
+          if ! grep -q E404 npm-error.txt; then
+            cat npm-error.txt
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish
+        # prepublishOnly runs the type check, lint, tests and build.
+        run: npm publish --access public

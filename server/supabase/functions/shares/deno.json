@@ -1,0 +1,23 @@
+{
+  "imports": {
+    "@supabase/functions-js": "jsr:@supabase/functions-js@^2.120.0",
+    "@supabase/server": "npm:@supabase/server@^1.10.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.120.0",
+    "yaml": "npm:yaml@^2.9.1",
+    "@std/assert": "jsr:@std/assert@^1.0.19"
+  },
+  "tasks": {
+    "check": "deno check ../shares/index.ts ../_shared/*.ts",
+    "test": "deno test --allow-env ../_shared/"
+  },
+  "fmt": {
+    "lineWidth": 140
+  },
+  "lint": {
+    "rules": {
+      "tags": [
+        "recommended"
+      ]
+    }
+  }
+}

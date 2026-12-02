@@ -1,0 +1,81 @@
+name: Deploy share server to Supabase
+
+# Runs when a change under server/ lands on master, or by hand from master
+# (Actions > Deploy share server to Supabase > Run workflow). It tests the
+# function, then applies migrations, creates the Storage buckets declared in
+# server/supabase/config.toml and deploys the `shares` Edge Function.
+#
+# One repository secret, SUPABASE_ACCESS_TOKEN: a personal access token
+# (Supabase dashboard > Account > Access tokens) scoped to the project below,
+# with these permissions:
+#   projects_read, branching_production_read, project_admin_read,
+#   database_write, database_pooling_config_read,
+#   api_gateway_keys_read, api_gateway_keys_secret_read,
+#   edge_functions_read, edge_functions_write
+# No database password is needed: `db push --remote` goes through the token.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - server/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two quick merges must not deploy concurrently.
+concurrency:
+  group: share-server-publish
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: xlefpdnvlfjtzsxenuqu
+
+jobs:
+  deploy:
+    name: Deploy
+    # The manual trigger lets anyone with write access pick a branch: only
+    # master may reach production.
+    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test the function
+        working-directory: server/supabase/functions/shares
+        run: |
+          deno task check
+          deno task test
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3.5
+
+      - name: Apply migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase db push --remote="${SUPABASE_PROJECT_REF}" --yes
+
+      - name: Create Storage buckets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase seed buckets --remote="${SUPABASE_PROJECT_REF}" --yes
+
+      - name: Deploy the function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        # --use-api bundles server-side, so the runner needs no Docker.
+        # verify_jwt = false comes from supabase/config.toml.
+        run: supabase functions deploy shares --remote="${SUPABASE_PROJECT_REF}" --use-api --yes
