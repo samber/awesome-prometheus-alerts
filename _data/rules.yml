@@ -26,6 +26,13 @@ groups:
                 comments: |
                   Only fire if at least one target in the job is still up.
                   If all targets are down, PrometheusJobMissing or PrometheusAllTargetsMissing will fire instead.
+              - name: Prometheus target flapping
+                description: 'Prometheus target on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Prometheus all targets missing
                 description: A Prometheus job does not have living target anymore.
                 query: "sum by (job) (up) == 0"
@@ -42,18 +49,18 @@ groups:
                 severity: critical
               - name: Prometheus job missing
                 description: A Prometheus job has disappeared
-                query: 'absent(up{job="prometheus"})'
+                query: 'absent(up{job=~".*prometheus"})'
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="prometheus" with the actual job name in your Prometheus configuration.
+                  job=~".*prometheus" matches the official prometheus and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               - name: Prometheus AlertManager job missing
                 description: A Prometheus AlertManager job has disappeared
-                query: 'absent(up{job="alertmanager"})'
+                query: 'absent(up{job=~".*alertmanager"})'
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="alertmanager" with the actual job name in your Prometheus configuration.
+                  job=~".*alertmanager" matches the official alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               #
               # Resource saturation (USE)
               #
@@ -131,8 +138,10 @@ groups:
                 for: 5m
               - name: Prometheus too many restarts
                 description: Prometheus has restarted more than twice in the last 15 minutes. It might be crashlooping.
-                query: 'changes(process_start_time_seconds{job=~"prometheus|pushgateway|alertmanager"}[15m]) > 2'
+                query: 'changes(process_start_time_seconds{job=~".*(prometheus|pushgateway|alertmanager)"}[15m]) > 2'
                 severity: warning
+                comments: |
+                  The job regex matches the official prometheus, prometheus-pushgateway, alertmanager and kube-prometheus-stack Helm charts. Adjust it if you deploy otherwise.
               - name: Prometheus rule evaluation slow
                 description: "Prometheus rule evaluation took more time than the scheduled interval. It indicates a slower storage backend access or too complex query."
                 query: "prometheus_rule_group_last_duration_seconds > prometheus_rule_group_interval_seconds"
@@ -523,6 +532,13 @@ groups:
                 for: 5m
                 comments: |
                   The ipmi_up metric is per-collector. A value of 0 means the collector could not retrieve data from the BMC.
+              - name: IPMI collector flapping
+                description: 'IPMI collector on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(ipmi_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Resource saturation (USE)
               #
@@ -794,10 +810,11 @@ groups:
                 for: 1m
               - name: Blackbox probe low uptime
                 description: Blackbox probe has had lower uptime than 99.9% over the last 30 days, which may indicate cumulative outages or repeated flapping not caught by immediate down alerts.
-                query: 'avg_over_time(probe_success{job="blackbox-exporter"}[30d]) * 100 < 99.9'
+                query: 'avg_over_time(probe_success{job=~".*blackbox-exporter.*"}[30d]) * 100 < 99.9'
                 severity: info
                 comments: |
-                  Replace job="blackbox-exporter" with the actual job name in your Prometheus configuration. The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+                  The 99.9% threshold over 30d is a rough default; adjust based on your SLO.
+                  job=~".*blackbox-exporter.*" matches the official prometheus-blackbox-exporter Helm chart. Adjust it if you deploy otherwise.
               #
               # Performance and errors (RED)
               #
@@ -912,6 +929,25 @@ groups:
             doc_url: https://github.com/pryorda/vmware_exporter
             rules:
               #
+              # Availability
+              #
+              - name: VMware API down
+                description: "VMware exporter failed to collect from vCenter/ESXi on {{ $labels.instance }}"
+                query: 'up{job="vmware"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  vmware_exporter answers HTTP 500 when collection fails, so up drops to 0 when vCenter/ESXi is unreachable.
+                  Replace job="vmware" with the actual job name in your Prometheus configuration.
+              - name: VMware API flapping
+                description: 'VMware API on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="vmware"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="vmware" with the actual job name in your Prometheus configuration.
+              #
               # Resource saturation (USE)
               #
               - name: Virtual Machine Memory Critical
@@ -973,6 +1009,22 @@ groups:
                   This alert triggers for all VMs and containers that are not running.
                   You may want to filter by specific guests using the `id` label, or exclude
                   intentionally stopped guests with additional label matchers.
+              - name: PVE API down
+                description: "Proxmox VE API is unreachable from the exporter for target {{ $labels.instance }}"
+                query: 'up{job="pve"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  prometheus-pve-exporter answers HTTP 500 when the Proxmox API call fails, so up drops to 0.
+                  Replace job="pve" with the actual job name in your Prometheus configuration.
+              - name: PVE API flapping
+                description: 'PVE API on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="pve"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="pve" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
               #
@@ -1259,6 +1311,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: MySQL flapping
+                description: 'MySQL on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(mysql_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: MySQL Slave IO thread not running
                 description: "MySQL Slave IO thread not running on {{ $labels.instance }}"
                 query: "( mysql_slave_status_slave_io_running and ON (instance) mysql_slave_status_master_server_id > 0 ) == 0"
@@ -1396,6 +1455,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: Postgresql flapping
+                description: 'Postgresql on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(pg_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Postgresql replication role changed
                 description: The replication role (primary/replica) of {{ $labels.instance }} has just changed, which usually indicates a failover happened. Verify whether this was expected.
                 query: "pg_replication_is_replica and changes(pg_replication_is_replica[1m]) > 0"
@@ -1558,6 +1624,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: SQL Server flapping
+                description: 'SQL Server on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(mssql_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Performance and errors (RED)
               #
@@ -1584,6 +1657,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: Oracle DB flapping
+                description: 'Oracle DB on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(oracledb_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Resource saturation (USE)
               #
@@ -1662,6 +1742,24 @@ groups:
             doc_url: https://github.com/spreaker/prometheus-pgbouncer-exporter
             rules:
               #
+              # Availability
+              #
+              - name: PGBouncer down
+                description: "PGBouncer instance is down on {{ $labels.instance }}"
+                query: "pgbouncer_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+                  pgbouncer_up also drops to 0 when any SHOW query fails, not only when PGBouncer is unreachable.
+              - name: PGBouncer flapping
+                description: 'PGBouncer on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(pgbouncer_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+              #
               # Resource saturation (USE)
               #
               - name: PGBouncer max connections
@@ -1723,6 +1821,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: CloudNativePG instance flapping
+                description: 'CloudNativePG instance on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(cnpg_collector_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: CloudNativePG replica not streaming
                 description: Replica {{ $labels.instance }} is in recovery but its WAL receiver is not running. It no longer receives changes from the primary.
                 query: "cnpg_pg_replication_in_recovery == 1 and cnpg_pg_replication_is_wal_receiver_up == 0"
@@ -1792,6 +1897,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: Redis flapping
+                description: 'Redis on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(redis_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Redis missing master
                 description: Redis cluster has no node marked as master.
                 query: '(count(redis_instance_info{role="master"}) or vector(0)) < 1'
@@ -1899,6 +2011,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: Memcached flapping
+                description: 'Memcached on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(memcached_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Resource saturation (USE)
               #
@@ -1975,6 +2094,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: MongoDB flapping
+                description: 'MongoDB on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(mongodb_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Mongodb replica member unhealthy
                 description: MongoDB replica member is not healthy
                 query: "mongodb_rs_members_health == 0"
@@ -2063,6 +2189,20 @@ groups:
               #
               # Availability
               #
+              - name: MongoDB down (DCU)
+                description: "MongoDB instance is down on {{ $labels.instance }}"
+                query: "mongodb_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+              - name: MongoDB flapping (DCU)
+                description: 'MongoDB on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(mongodb_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: MongoDB replication Status 8
                 description: MongoDB Replication set member as seen from another member of the set, is unreachable
                 query: "mongodb_replset_member_state == 8"
@@ -2136,6 +2276,21 @@ groups:
               #
               # Availability
               #
+              - name: Elasticsearch down
+                description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}"
+                query: 'elasticsearch_scrape_success{collector="cluster-health"} == 0'
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+                  Pinned to the cluster-health collector: optional collectors (ilm, snapshots...) also report 0 when they return no data.
+              - name: Elasticsearch flapping
+                description: 'Elasticsearch on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(elasticsearch_scrape_success{collector="cluster-health"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Elasticsearch Cluster Red
                 description: Elastic Cluster Red status
                 query: 'elasticsearch_cluster_health_status{color="red"} == 1'
@@ -2352,8 +2507,8 @@ groups:
                 query: "meilisearch_index_docs_count == 0"
                 severity: warning
               - name: Meilisearch http response time
-                description: Meilisearch http response time is too high
-                query: "meilisearch_http_response_time_seconds > 0.5"
+                description: 'Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}'
+                query: "histogram_quantile(0.95, sum by (le, instance) (rate(meilisearch_http_response_time_seconds_bucket[5m]))) > 0.5"
                 severity: warning
                 comments: |
                   0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
@@ -2574,6 +2729,14 @@ groups:
                 for: 2m
                 comments: |
                   Adjust the job label to match your Prometheus configuration.
+              - name: ClickHouse node flapping
+                description: 'ClickHouse node on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="clickhouse"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="clickhouse" with the actual job name in your Prometheus configuration.
               - name: ClickHouse No Available Replicas
                 description: "No available replicas in ClickHouse."
                 query: "increase(ClickHouseErrorMetric_NO_AVAILABLE_REPLICA[5m]) > 0"
@@ -2727,6 +2890,13 @@ groups:
                 query: "couchdb_httpd_node_up == 0 or couchdb_httpd_up == 0"
                 severity: critical
                 for: 2m
+              - name: CouchDB node flapping
+                description: 'CouchDB node on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(couchdb_httpd_node_up[10m]) >= 4 or changes(couchdb_httpd_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Resource saturation (USE)
               #
@@ -2915,9 +3085,12 @@ groups:
                 severity: critical
               - name: Solr shard has no active replica
                 description: Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.
-                query: 'count by (collection, shard) (solr_collections_replica_state{state="active"}) < 1'
+                query: 'max by (collection, shard) (solr_collections_replica_state) < 1'
                 severity: critical
                 for: 5m
+                comments: |
+                  solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
+                  would empty the set when no replica is active, so count() would return nothing and never fire.
               - name: Solr blocked or deadlocked JVM threads
                 description: Solr node {{ $labels.base_url }} has blocked or deadlocked JVM threads, indicating the JVM may be stuck and unable to serve requests.
                 query: 'max by (base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
@@ -3044,6 +3217,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: RabbitMQ flapping
+                description: 'RabbitMQ on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(rabbitmq_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: RabbitMQ cluster down
                 description: Less than 3 nodes running in RabbitMQ cluster
                 query: "sum(rabbitmq_running) < 3"
@@ -3136,6 +3316,13 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+              - name: Zookeeper flapping
+                description: 'Zookeeper on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(zk_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Zookeeper missing leader
                 description: "Zookeeper cluster has no node marked as leader"
                 query: "sum(zk_server_leader) == 0"
@@ -3293,17 +3480,31 @@ groups:
               #
               # Availability
               #
+              # ⚠️ absent(up{job="nats"}) never fires on a NATS outage: the exporter answers HTTP 200 without gnatsd_*
+              # series, so up stays 1. healthz_status_value keeps reporting 0 with value="unreachable".
+              # Do not switch to gnatsd_healthz_status: its polarity is inverted (0 = ok) and it vanishes when NATS is unreachable.
               - name: Nats server down
-                description: NATS server has disappeared from Prometheus service discovery
-                query: 'absent(up{job="nats"})'
+                description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})"
+                query: "gnatsd_healthz_status_value == 0"
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="nats" with the actual job name in your Prometheus configuration.
-              # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
+                  1m delay allows a restart without triggering an alert.
+                  Requires the exporter to run with the -healthz flag.
+              - name: Nats server flapping
+                description: 'NATS server {{ $labels.server_id }} on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
+                  would see nothing: max without (value) rebuilds one series per server first.
+                  Requires the exporter to run with the -healthz flag.
               #
               # Resource saturation (USE)
               #
+              # gnatsd_varz_cpu is a gauge, not a counter. Compare it directly, never wrap it in rate().
               - name: Nats high CPU usage
                 description: NATS server is using more than 80% CPU for the last 5 minutes
                 query: "gnatsd_varz_cpu > 80"
@@ -3438,6 +3639,13 @@ groups:
                 description: Apache down
                 query: "apache_up == 0"
                 severity: critical
+              - name: Apache flapping
+                description: 'Apache on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(apache_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Performance and errors (RED)
               #
@@ -3583,6 +3791,13 @@ groups:
                 description: HAProxy down
                 query: "haproxy_up == 0"
                 severity: critical
+              - name: HAProxy flapping
+                description: 'HAProxy on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(haproxy_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: HAProxy backend down
                 description: HAProxy backend is down
                 query: "haproxy_backend_up == 0"
@@ -3678,9 +3893,12 @@ groups:
               # Availability
               #
               - name: Traefik service down
-                description: All Traefik services are down
-                query: "count(traefik_service_server_up) by (service) == 0"
+                description: "All servers of Traefik service {{ $labels.service }} are down"
+                query: "max by (service) (traefik_service_server_up) == 0"
                 severity: critical
+                comments: |
+                  max keeps one series per service and reads 0 once every server is down. count() counts series, not values,
+                  so count(...) == 0 is never true.
               #
               # Performance and errors (RED)
               #
@@ -3708,6 +3926,8 @@ groups:
                 query: "sum(rate(traefik_config_reloads_failure_total[3m])) by (job) > 0"
                 severity: warning
                 for: 1m
+                comments: |
+                  Traefik v3 removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
               - name: Traefik certificate expiring soon
                 description: TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 14 days.
                 query: "min by (instance, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 14"
@@ -3720,9 +3940,12 @@ groups:
               # Availability
               #
               - name: Traefik backend down
-                description: All Traefik backends are down
-                query: "count(traefik_backend_server_up) by (backend) == 0"
+                description: "All servers of Traefik backend {{ $labels.backend }} are down"
+                query: "max by (backend) (traefik_backend_server_up) == 0"
                 severity: critical
+                comments: |
+                  max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
+                  so count(...) == 0 is never true.
               #
               # Performance and errors (RED)
               #
@@ -3938,12 +4161,13 @@ groups:
               # dropping to 0 when istiod stops. Only absent() detects the outage; istio_build < 1 or
               # == 0 can never fire.
               - name: Istio Kubernetes gateway availability drop
-                description: Istio ingress gateway has only {{ $value }} available pod(s). Inbound traffic will likely be affected.
-                query: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < 2'
+                description: Istio ingress gateway has only {{ $value }} available pod(s), fewer than its desired replica count. Inbound traffic will likely be affected.
+                query: 'min(kube_deployment_status_replicas_available{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod) < min(kube_deployment_spec_replicas{deployment="istio-ingressgateway", namespace="istio-system"}) without (instance, pod)'
                 severity: warning
-                for: 1m
+                for: 5m
                 comments: |
-                  2 is a rough default; adjust to match your actual configured replica count for the ingress gateway deployment.
+                  Compares available pods with the deployment's desired replica count. 5m delay tolerates a rolling update.
+                  Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.
               - name: Istio Pilot high push error rate
                 description: Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.
                 query: "sum(rate(pilot_xds_push_errors[1m])) / sum(rate(pilot_xds_pushes[1m])) * 100 > 5 and sum(rate(pilot_xds_pushes[1m])) > 0"
@@ -4006,6 +4230,23 @@ groups:
             slug: bakins-fpm-exporter
             doc_url: https://github.com/bakins/php-fpm-exporter
             rules:
+              #
+              # Availability
+              #
+              - name: PHP-FPM down
+                description: "PHP-FPM instance is down on {{ $labels.instance }}"
+                query: "phpfpm_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+              - name: PHP-FPM flapping
+                description: 'PHP-FPM on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(phpfpm_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Performance and errors (RED)
               #
@@ -4469,9 +4710,12 @@ groups:
               #
               - name: Spark no alive workers
                 description: "No Spark workers are alive. The cluster has no processing capacity."
-                query: "metrics_master_aliveWorkers_Value == 0"
+                query: "max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0"
                 severity: critical
                 for: 1m
+                comments: |
+                  A standby master (ZooKeeper HA) rejects worker registrations but still reports aliveWorkers = 0,
+                  so only the max across the masters of a deployment is meaningful.
               - name: Spark executor all tasks failing
                 description: "Spark executor {{ $labels.executor_id }} has only failing tasks ({{ $value }} failed, 0 completed)."
                 query: "metrics_executor_failedTasks_total > 0 and metrics_executor_completedTasks_total == 0"
@@ -4524,6 +4768,14 @@ groups:
                   When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
                   so this alert may not fire. Prefer application-level availability metrics if available.
                   Rename job="hadoop-namenode" to match the actual job name in your Prometheus scrape config.
+              - name: Hadoop Name Node flapping
+                description: 'Hadoop Name Node on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="hadoop-namenode"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="hadoop-namenode" with the actual job name in your Prometheus configuration.
 
               # Alert rule for ResourceManager availability
               - name: Hadoop Resource Manager Down
@@ -4535,6 +4787,14 @@ groups:
                   When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
                   so this alert may not fire. Prefer application-level availability metrics if available.
                   Rename job="hadoop-resourcemanager" to match the actual job name in your Prometheus scrape config.
+              - name: Hadoop Resource Manager flapping
+                description: 'Hadoop Resource Manager on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="hadoop-resourcemanager"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="hadoop-resourcemanager" with the actual job name in your Prometheus configuration.
 
               # Alert rule for DataNode status
               - name: Hadoop HDFS Missing Blocks
@@ -4580,10 +4840,10 @@ groups:
                 severity: warning
                 for: 15m
 
-              # Alert rule for excessive MapReduce task failures
               #
               # Performance and errors (RED)
               #
+              # Alert rule for excessive MapReduce task failures
               - name: Hadoop Map Reduce Task Failures
                 description: "There is an unusually high number of MapReduce task failures."
                 query: increase(hadoop_mapreduce_task_failures_total[1h]) > 100
@@ -4594,9 +4854,12 @@ groups:
               # Alert rule for NameNode availability
               - name: Hadoop Data Node Out Of Service
                 description: "The Hadoop DataNode is not sending heartbeats."
-                query: hadoop_namenode_numdeaddatanodes > 0
+                query: 'hadoop_namenode_numdeaddatanodes{name="FSNamesystemState"} - hadoop_namenode_numdecomdeaddatanodes{name="FSNamesystemState"} > 0'
                 severity: warning
                 for: 10m
+                comments: |
+                  Decommissioned dead DataNodes are subtracted, so a planned decommission does not fire forever.
+                  The FSNamesystemState bean is pinned because NumDeadDataNodes is also exposed by the FSNamesystem bean.
 
               # Alert rule for low HDFS disk space
               - name: Hadoop YARN Container Allocation Failures
@@ -4967,6 +5230,13 @@ groups:
                 query: "consul_up != 1"
                 severity: critical
                 for: 1m
+              - name: Consul exporter query flapping
+                description: 'Consul exporter query on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(consul_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
 
       - name: Etcd
         logo: /images/services/etcd.svg
@@ -4981,11 +5251,15 @@ groups:
                 description: Etcd cluster have no leader
                 query: "etcd_server_has_leader == 0"
                 severity: critical
+              # without (instance) keeps the count scoped per etcd cluster: several clusters often share
+              # a job label (main and events), and aggregating across them both misfires and masks.
               - name: Etcd insufficient members for quorum
                 description: Only {{ $value }} etcd members are reachable, fewer than required for quorum; the cluster will reject writes until quorum is restored.
                 query: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
                 severity: critical
                 for: 3m
+                comments: |
+                  job=~".*etcd.*" matches the official kube-prometheus-stack Helm chart (kube-etcd job). Adjust it if you deploy otherwise.
               - name: Etcd high fsync durations critical
                 description: Etcd WAL fsync duration is critically high, 99th percentile is over 1s, which can cause request timeouts and trigger leader elections.
                 query: "histogram_quantile(0.99, sum(rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])) by (instance, le)) > 1"
@@ -5020,7 +5294,7 @@ groups:
               #
               - name: Etcd insufficient Members
                 description: Etcd cluster should have an odd number of members
-                query: "count(etcd_server_id) % 2 == 0"
+                query: "count by (cluster, namespace, job) (etcd_server_id) % 2 == 0"
                 severity: critical
               - name: Etcd high number of failed GRPC requests critical
                 description: More than 5% GRPC request failure detected in Etcd
@@ -5087,8 +5361,6 @@ groups:
                 query: "sum(rate(etcd_network_peer_sent_failures_total[1m])) by (To) > 0.01"
                 severity: warning
                 for: 2m
-              # without (instance) keeps the count scoped per etcd cluster: several clusters often share
-              # a job label (main and events), and aggregating across them both misfires and masks.
               #
               # Capacity and trend
               #
@@ -5119,7 +5391,15 @@ groups:
                 severity: critical
                 for: 2m
                 comments: |
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
+              - name: OpenStack exporter flapping
+                description: 'OpenStack exporter on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job=~".*openstack.*"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  job=~".*openstack.*" matches the official prometheus-openstack-exporter Helm chart. Adjust it if you deploy otherwise.
               - name: OpenStack Nova agent down
                 description: "Nova agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}"
                 query: 'openstack_nova_agent_state{adminState="enabled"} == 0'
@@ -5556,7 +5836,6 @@ groups:
                 query: "puma_running_workers < puma_workers"
                 severity: warning
                 for: 5m
-              # HTTP request handling
               #
               # Resource saturation (USE)
               #
@@ -5623,6 +5902,7 @@ groups:
                 query: "puma_pool_capacity == 0"
                 severity: critical
                 for: 5m
+              # HTTP request handling
               - name: GitLab high HTTP error rate
                 description: "GitLab is returning more than 5% HTTP 5xx errors on {{ $labels.instance }}."
                 query: 'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) * 100 > 5 and sum(rate(http_requests_total[5m])) > 0'
@@ -5976,7 +6256,7 @@ groups:
                 severity: critical
                 for: 1m
                 comments: |
-                  Replace job="cert-manager" with the actual job name in your Prometheus configuration.
+                  job="cert-manager" matches the official cert-manager Helm chart. Adjust it if you deploy otherwise.
               #
               # Info, security, and config
               #
@@ -5987,12 +6267,9 @@ groups:
                 for: 10m
               - name: Cert-Manager hitting ACME rate limits
                 description: Cert-Manager is being rate-limited by the ACME provider. Certificate issuance and renewal may be blocked for up to a week.
-                query: 'sum by (host) (rate(certmanager_acme_client_request_count{status="429"}[5m])) > 0'
+                query: 'sum by (host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
                 severity: critical
                 for: 5m
-                comments: |
-                  Metric renamed in cert-manager v1.19+ (dropped the http_ prefix): certmanager_acme_client_request_count.
-                  For cert-manager < v1.19, use: certmanager_http_acme_client_request_count.
               - name: Cert-Manager certificate expiring soon
                 description: The certificate {{ $labels.name }} is expiring in less than 21 days.
                 query: 'avg by (exported_namespace, namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
@@ -6015,6 +6292,13 @@ groups:
                 description: The switch appears to be down
                 query: junos_up == 0
                 severity: critical
+              - name: Juniper switch flapping
+                description: 'Juniper switch on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(junos_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Resource saturation (USE)
               #
@@ -6109,6 +6393,13 @@ groups:
                 query: "freeswitch_up == 0"
                 severity: critical
                 for: 1m
+              - name: Freeswitch flapping
+                description: 'Freeswitch on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(freeswitch_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
               # Performance and errors (RED)
               #
@@ -6200,7 +6491,7 @@ groups:
                 for: 1m
               - name: Vault cluster health
                 description: "Vault cluster has no active node — the cluster cannot serve requests."
-                query: "sum(vault_core_active) < 1"
+                query: "sum by (cluster, namespace, job) (vault_core_active) < 1"
                 severity: critical
                 for: 5m
               # Each side must be compared to its threshold before the or. rate() drops __name__, so both
@@ -6418,20 +6709,26 @@ groups:
             comments: |
               These rules use standard IF-MIB and SNMPv2-MIB metrics. Metric names depend on your snmp.yml module configuration.
               Thresholds for bandwidth and error rates are rough defaults - adjust to your environment.
+              job=~".*snmp.*" matches the official prometheus-snmp-exporter Helm chart. Adjust it if you deploy otherwise.
             rules:
               #
               # Availability
               #
               - name: SNMP target down
                 description: "SNMP device {{ $labels.instance }} is unreachable."
-                query: 'up{job=~"snmp.*"} == 0'
+                query: 'up{job=~".*snmp.*"} == 0'
                 severity: critical
                 for: 5m
+              - name: SNMP target flapping
+                description: 'SNMP target on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job=~".*snmp.*"}[10m]) >= 4'
+                severity: critical
                 comments: |
-                  Rename job=~"snmp.*" to match the actual job name in your Prometheus scrape config.
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: SNMP interface down
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up."
-                query: '(ifOperStatus{job=~"snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~"snmp.*"} == 1)'
+                query: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
                 severity: critical
                 for: 2m
               #
@@ -6439,14 +6736,14 @@ groups:
               #
               - name: SNMP interface high bandwidth usage inbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} inbound utilization is above 80%."
-                query: 'rate(ifHCInOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
                   Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
               - name: SNMP interface high bandwidth usage outbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} outbound utilization is above 80%."
-                query: 'rate(ifHCOutOctets{job=~"snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
@@ -6456,13 +6753,13 @@ groups:
               #
               - name: SNMP interface high inbound error rate
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an inbound error rate above 5%."
-                query: 'rate(ifInErrors{job=~"snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+                query: 'rate(ifInErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCInUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCInMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold is a rough default. Adjust based on your network environment.
               - name: SNMP interface high outbound error rate
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an outbound error rate above 5%."
-                query: 'rate(ifOutErrors{job=~"snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~"snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~"snmp.*"}[5m])) > 0'
+                query: 'rate(ifOutErrors{job=~".*snmp.*"}[5m]) / (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0.05 and (rate(ifHCOutUcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutBroadcastPkts{job=~".*snmp.*"}[5m]) + rate(ifHCOutMulticastPkts{job=~".*snmp.*"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold is a rough default. Adjust based on your network environment.
@@ -7729,7 +8026,7 @@ groups:
               #
               - name: Loki compactor not running compaction
                 description: The Loki compactor in {{ $labels.namespace }} has not completed a successful compaction in over 3 hours (or never since startup), leaving index growth unbounded and retention unenforced.
-                query: "min(time() - (loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0)) by (cluster, namespace) > 10800 or max(max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h])) by (cluster, namespace) == 0"
+                query: "min(time() - ((loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0) or (loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0))) by (cluster, namespace) > 10800 or max(max_over_time(loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h]) or max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h])) by (cluster, namespace) == 0"
                 severity: critical
                 for: 1h
                 comments: |
@@ -7757,6 +8054,8 @@ groups:
                 description: A loki process had too many restarts (target {{ $labels.instance }})
                 query: changes(process_start_time_seconds{job=~".*loki.*"}[15m]) > 2
                 severity: warning
+                comments: |
+                  job=~".*loki.*" matches the official loki Helm chart. Adjust it if you deploy otherwise.
               - name: Loki too many compactors running
                 description: More than one Loki compactor is running in cluster {{ $labels.cluster }}; the compactor must run as a singleton, or index compaction and retention can be duplicated or corrupted.
                 query: "sum(loki_boltdb_shipper_compactor_running) by (cluster) > 1"
@@ -7818,9 +8117,11 @@ groups:
               #
               - name: Cortex compactor has not uploaded blocks
                 description: Cortex compactor {{ $labels.instance }} has not uploaded any compacted block to storage in the last 24 hours.
-                query: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".+/compactor.*"} > 0)'
+                query: '(time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 86400) and (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)compactor.*"} > 0)'
                 severity: critical
                 for: 15m
+                comments: |
+                  The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
               #
               # Performance and errors (RED)
               #
@@ -7838,7 +8139,7 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Cortex ingester unhealthy
                 description: Cortex has an unhealthy ingester
-                query: cortex_ring_members{state="Unhealthy", name="ingester"} > 0
+                query: min by (cluster, namespace) (cortex_ring_members{state="Unhealthy", name="ingester"}) > 0
                 severity: critical
                 for: 5m
                 comments: |
@@ -7868,9 +8169,11 @@ groups:
                 for: 5m
               - name: Cortex ingester has not shipped blocks
                 description: Cortex ingester {{ $labels.instance }} has not shipped any TSDB block to long-term storage in the last 4 hours despite ingesting samples, risking data loss if it crashes before flushing.
-                query: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".+/ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
+                query: '(min by (instance) (time() - thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 14400) and (max by (instance) (thanos_objstore_bucket_last_successful_upload_time{job=~".*(/|cortex.*)ingester.*"}) > 0) and (max by (instance) (rate(cortex_ingester_ingested_samples_total[4h])) > 0)'
                 severity: critical
                 for: 15m
+                comments: |
+                  The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
               - name: Cortex ingester TSDB WAL corrupted
                 description: Cortex ingester {{ $labels.instance }} detected a corrupted TSDB WAL or checkpoint, which can lead to loss of unflushed samples.
                 query: "rate(cortex_ingester_tsdb_wal_corruptions_total[5m]) > 0"
@@ -7963,12 +8266,12 @@ groups:
               #
               - name: Tempo live store unhealthy
                 description: Tempo has {{ $value }} unhealthy live store(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="live-store"}) > 0
                 severity: critical
                 for: 15m
               - name: Tempo metrics generator unhealthy
                 description: Tempo has {{ $value }} unhealthy metrics generator(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0
                 severity: critical
                 for: 15m
               - name: Tempo compactions failing
@@ -8044,6 +8347,7 @@ groups:
                 for: 2m
                 comments: |
                   300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo live store partition lag critical
                 description: Tempo live-store {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; recent traces on this partition may be significantly delayed.
                 query: 'tempo_ingest_group_partition_lag_seconds{container="live-store"} > 1200'
@@ -8051,6 +8355,7 @@ groups:
                 for: 2m
                 comments: |
                   1200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo live store partitions unowned
                 description: "{{ $labels.job }} has live-store partitions with no owner in the partition ring; spans for those partitions are fully unqueryable."
                 query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (partition, job) (tempo_live_store_partition_owned)) by (job)'
@@ -8063,6 +8368,7 @@ groups:
                 for: 2m
                 comments: |
                   300s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="block-builder" if your deployment names the Tempo container differently.
               - name: Tempo backend scheduler jobs failing
                 description: 'Tempo backend-scheduler job failure rate is {{ printf "%.2f" $value }}% for {{ $labels.job }}, indicating compaction jobs are failing in the backend-scheduler/backend-worker pipeline.'
                 query: "100 * sum by (job) (increase(tempo_backend_scheduler_jobs_failed_total[5m])) / sum by (job) (increase(tempo_backend_scheduler_jobs_created_total[5m])) > 5 and sum by (job) (increase(tempo_backend_scheduler_jobs_created_total[5m])) > 0"
@@ -8075,14 +8381,15 @@ groups:
                 for: 2m
                 comments: |
                   900s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  container="metrics-generator" matches the official tempo-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Tempo block builders partitions mismatch
-                description: "{{ $labels.job }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
-                query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (job) (tempo_block_builder_owned_partitions)'
+                description: "{{ $labels.cluster }}/{{ $labels.namespace }} has more live-store partitions in the partition ring than block-builders currently own, indicating stuck or misconfigured partition ownership."
+                query: 'max by (cluster, namespace) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > sum by (cluster, namespace) (tempo_block_builder_owned_partitions)'
                 severity: critical
                 for: 10m
               - name: Tempo distributor unhealthy
                 description: Tempo has {{ $value }} unhealthy distributor(s).
-                query: max by (job) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0
+                query: max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="distributor"}) > 0
                 severity: warning
                 for: 15m
               - name: Tempo compaction too many outstanding blocks warning
@@ -8111,6 +8418,7 @@ groups:
                 for: 2m
                 comments: |
                   200s threshold is a rough default; Kafka lag scales with your ingestion throughput and consumer processing speed — adjust based on your workload.
+                  Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo block builder partition lag warning
                 description: Tempo block-builder {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; traces are delayed in being flushed into durable blocks.
                 query: 'avg_over_time(tempo_ingest_group_partition_lag_seconds{container="block-builder"}[6m]) > 200'
@@ -8120,6 +8428,7 @@ groups:
                   (5m by default) on every healthy cycle. The 6m average is what makes 200s meaningful: it
                   means the block-builder is burning roughly 45% of its cycle budget. Raise the window
                   alongside consume_cycle_duration if you tune it.
+                  Replace container="block-builder" if your deployment names the Tempo container differently.
               #
               # Info, security, and config
               #
@@ -8165,6 +8474,8 @@ groups:
                 query: 'process_memory_map_areas{job=~".*(ingester|cortex|mimir|store-gateway).*"} / process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} * 100 > 80 and process_memory_map_areas_limit{job=~".*(ingester|cortex|mimir|store-gateway).*"} > 0'
                 severity: critical
                 for: 5m
+                comments: |
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir ingester reaching series limit critical
                 description: 'Mimir ingester {{ $labels.instance }} has reached {{ printf "%.0f" $value }}% of its series limit.'
                 query: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 90) and cortex_ingester_instance_limits{limit="max_series"} > 0'
@@ -8356,11 +8667,12 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Mimir go threads too high critical
                 description: 'Mimir {{ $labels.instance }} has {{ $value }} Go threads.'
-                query: 'go_threads{job=~".*(mimir|cortex).*"} > 8000'
+                query: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 8000'
                 severity: critical
                 for: 15m
                 comments: |
                   8000 is a rough default; Go thread count scales with your workload's I/O patterns and any cgo usage — adjust based on your baseline.
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir ingester not shipping blocks
                 description: Mimir ingester {{ $labels.instance }} has not shipped any TSDB block to object storage in the last 4 hours despite actively ingesting samples, risking data loss if the ingester is replaced or crashes.
                 query: "(time() - cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 4 * 3600) and (cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 0) and (rate(cortex_ingester_ingested_samples_total[5m]) > 0)"
@@ -8436,23 +8748,30 @@ groups:
                 for: 1h
               # Gossip
               - name: Mimir gossip members count too high
-                description: Mimir gossip cluster has more members than expected.
-                query: 'max by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) > (sum by (job) (up{job=~".*(mimir|cortex).*"}) + 10)'
+                description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see more gossip members than expected."
+                query: 'max by (cluster, namespace) (memberlist_client_cluster_members_count) > (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) + 10)'
                 severity: warning
                 for: 20m
+                comments: |
+                  Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+                  With another naming scheme, adapt the job regex, otherwise the rule never fires.
               - name: Mimir gossip members count too low
-                description: Mimir gossip cluster has fewer members than expected.
-                query: 'min by (job) (memberlist_client_cluster_members_count{job=~".*(mimir|cortex).*"}) < (sum by (job) (up{job=~".*(mimir|cortex).*"}) * 0.5)'
+                description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see fewer gossip members than expected."
+                query: 'min by (cluster, namespace) (memberlist_client_cluster_members_count) < (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) * 0.5)'
                 severity: warning
                 for: 20m
+                comments: |
+                  Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
+                  With another naming scheme, adapt the job regex, otherwise the rule never fires.
               # Go runtime
               - name: Mimir go threads too high warning
                 description: 'Mimir {{ $labels.instance }} has {{ $value }} Go threads.'
-                query: 'go_threads{job=~".*(mimir|cortex).*"} > 5000'
+                query: 'go_threads{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"} > 5000'
                 severity: warning
                 for: 15m
                 comments: |
                   A high number of Go threads may indicate a goroutine leak.
+                  The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
               - name: Mimir compactor never run compaction warning
                 description: Mimir compactor {{ $labels.instance }} has not run compaction since it started, over 6 hours ago.
                 query: "cortex_compactor_last_successful_run_timestamp_seconds == 0"
@@ -8489,9 +8808,11 @@ groups:
               # Availability
               #
               - name: Grafana Alloy service down
-                description: "Alloy on instance {{ $labels.instance }} is not responding or has stopped running."
-                query: "count by (instance) (alloy_build_info offset 2h) unless count by (instance) (alloy_build_info)"
+                description: "Alloy in {{ $labels.cluster }}/{{ $labels.namespace }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (cluster, namespace, job) (present_over_time(alloy_build_info[1d])) unless on (cluster, namespace, job) group by (cluster, namespace, job) (alloy_build_info)"
                 severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
               - name: Grafana Alloy OpenTelemetry exporter failing to send data
                 description: The OpenTelemetry exporter in Alloy under job {{ $labels.job }} has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.
                 query: '(1 - (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
@@ -8541,12 +8862,21 @@ groups:
               # Availability
               #
               - name: OpenTelemetry Collector down
-                description: OpenTelemetry Collector instance has disappeared or is not being scraped
-                query: 'up{job=~".*otel.*collector.*"} == 0'
+                description: "OpenTelemetry Collector instance {{ $labels.instance }} is down"
+                query: 'up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"} == 0'
                 severity: critical
                 for: 1m
                 comments: |
-                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
+                  1m delay allows a restart without triggering an alert.
+                  The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
+              - name: OpenTelemetry Collector flapping
+                description: 'OpenTelemetry Collector on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  The job regex matches the official opentelemetry-collector and opentelemetry-operator Helm charts. Adjust it if you deploy otherwise.
               #
               # Resource saturation (USE)
               #
@@ -8813,6 +9143,25 @@ groups:
             slug: apcupsd_exporter
             doc_url: https://github.com/mdlayher/apcupsd_exporter
             rules:
+              #
+              # Availability
+              #
+              - name: APC UPS daemon down
+                description: "apcupsd is unreachable from the exporter on {{ $labels.instance }}"
+                query: 'up{job="apcupsd"} == 0'
+                severity: critical
+                for: 5m
+                comments: |
+                  apcupsd_exporter answers HTTP 500 when it cannot reach apcupsd, so up drops to 0.
+                  Replace job="apcupsd" with the actual job name in your Prometheus configuration.
+              - name: APC UPS daemon flapping
+                description: 'APC UPS daemon on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: 'changes(up{job="apcupsd"}[10m]) >= 4'
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  Replace job="apcupsd" with the actual job name in your Prometheus configuration.
               #
               # Resource saturation (USE)
               #

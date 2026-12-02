@@ -95,6 +95,9 @@ Use the category name as written above (`Availability`, `Resource saturation (US
 errors (RED)`, `Capacity and trend`, `Info, security, and config`). Omit the header for a category that
 has no rules in a given exporter.
 
+A plain `#` note about the first rule of a category goes between the header and that rule, never above the
+header: above it, the note reads as belonging to the previous category.
+
 ## YAML Authoring Conventions
 
 These are patterns observed consistently across the ~940 existing rules in `_data/rules.yml` but not
@@ -131,27 +134,141 @@ enforced by any schema. Follow them for new/edited entries so the file stays uni
 
 ### Service-down pattern
 
-For any stateful service exporting its own liveness gauge, use this exact shape:
+Choose the liveness check from what is still emitted while the service is down, and take the first step that
+applies. A value beats a missing-data heuristic: it names the instance and resolves exactly when the service
+recovers.
 
-```yaml
-- name: "<Service> down"
-  description: "<Service> instance is down on {{ $labels.instance }}"
-  query: "<exporter>_up == 0"
-  severity: critical
-  for: 1m
-  comments: |
-    1m delay allows a restart without triggering an alert.
-```
+1. A metric still reports a value: alert on it per instance. See the first three cases below.
+2. Every service metric vanishes: alert on the disappearance per deployment with `present_over_time()`. See
+   "No metric left to read" below.
+3. The exporter target itself is gone: fall back to `absent(up{job="<job>"} == 1)`.
 
-This relies on the exporter's own application-level `_up` gauge, which is the recommended way to detect a
-down instance — distinct from the discouraged `up{job=~"..."} == 0` target-liveness check described in
-"Query design" below (which misses staleness on service-discovered/multi-target jobs).
+Use `severity: critical` for every service-down rule, replicated services included. A copied rule cannot know
+the user's redundancy, so the user downgrades it where a lost instance is tolerable. Use `warning` only when the
+crashed component serves no user traffic and its loss breaks nothing by itself.
+
+#### Standalone exporter exposing a reachability metric
+
+The exporter runs as its own process (sidecar or standalone) and reports whether it reached the service.
+Most expose a `<prefix>_up` gauge: `mysql_up`, `pg_up`, `redis_up`, `mongodb_up`, `pgbouncer_up`, `phpfpm_up`.
+
+- Write a pair of rules, with this exact shape: a down rule for a steady outage and a flapping rule for a
+  crash-loop.
+
+  ```yaml
+  - name: "<Service> down"
+    description: "<Service> instance is down on {{ $labels.instance }}"
+    query: "<prefix>_up == 0"
+    severity: critical
+    for: 1m
+    comments: |
+      1m delay allows a restart without triggering an alert.
+  - name: "<Service> flapping"
+    description: '<Service> on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+    query: "changes(<prefix>_up[10m]) >= 4"
+    severity: critical
+    comments: |
+      Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+      4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+  ```
+
+- Never ship the down rule without its flapping rule: a crash-looping service alternates `0` and `1`, every `1`
+  resets the `for:` timer, and the down rule alone never fires.
+- Never merge both into one `avg_over_time()` rule: the averaged history that reveals a crash-loop also delays
+  resolution by minutes and fires on the first failed scrape of a target that just appeared.
+
+- Never add a `job` selector: the metric name already identifies the service, and job names differ between
+  environments.
+- Never substitute `up{job=...} == 0` or `absent(up{job=...})`: both watch the exporter process, not the
+  service.
+- Without `<prefix>_up`, search the exporter source for another metric reporting a failed connection or health
+  check, and use it in the same shape:
+  - Opt-in metric: the NATS exporter `-healthz` flag enables `gnatsd_healthz_status_value`. State the flag in
+    `comments:`.
+  - Per-collector metric: pin the label, e.g. `elasticsearch_scrape_success{collector="cluster-health"} == 0`.
+  - Inverted polarity: alert on the failure value, e.g. `jmx_scrape_error == 1`. `changes()` needs no inversion.
+  - Label that flips with the state: each raw series stays constant, so `changes()` sees nothing. Aggregate the
+    label away in a subquery, e.g. `changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4`.
+- Confirm in source that the metric keeps being emitted while the service is down. A metric that vanishes
+  instead can never match `== 0`.
+
+Why it works: the exporter keeps answering scrapes while the service is down, so the gauge drops to `0` for
+that one instance instead of vanishing. The target-level `up` series cannot make this distinction (see
+"Query design" below). `changes()` counts down/up transitions, so a crash-loop crosses the threshold while a
+single outage, or a new target failing its first scrapes, does not.
+
+#### Embedded exporter of a clustered service
+
+The service process serves `/metrics` itself (e.g. etcd, Consul servers, Ceph, Nomad, Patroni), so a dead
+member exposes nothing and only `up` could see it.
+
+- Detect a lost member from the surviving peers' view of the cluster: leader presence, quorum, member or node
+  count. Examples: `etcd_server_has_leader == 0`, `count(ceph_osd_up == 0) / count(ceph_osd_up) >= 0.1`.
+- Compare against a member count the service reports itself (configured peers, raft voters). Fall back to a
+  hard-coded count only when none exists, and flag it as a knob in `comments:`.
+- Never use `up{job=...} == 0` to detect a lost member.
+
+Why it works: surviving peers keep reporting, so a lost member shows as a metric value, not as vanished series.
+The metric name identifies the service, so no `job` selector is needed.
+
+#### Standalone exporter that fails with the service
+
+The exporter answers HTTP 5xx or exits when it cannot reach the service (e.g. `snmp_exporter`,
+`vmware_exporter`, `prometheus-pve-exporter`, `apcupsd_exporter`). The target's own `up` then carries the
+service state.
+
+- Use `up{job="<job>"} == 0` and its flapping rule `changes(up{job="<job>"}[10m]) >= 4`.
+- Pick the matcher of every `job` selector in the file from how the service is deployed:
+  - An official Helm chart exists: match the job names it produces, e.g. `job=~".*snmp.*"` for
+    `<release>-prometheus-snmp-exporter`. Use an equality matcher only when the chart fixes the name, e.g.
+    `job="cert-manager"`. Add the Helm-chart boilerplate from "Reusable boilerplate comments" below.
+  - No official Helm chart: use an equality matcher, never a regex, and add the job-selector boilerplate, so the
+    user renames the job.
+- Read the job name from the chart templates: a ServiceMonitor uses the Service name, unless its `jobLabel` names a
+  label the Service carries. A PodMonitor uses `<namespace>/<podmonitor>`. A `relabelings` entry on `job` wins.
+- Confirm in source that a failed collection fails the scrape. An exporter answering HTTP 200 with missing
+  series keeps `up` at `1`: use "No metric left to read" instead.
+
+Why it works: a failed scrape sets `up` to `0` while the target stays declared, so the alert names the
+instance. A chart fixes the job naming, so a regex built from its templates matches out of the box. Without a
+chart, a regex only guesses the job name: it can silently match nothing, or unrelated jobs.
+
+#### No metric left to read
+
+Nothing reports the loss: a whole embedded cluster is down, a non-clustered embedded service is down, or a
+standalone exporter drops the service series without exposing a reachability metric.
+
+- Alert when a service metric seen recently is gone from a deployment:
+
+  ```promql
+  group by (cluster, namespace, job) (present_over_time(etcd_server_has_leader[1d]))
+  unless on (cluster, namespace, job)
+  group by (cluster, namespace, job) (etcd_server_has_leader)
+  ```
+
+- Group by `(cluster, namespace, job)`, never by `instance`: pod IPs change on every reschedule, so a
+  per-instance presence check fires on normal cloud churn.
+- Use the same service metric on both sides, never `up`: a standalone exporter keeps `up == 1` while the
+  service series vanish.
+- State in `comments:` that the alert resolves itself once the outage outlasts the `[1d]` window.
+- When the exporter target itself is gone, add `absent(up{job="<job>"} == 1)` with `for: 5m`. Flag the job
+  name as a knob in `comments:`.
+
+Why it works: `present_over_time()` remembers which deployments emitted the metric, so a vanished deployment
+appears in the difference without naming its `job`. A label missing from a setup (e.g. `cluster`) groups as
+empty on both sides, so the join still matches.
 
 ### Reusable boilerplate comments
 
 Reuse these verbatim where they apply, instead of rewording:
 
 - Restart tolerance: `1m delay allows a restart without triggering an alert.`
+- Flapping rule: the two `comments:` lines of the flapping rule in "Service-down pattern" above.
+- Job selector: `Replace job="<job>" with the actual job name in your Prometheus configuration.`
+- Workload selector (any hard-coded `deployment=`, `namespace=`, `container=`... value): name each label to change,
+  e.g. `Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.`
+- Selector value set by an official Helm chart (`job`, or a workload label): keep the chart's value and name the chart, e.g.
+  `job=~".*snmp.*" matches the official prometheus-snmp-exporter Helm chart. Adjust it if you deploy otherwise.`
 - Arbitrary/workload-dependent threshold: `Threshold of X is arbitrary. Adjust ... to your workload.` (or
   `... is a rough default. Adjust based on your workload.`) — see "Thresholds" below for when to add this.
 
@@ -168,7 +285,7 @@ All rule changes go in `_data/rules.yml`, following the field order and patterns
 - Verify that label names used in `{{ $labels.xxx }}` template variables actually exist on the metric. Check the exporter source code for the exact label names. Known examples: cloudflare/ebpf_exporter uses `id` not `name` for programs, and `config` not `name` for decoder errors.
 - When a metric uses info-style patterns (value always 1, information carried in labels), `== 0` will never be true — the metric simply won't exist. Use `absent()` instead. Known examples: `ebpf_exporter_enabled_configs`, `istio_build`. This also defeats range functions: `avg_over_time(istio_build[1m]) < 1` can never fire, because every sample in the window is `1` until the series vanishes and the expression returns no data at all.
 - A single metric name can mix counters and gauges, discriminated by a label — the exporter's declared type is then meaningless and correctness rests entirely on the label selector. Known example: `couchdb_replicator_jobs` / `couchdb_replicator_connections` (gesellix exporter declares both `GaugeVec`, but CouchDB's `stats_descriptions.cfg` types them per `metric` label): `crashes`, `starts`, `stops`, `adds`, `removes`, `owner_crashes`, `worker_crashes` are counters (use `rate()`/`increase()`), while `running`, `pending`, `total`, `crashed` are gauges (compare directly). `increase(couchdb_replicator_jobs{metric="running"}[5m])` would be silently wrong and neither the exporter nor promtool would catch it.
-- Some metrics are version-dependent. When a metric was renamed or removed in a newer version, add a comment noting the version requirement. Known examples: `go_memstats_gc_cpu_fraction` removed in client_golang v1.12+; cert-manager renamed `certmanager_http_acme_client_request_count` to `certmanager_acme_client_request_count` in v1.19+.
+- Some metrics are version-dependent. When a metric was renamed or removed in a newer version, add a comment noting the version requirement. Known examples: `go_memstats_gc_cpu_fraction` removed in client_golang v1.12+; `traefik_config_reloads_failure_total` removed in Traefik v3 with no replacement.
 - Verify the unit of a metric before setting thresholds. Some metrics use milliseconds while descriptions assume seconds. Known example: Keycloak's `keycloak_request_duration` is in milliseconds, so `> 2` means 2ms not 2s.
 - Some exporters expose labels that differ between services even within the same ecosystem. Known example: OpenStack Neutron uses `adminState="up"` while Nova and Cinder use `adminState="enabled"`.
 - When an official mixin exists for a service, compare thresholds and time windows against it. Known deviations to watch for: Mimir store-gateway sync uses 1800s (not 600s), Mimir compactor skipped blocks uses `[24h]` (not `[5m]`), Tempo normalizes outstanding blocks per worker.
@@ -199,6 +316,7 @@ These are the most frequent issues raised during code review on this repo:
 - For projection alerts ("resource X exhausted in N days", typically `predict_linear()`), fit the trend over a multi-day range window (e.g. `[3d]`/`[7d]`), not hours — a short window lets a transient spike or a daily cycle dominate the slope and produce wild over/under-estimates. And set the lead time generously: project at least 4 days ahead of the critical point (e.g. `predict_linear(node_filesystem_avail_bytes[3d], 4 * 24 * 3600) < 0`), so a breach forecast landing on a weekend or public holiday still surfaces while the team is around to act.
 - Remove unnecessary label filters (e.g., `job="cassandra"` or `cluster=~".*"`) that add noise without value.
 - Verify comparison operators match the intent — e.g., "high snapshot count" must use `> N`, not `< N`.
+- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (service) (traefik_service_server_up) == 0`.
 - When dividing counters (e.g., error rate = errors / total), guard against division by zero with `and total > 0` or filter appropriately. This is the most common issue in new PRs — check every ratio query.
 - Filter out system/template databases explicitly in DB queries (e.g., PostgreSQL: add `datid!="0"` alongside `datname!~"template.*|postgres"`).
 - Never use `rate()` on a gauge metric — use `deriv()` instead. `rate()` is for monotonically increasing counters only.
@@ -212,7 +330,7 @@ These are the most frequent issues raised during code review on this repo:
 - Never write `rate(a) or rate(b)` to mean "a or b is happening". `rate()` drops `__name__`, so both operands end up with identical label sets, and `or` keeps only elements of the right side that have *no* match on the left — i.e. it silently discards `rate(b)` entirely and degenerates into `rate(a)`. This is worse when `a` is always present (Vault increments `vault_audit_log_request_failure` on every request, with `0.0` on success, so the masking branch is always taken). Compare each side against its threshold *before* the `or`: `sum(rate(a[5m])) by (instance) > 0 or sum(rate(b[5m])) by (instance) > 0`. Note `sum(rate({__name__=~"a|b"}[5m]))` does not work either — it errors with "vector cannot contain metrics with the same labelset".
 - When a query groups by labels (e.g., `by (le, worker)`), consider the cardinality impact — hundreds of label values means hundreds of independent alerts.
 - Ensure `{{ $value | humanizeDuration }}` is only used on values in seconds. If the metric is in milliseconds, divide by 1000 first or use `{{ $value | humanize }}ms`.
-- Avoid using `up{job=~"exporter-name"} == 0` to detect whether a service is down. When targets are managed via service discovery or a job reaches multiple targets, a disappeared target causes the `up` series to become stale and vanish rather than drop to 0, so the alert never fires. Prefer application-level or cluster-level metrics instead (e.g., "number of consul cluster members < 3", "PostgreSQL primary node absent").
+- Avoid using `up{job=~"exporter-name"} == 0` to detect whether a service is down. When targets are managed via service discovery or a job reaches multiple targets, a disappeared target causes the `up` series to become stale and vanish rather than drop to 0, so the alert never fires. Prefer application-level or cluster-level metrics instead (e.g., "number of consul cluster members < 3", "PostgreSQL primary node absent"). Exception: an exporter that fails its scrape whenever the service is unreachable, where `up{job="<job>"} == 0` is the service signal (see "Standalone exporter that fails with the service").
 - `absent(up{...} == 1)` is **not** an instance of the rule above — it is the fix for it. `absent()` fires *because* the series vanished, which is the failure mode `== 0` misses. Its actual limitation is different: it is cluster-wide (fires only once every matching target is gone) and cannot name the failing instance. To alert on one specific job/instance disappearing rather than waiting for the whole cluster to go dark, pin its identity into the selector as an equality matcher (e.g. `absent(up{job="x", instance="y"})`) — those are also the only labels `absent()` propagates onto the resulting alert. Because of this, one `absent()` rule covers exactly one job/instance combination, so an environment tracking several jobs/instances individually needs roughly as many `absent()` rules. Always pair `absent()` with a `for:` (e.g. `for: 5m`) so it doesn't fire on Prometheus's own startup, before the first scrape has populated the series.
 
 ### Thresholds
@@ -243,8 +361,18 @@ Three distinct scopes exist — don't confuse them:
 
 The split between the two `comments:` fields and a plain `#` comment is by audience, not by importance. Ask who needs the note:
 - The operator copying the snippet, to run or tune the alert (threshold rationale, version requirement, a caveat that changes how they read the alert) → rule-level `comments:` field.
-- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
+- The AI agent adapting a rule into another project's alerting config — same audience as the operator, but more likely to act on the note unattended. Flag values a downstream project will likely need to customize: `job=`/`instance=` label selectors, hard-coded workload names (`deployment=`, `namespace=`, `container=`...; a value set by an official Helm chart stays, and its comment names the chart), range windows, and thresholds that clear the bar in "Thresholds" below (not every threshold — see there for which ones actually warrant a note) — so the agent knows exactly which knobs to turn → rule-level `comments:` field.
 - The next contributor or reviewer editing the file, so they don't "fix" a rule that is already correct → plain `#` comment. Anything that would be noise inside a copy-pasted Prometheus config belongs here. Typical case: recording that a metric is a gauge despite a `_total` suffix, so nobody wraps it in `rate()` later (see the `argocd_repo_pending_request_total` and `phpfpm_processes_total` rules).
+
+Explain a non-obvious query shape in the rule-level `comments:` field: an operator or agent copying the rule would
+otherwise "simplify" it and bring the bug back. Recurring cases:
+- `max` instead of `count`: `count()` counts series, not values, and returns no series for an empty group. So
+  `count by (service) (x) == 0` is never true, and `count(x{state="active"}) < 1` vanishes once no member is active.
+- `max by (service) (x) == 0` keeps one result per group while any member reports, and reads `0` once every member
+  is down. Known fixes: `traefik_service_server_up`, `solr_collections_replica_state`.
+- A subquery around a label that flips with the state: see the `changes()` bullets in "Service-down pattern".
+
+Place a plain `#` comment directly above the rule it concerns, never above a category header that would separate them.
 
 A rule or exporter block may have only **one** `comments:` key. YAML silently discards the first when there are duplicate keys in the same mapping — merge multiple paragraphs into a single `comments:` field using the multiline `|` block scalar.
 
