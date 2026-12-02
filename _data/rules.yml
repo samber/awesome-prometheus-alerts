@@ -8815,20 +8815,20 @@ groups:
               #
               - name: OpenTelemetry Collector down
                 description: "OpenTelemetry Collector instance {{ $labels.instance }} is down"
-                query: 'up{job="otel-collector"} == 0'
+                query: 'up{job=~".*otel.*collector.*"} == 0'
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
-                  Replace job="otel-collector" with the actual job name in your Prometheus configuration.
+                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
               - name: OpenTelemetry Collector flapping
                 description: 'OpenTelemetry Collector on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
-                query: 'changes(up{job="otel-collector"}[10m]) >= 4'
+                query: 'changes(up{job=~".*otel.*collector.*"}[10m]) >= 4'
                 severity: critical
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
-                  Replace job="otel-collector" with the actual job name in your Prometheus configuration.
+                  Adjust the job label regex to match the actual job name in your Prometheus scrape config.
               #
               # Resource saturation (USE)
               #
