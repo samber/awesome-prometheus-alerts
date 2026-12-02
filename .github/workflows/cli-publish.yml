@@ -51,8 +51,9 @@ jobs:
           # Trusted publishing needs npm >= 11.5.1, bundled with Node.js 24.
           node-version: '24'
           registry-url: https://registry.npmjs.org
-          cache: npm
-          cache-dependency-path: cli/package-lock.json
+          # npm's trusted publishing guide: never restore a dependency cache in a
+          # release build, a poisoned cache would end up in the published package.
+          package-manager-cache: false
 
       - name: Check the version was bumped
         run: |
