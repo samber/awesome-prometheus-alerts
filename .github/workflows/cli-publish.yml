@@ -1,7 +1,9 @@
 name: Publish CLI to npm
 
-# Release: bump cli/package.json "version", merge, then push a matching tag:
-#   git tag cli-v0.1.0 && git push origin cli-v0.1.0
+# Runs on the repository's release tags (YYYY-MM-DD.N, e.g. 2026-12-02.1) and
+# publishes the version in cli/package.json, unless npm already has it: bump
+# that version to ship CLI changes with the next release. Releases that leave
+# the version unchanged skip publishing.
 #
 # Authentication uses npm trusted publishing (OIDC), so no NPM_TOKEN secret is
 # needed. Configure it once on npmjs.com: package settings > Trusted publisher >
@@ -13,7 +15,7 @@ name: Publish CLI to npm
 on:
   push:
     tags:
-      - cli-v*
+      - '[0-9]+-[0-9]+-[0-9]+.[0-9]+'
 
 permissions:
   contents: read
@@ -40,17 +42,34 @@ jobs:
           cache: npm
           cache-dependency-path: cli/package-lock.json
 
-      - name: Check tag matches package version
-        env:
-          TAG: ${{ github.ref_name }}
+      - name: Check whether this version is already on npm
+        id: version
         run: |
+          name="$(node -p 'require("./package.json").name')"
           version="$(node -p 'require("./package.json").version')"
-          if [ "${TAG}" != "cli-v${version}" ]; then
-            echo "::error::tag ${TAG} does not match cli/package.json version ${version}"
+          # npm answers E404 both for an unknown package and for an unknown
+          # version, so check the package first, then the version.
+          if ! npm view "${name}" name >/dev/null 2>npm-error.txt; then
+            if grep -q E404 npm-error.txt; then
+              echo "::notice::${name} is not on npm yet: publish its first version by hand, trusted publishing needs an existing package"
+              echo "publish=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+            cat npm-error.txt
+            exit 1
+          fi
+          if npm view "${name}@${version}" version >/dev/null 2>npm-error.txt; then
+            echo "::notice::${name}@${version} is already published: bump cli/package.json to release CLI changes"
+            echo "publish=false" >> "${GITHUB_OUTPUT}"
+          elif grep -q E404 npm-error.txt; then
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          else
+            cat npm-error.txt
             exit 1
           fi
 
       - name: Check the default server URL is configured
+        if: steps.version.outputs.publish == 'true'
         run: |
           if grep -q "YOUR-PROJECT-REF.supabase.co" src/constants.ts; then
             echo "::error::DEFAULT_SERVER_URL in cli/src/constants.ts is still a placeholder"
@@ -58,8 +77,10 @@ jobs:
           fi
 
       - name: Install dependencies
+        if: steps.version.outputs.publish == 'true'
         run: npm ci
 
       - name: Publish
+        if: steps.version.outputs.publish == 'true'
         # prepublishOnly runs the type check, lint, tests and build.
         run: npm publish --access public

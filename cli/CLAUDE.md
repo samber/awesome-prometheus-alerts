@@ -41,5 +41,6 @@ TypeScript is pinned to 6.x because typescript-eslint does not support 7.x yet.
 
 ## Release
 
-Bump `version` in `package.json`, merge, then push a `cli-v<version>` tag. The
-`.github/workflows/cli-publish.yml` workflow publishes with npm trusted publishing (no token).
+Bump `version` in `package.json` and merge. The next repository release tag (`YYYY-MM-DD.N`) triggers
+`.github/workflows/cli-publish.yml`, which publishes that version with npm trusted publishing (no token).
+A release whose `package.json` version is already on npm skips publishing.
