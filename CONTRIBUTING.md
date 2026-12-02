@@ -5,6 +5,14 @@
 
 If you don't have time to write a PR, just copy and paste some alerts into an issue. We will format it accordingly.
 
+You can also share your rule files in one command. Only Prometheus rule files and `PrometheusRule` resources are uploaded, and the maintainer reviews them to improve the collection:
+
+```sh
+npx awesome-prometheus-alerts share /etc/prometheus/rules
+```
+
+Add `--dry-run` to preview what would be sent. More options in the [CLI documentation](cli/README.md).
+
 Rules are here: `_data/rules.yml`.
 
 ### Guidelines
