@@ -111,6 +111,16 @@ describe('share', () => {
     expect(captured.stdout.join('\n')).toContain('Dry run: nothing was uploaded.');
   });
 
+  it('shares when the user just presses Enter', async () => {
+    const captured = captureIo(
+      { status: 201, body: { id: '2026-11-08/prom-01/120000.000Z', hostname: 'prom-01', files: [{ path: 'prometheus/rules/node.yml' }] } },
+      { confirm: async (_question, defaultYes = false) => defaultYes },
+    );
+
+    expect(await share(options, captured.io)).toBe(0);
+    expect(captured.requests).toHaveLength(1);
+  });
+
   it('aborts when the user declines', async () => {
     const captured = captureIo({ status: 201, body: {} }, { confirm: async () => false });
 
@@ -173,7 +183,7 @@ describe('star invitation', () => {
     const captured = captureIo(success);
 
     expect(await share(options, captured.io)).toBe(0);
-    expect(captured.questions).toEqual(['Share these files? [y/N] ', '⭐ Star awesome-prometheus-alerts on GitHub? [Y/n] ']);
+    expect(captured.questions).toEqual(['Share these files? [Y/n] ', '⭐ Star awesome-prometheus-alerts on GitHub? [Y/n] ']);
     expect(captured.opened).toEqual([GITHUB_URL]);
   });
 
@@ -209,7 +219,7 @@ describe('star invitation', () => {
     const captured = captureIo({ status: 500, body: { error: 'boom' } });
 
     expect(await share(options, captured.io)).toBe(1);
-    expect(captured.questions).toEqual(['Share these files? [y/N] ']);
+    expect(captured.questions).toEqual(['Share these files? [Y/n] ']);
     expect(captured.stdout.join('\n')).not.toContain(GITHUB_URL);
   });
 });
