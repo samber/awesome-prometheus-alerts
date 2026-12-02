@@ -5219,7 +5219,6 @@ groups:
                 description: Etcd cluster have no leader
                 query: "etcd_server_has_leader == 0"
                 severity: critical
-              # Copied verbatim from the official etcd mixin: keep its job regex.
               - name: Etcd insufficient members for quorum
                 description: Only {{ $value }} etcd members are reachable, fewer than required for quorum; the cluster will reject writes until quorum is restored.
                 query: 'sum(up{job=~".*etcd.*"} == bool 1) without (instance) < ((count(up{job=~".*etcd.*"}) without (instance) + 1) / 2)'
@@ -7648,7 +7647,6 @@ groups:
           - name: Thanos Compactor
             slug: thanos-compactor
             rules:
-              # Queries using up{job=~...} are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Performance and errors (RED)
               #
@@ -7733,7 +7731,6 @@ groups:
           - name: Thanos Receiver
             slug: thanos-receiver
             rules:
-              # Queries using up{job=~...} are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Resource saturation (USE)
               #
@@ -7933,7 +7930,6 @@ groups:
           - name: Thanos Component Absent
             slug: thanos-component-absent
             rules:
-              # Queries are copied verbatim from the official Thanos mixin: keep their job regex.
               #
               # Availability
               #
@@ -8704,7 +8700,6 @@ groups:
                 severity: warning
                 for: 1h
               # Gossip
-              # Queries are copied verbatim from the official Mimir mixin: keep their job regex.
               - name: Mimir gossip members count too high
                 description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see more gossip members than expected."
                 query: 'max by (cluster, namespace) (memberlist_client_cluster_members_count) > (sum by (cluster, namespace) (up{job=~".*/(admin-api|alertmanager|compactor.*|distributor.*|ingester.*|query-frontend.*|querier.*|ruler|ruler-zone-.*|ruler-querier.*|store-gateway.*|query-scheduler.*|ruler-query-scheduler.*|ruler-query-frontend.*|usage-tracker.*|memberlist-bridge.*|cortex|mimir)"}) + 10)'

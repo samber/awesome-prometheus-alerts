@@ -211,9 +211,8 @@ The exporter answers HTTP 5xx or exits when it cannot reach the service (e.g. `s
 service state.
 
 - Use `up{job="<job>"} == 0` and its flapping rule `changes(up{job="<job>"}[10m]) >= 4`, with an equality
-  matcher, never a regex. This holds for every `job` selector in
-  the file. Exception: keep the regex of a query copied verbatim from an official mixin, and mark it with a
-  plain `#` comment so nobody rewrites it.
+  matcher, never a regex. This holds for every `job` selector in the file. Exception: keep the job regex of the
+  etcd, Thanos and Mimir rules, which matches the job naming of their standard Kubernetes deployments.
 - Add the job-selector boilerplate from "Reusable boilerplate comments" below, so the user renames the job.
 - Confirm in source that a failed collection fails the scrape. An exporter answering HTTP 200 with missing
   series keeps `up` at `1`: use "No metric left to read" instead.
