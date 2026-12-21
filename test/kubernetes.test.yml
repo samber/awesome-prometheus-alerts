@@ -365,3 +365,78 @@ tests:
         summary: Kubernetes version mismatch (instance )
         description: "There are 2 different semantic versions of Kubernetes components running simultaneously, which\
           \ may indicate a partial or stalled cluster upgrade.\n  VALUE = 2\n  LABELS = map[]"
+- name: a job running for 2h while another job has completed
+  interval: 1m
+  input_series:
+  - series: kube_job_status_start_time{namespace="ns",job_name="long-1"}
+    values: '60x130'
+  - series: kube_job_status_active{namespace="ns",job_name="long-1"}
+    values: '1x130'
+  - series: kube_job_status_start_time{namespace="ns",job_name="done-2"}
+    values: '60x130'
+  - series: kube_job_status_completion_time{namespace="ns",job_name="done-2"}
+    values: '120x130'
+  alert_rule_test:
+  - eval_time: 120m
+    alertname: KubernetesCronjobTooLong
+    exp_alerts:
+    - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
+      exp_annotations:
+        summary: Kubernetes CronJob too long (instance )
+        description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 7140\n  LABELS = map[job_name:long-1 namespace:ns]"
+- name: a job running for 2h and no job has completed
+  interval: 1m
+  input_series:
+  - series: kube_job_status_start_time{namespace="ns",job_name="long-1"}
+    values: '60x130'
+  - series: kube_job_status_active{namespace="ns",job_name="long-1"}
+    values: '1x130'
+  alert_rule_test:
+  - eval_time: 120m
+    alertname: KubernetesCronjobTooLong
+    exp_alerts:
+    - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
+      exp_annotations:
+        summary: Kubernetes CronJob too long (instance )
+        description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 7140\n  LABELS = map[job_name:long-1 namespace:ns]"
+- name: quiet for completed, failed and short jobs
+  interval: 1m
+  input_series:
+  - series: kube_job_status_start_time{namespace="ns",job_name="done-1"}
+    values: '60x130'
+  - series: kube_job_status_active{namespace="ns",job_name="done-1"}
+    values: '1x10 0x120'
+  - series: kube_job_status_completion_time{namespace="ns",job_name="done-1"}
+    values: '_x10 660x120'
+  - series: kube_job_status_start_time{namespace="ns",job_name="failed-1"}
+    values: '60x130'
+  - series: kube_job_status_active{namespace="ns",job_name="failed-1"}
+    values: '1x10 0x120'
+  - series: kube_job_status_failed{namespace="ns",job_name="failed-1",reason="BackoffLimitExceeded"}
+    values: '0x10 1x120'
+  - series: kube_job_status_start_time{namespace="ns",job_name="short-1"}
+    values: '_x89 5400x40'
+  - series: kube_job_status_active{namespace="ns",job_name="short-1"}
+    values: '_x89 1x40'
+  alert_rule_test:
+  - eval_time: 120m
+    alertname: KubernetesCronjobTooLong
+    exp_alerts: []
+- name: fires only after one hour
+  interval: 1m
+  input_series:
+  - series: kube_job_status_start_time{namespace="ns",job_name="long-1"}
+    values: '60x130'
+  - series: kube_job_status_active{namespace="ns",job_name="long-1"}
+    values: '1x130'
+  alert_rule_test:
+  - eval_time: 60m
+    alertname: KubernetesCronjobTooLong
+    exp_alerts: []
+  - eval_time: 62m
+    alertname: KubernetesCronjobTooLong
+    exp_alerts:
+    - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
+      exp_annotations:
+        summary: Kubernetes CronJob too long (instance )
+        description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 3660\n  LABELS = map[job_name:long-1 namespace:ns]"

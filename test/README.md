@@ -41,6 +41,10 @@ pending periods. Their synthetic samples follow these producer contracts:
 - [Nomad v2.1.1 state_store.go, lines 6066–6160](https://github.com/hashicorp/nomad/blob/v2.1.1/nomad/state/state_store.go#L6066-L6160):
   the job summary only adds to `Failed` (a terminal client status) and only takes from
   `Lost` when a lost allocation comes back. A failure from an hour ago stays quiet.
+- [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):
+  every Job series has only the `namespace` and `job_name` labels. `kube_job_status_completion_time`
+  exists only once the Job has succeeded, so `absent()` of it cannot tell running Jobs apart;
+  a running Job is one with `kube_job_status_active > 0`.
 - [Cluster Autoscaler 1.36.2 metrics.go, lines 195–320](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L195-L320)
   and [lines 642–685](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L642-L685):
   `last_activity` holds the Unix time of each activity, `nodes_count` has one series per
