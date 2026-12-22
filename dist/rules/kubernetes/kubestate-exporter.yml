@@ -25,13 +25,13 @@ groups:
 
     # Threshold should be customized for each cronjob name.
     - alert: KubernetesCronjobTooLong
-      expr: 'kube_job_status_start_time > 0 and absent(kube_job_status_completion_time) and (time() - kube_job_status_start_time) > 3600'
+      expr: '(time() - kube_job_status_start_time) > 3600 and on (namespace, job_name) kube_job_status_active > 0'
       for: 0m
       labels:
         severity: warning
       annotations:
         summary: Kubernetes CronJob too long (instance {{ $labels.instance }})
-        description: "CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} is taking more than 1h to complete.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} has been running for more than 1h.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesNodeMemoryPressure
       expr: 'kube_node_status_condition{condition="MemoryPressure",status="true"} == 1'
