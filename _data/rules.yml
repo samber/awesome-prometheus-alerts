@@ -1324,18 +1324,20 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: MySQL Slave IO thread not running
                 description: "MySQL Slave IO thread not running on {{ $labels.instance }}"
-                query: "( mysql_slave_status_slave_io_running and ON (instance) mysql_slave_status_master_server_id > 0 ) == 0"
+                query: "(mysql_slave_status_slave_io_running and ON (instance) mysql_slave_status_master_server_id > 0) == 0 or (mysql_slave_status_replica_io_running and ON (instance) mysql_slave_status_source_server_id > 0) == 0"
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+                  MySQL 8.4+ exposes replica_io_running and source_server_id instead of slave_io_running and master_server_id.
               - name: MySQL Slave SQL thread not running
                 description: "MySQL Slave SQL thread not running on {{ $labels.instance }}"
-                query: "( mysql_slave_status_slave_sql_running and ON (instance) mysql_slave_status_master_server_id > 0) == 0"
+                query: "(mysql_slave_status_slave_sql_running and ON (instance) mysql_slave_status_master_server_id > 0) == 0 or (mysql_slave_status_replica_sql_running and ON (instance) mysql_slave_status_source_server_id > 0) == 0"
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+                  MySQL 8.4+ exposes replica_sql_running and source_server_id instead of slave_sql_running and master_server_id.
               #
               # Resource saturation (USE)
               #
@@ -1359,9 +1361,11 @@ groups:
               #
               - name: MySQL Slave replication lag
                 description: "MySQL replication lag on {{ $labels.instance }}"
-                query: "( (mysql_slave_status_seconds_behind_master - mysql_slave_status_sql_delay) and ON (instance) mysql_slave_status_master_server_id > 0 ) > 30"
+                query: "((mysql_slave_status_seconds_behind_master - mysql_slave_status_sql_delay) and ON (instance) mysql_slave_status_master_server_id > 0) > 30 or ((mysql_slave_status_seconds_behind_source - mysql_slave_status_sql_delay) and ON (instance) mysql_slave_status_source_server_id > 0) > 30"
                 severity: critical
                 for: 1m
+                comments: |
+                  MySQL 8.4+ exposes seconds_behind_source and source_server_id instead of seconds_behind_master and master_server_id.
               # mysqld_exporter only types the six SHOW GLOBAL STATUS prefixes it recognises; everything
               # else, including Slow_queries, falls back to Untyped. MySQL increments it cumulatively
               # since server start and resets it on restart or FLUSH STATUS, i.e. a counter, so

@@ -75,6 +75,11 @@ pending periods. Their synthetic samples follow these producer contracts:
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
+  and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
+  each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
+  `SHOW SLAVE STATUS`, so the exporter falls back to `SHOW REPLICA STATUS`, whose columns are named
+  `Replica_*` and `Source_*`. `Seconds_Behind_Source` is NULL, so not exported, while a thread is stopped.
 - [node_exporter v1.13.1 uname.go, lines 24–75](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/uname.go#L24-L75):
   `node_uname_info` is always 1 and carries the kernel in its `release` and `version` labels,
   so a kernel upgrade ends one series and starts another. A reboot on the same kernel stays quiet.
