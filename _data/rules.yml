@@ -4913,8 +4913,8 @@ groups:
                 query: '(kube_pod_container_status_restarts_total - kube_pod_container_status_restarts_total offset 10m >= 1) and ignoring (reason) min_over_time(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) == 1'
                 severity: warning
               - name: Kubernetes CronJob too long
-                description: CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} is taking more than 1h to complete.
-                query: "kube_job_status_start_time > 0 and absent(kube_job_status_completion_time) and (time() - kube_job_status_start_time) > 3600"
+                description: Job {{ $labels.namespace }}/{{ $labels.job_name }} has been running for more than 1h.
+                query: "(time() - kube_job_status_start_time) > 3600 and on (namespace, job_name) kube_job_status_active > 0"
                 severity: warning
                 comments: |
                   Threshold should be customized for each cronjob name.
