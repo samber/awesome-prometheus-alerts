@@ -9216,6 +9216,77 @@ groups:
                 query: "apcupsd_ups_load_percent > 80"
                 severity: warning
 
+      - name: cPanel
+        logo: /images/services/cpanel.svg
+        exporters:
+          - name: arabyhost/cpanel_exporter
+            slug: arabyhost-cpanel-exporter
+            doc_url: https://github.com/arabyhost/cpanel_exporter
+            comments: |
+              The exporter asks cPanel at most every 5 minutes (--cpanel.interval) and repeats the last answer in between.
+              A plan without a limit has no `_limit` series, so the usage rules stay quiet for it.
+            rules:
+              #
+              # Availability
+              #
+              # warning, not critical: only the cPanel API is out of reach, the sites of the account may be fine.
+              - name: cPanel account unreachable
+                description: "cPanel does not answer for the account {{ $labels.account }}. The API token may have expired, or port 2083 of the server is closed to the exporter."
+                query: "cpanel_up == 0"
+                severity: warning
+                for: 15m
+                comments: |
+                  15m covers three questions to cPanel at the default interval of 5m. Follow --cpanel.interval if you changed it.
+              - name: cPanel account flapping
+                description: 'cPanel answers for the account {{ $labels.account }} changed state {{ $value | printf "%.0f" }} times in the last hour.'
+                query: "changes(cpanel_up[1h]) >= 4"
+                severity: warning
+                comments: |
+                  Catches a server that answers now and then, which the unreachable rule misses because each answer resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 1h; one outage followed by a recovery counts only 2.
+                  The window is 1h because the exporter asks cPanel every 5 minutes.
+              #
+              # Resource saturation (USE)
+              #
+              - name: cPanel disk quota almost full (> 90%)
+                description: "The account {{ $labels.account }} uses {{ $value | humanizePercentage }} of its disk quota. When it is full, the site cannot write files and mailboxes refuse messages."
+                query: "cpanel_disk_used_bytes / cpanel_disk_limit_bytes > 0.9 and cpanel_disk_limit_bytes > 0"
+                severity: critical
+                for: 10m
+              - name: cPanel disk quota predicted to fill within 7 days
+                description: "The account {{ $labels.account }} fills its disk quota within 7 days at the current pace. Look for growing logs, backups kept inside the account or a cache that is never emptied."
+                query: "predict_linear(cpanel_disk_used_bytes[3d], 7 * 24 * 3600) > cpanel_disk_limit_bytes and cpanel_disk_used_bytes / cpanel_disk_limit_bytes > 0.5 and cpanel_disk_limit_bytes > 0"
+                severity: warning
+                for: 6h
+              - name: cPanel inode quota almost full (> 90%)
+                description: "The account {{ $labels.account }} uses {{ $value | humanizePercentage }} of the files its plan allows. Writes fail at the limit even with free disk space, often because of cache folders or old mail."
+                query: "cpanel_files_used / cpanel_files_limit > 0.9 and cpanel_files_limit > 0"
+                severity: critical
+                for: 10m
+              - name: cPanel mailbox almost full (> 90%)
+                description: "The mailbox {{ $labels.mailbox }} of the account {{ $labels.account }} is {{ $value | humanizePercentage }} full. A full mailbox refuses new messages."
+                query: "cpanel_mailbox_used_bytes / cpanel_mailbox_limit_bytes > 0.9 and cpanel_mailbox_limit_bytes > 0"
+                severity: warning
+                for: 10m
+              #
+              # Capacity and trend
+              #
+              - name: cPanel monthly bandwidth almost used (> 90%)
+                description: "The account {{ $labels.account }} used {{ $value | humanizePercentage }} of this month's traffic allowance. Many hosts replace the site with a limit page when it runs out."
+                query: "cpanel_bandwidth_used_bytes / cpanel_bandwidth_limit_bytes > 0.9 and cpanel_bandwidth_limit_bytes > 0"
+                severity: warning
+                for: 10m
+              #
+              # Info, security, and config
+              #
+              - name: cPanel certificate expiring soon (< 10 days)
+                description: "The certificate of {{ $labels.domain }} expires in {{ $value | humanizeDuration }}. AutoSSL has probably failed to renew it, see SSL/TLS Status in cPanel."
+                query: "cpanel_certificate_not_after_timestamp_seconds - time() < 10 * 24 * 3600"
+                severity: warning
+                for: 1h
+                comments: |
+                  AutoSSL renews a certificate well before this threshold, so reaching it means that a renewal failed.
+
       - name: Graph Node
         logo: /images/services/graph-node.svg
         exporters:

@@ -193,6 +193,7 @@ See also:
 #### Other
 
 - [APC UPS](https://samber.github.io/awesome-prometheus-alerts/rules/other/apc-ups/)
+- [cPanel](https://samber.github.io/awesome-prometheus-alerts/rules/other/cpanel/)
 - [Graph Node](https://samber.github.io/awesome-prometheus-alerts/rules/other/graph-node/)
 - [LiteLLM](https://samber.github.io/awesome-prometheus-alerts/rules/other/litellm/)
 - [vLLM](https://samber.github.io/awesome-prometheus-alerts/rules/other/vllm/)

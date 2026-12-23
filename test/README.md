@@ -75,6 +75,11 @@ pending periods. Their synthetic samples follow these producer contracts:
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [cpanel_exporter v1.0.0 collector.go](https://github.com/arabyhost/cpanel_exporter/blob/v1.0.0/collector.go)
+  and [accounts.go](https://github.com/arabyhost/cpanel_exporter/blob/v1.0.0/accounts.go):
+  every series carries `account`, `cpanel_up` is 1 or 0 for each of them, and a plan without a
+  limit has no `_limit` series. cPanel is asked at most every 5 minutes; scrapes in between
+  repeat the last answer.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.

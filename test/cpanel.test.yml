@@ -1,0 +1,163 @@
+# cpanel_exporter v1.0.0: every series carries the account, cpanel_up is 1 or 0 for each account,
+# and a plan without a limit exposes the used amount without a _limit series.
+rule_files:
+- rules/cpanel/arabyhost-cpanel-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: an account near its limits
+  interval: 1m
+  input_series:
+  - series: cpanel_disk_used_bytes{account="shop",instance="10.0.0.1:10083"}
+    values: 95x150
+  - series: cpanel_disk_limit_bytes{account="shop",instance="10.0.0.1:10083"}
+    values: 100x150
+  - series: cpanel_disk_used_bytes{account="no-limit",instance="10.0.0.1:10083"}
+    values: 95x150
+  - series: cpanel_files_used{account="shop",instance="10.0.0.1:10083"}
+    values: 75x150
+  - series: cpanel_files_limit{account="shop",instance="10.0.0.1:10083"}
+    values: 100x150
+  - series: cpanel_mailbox_used_bytes{account="shop",instance="10.0.0.1:10083",mailbox="info@example.com"}
+    values: 95x150
+  - series: cpanel_mailbox_limit_bytes{account="shop",instance="10.0.0.1:10083",mailbox="info@example.com"}
+    values: 100x150
+  - series: cpanel_bandwidth_used_bytes{account="shop",instance="10.0.0.1:10083"}
+    values: 95x150
+  - series: cpanel_bandwidth_limit_bytes{account="shop",instance="10.0.0.1:10083"}
+    values: 100x150
+  - series: cpanel_certificate_not_after_timestamp_seconds{account="shop",domain="example.com",instance="10.0.0.1:10083"}
+    values: 784800x150
+  - series: cpanel_certificate_not_after_timestamp_seconds{account="shop",domain="renewed.example.com",instance="10.0.0.1:10083"}
+    values: 7776000x150
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: "CpanelDiskQuotaAlmostFull(>90%)"
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: "CpanelDiskQuotaAlmostFull(>90%)"
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        account: shop
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel disk quota almost full (> 90%) (instance 10.0.0.1:10083)"
+        description: "The account shop uses 95% of its disk quota. When it is full, the site cannot write files and mailboxes refuse messages.\n  VALUE = 0.95\n  LABELS = map[account:shop instance:10.0.0.1:10083]"
+  - eval_time: 1h
+    alertname: "CpanelInodeQuotaAlmostFull(>90%)"
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: "CpanelMailboxAlmostFull(>90%)"
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        account: shop
+        instance: 10.0.0.1:10083
+        mailbox: info@example.com
+      exp_annotations:
+        summary: "cPanel mailbox almost full (> 90%) (instance 10.0.0.1:10083)"
+        description: "The mailbox info@example.com of the account shop is 95% full. A full mailbox refuses new messages.\n  VALUE = 0.95\n  LABELS = map[account:shop instance:10.0.0.1:10083 mailbox:info@example.com]"
+  - eval_time: 10m
+    alertname: "CpanelMonthlyBandwidthAlmostUsed(>90%)"
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        account: shop
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel monthly bandwidth almost used (> 90%) (instance 10.0.0.1:10083)"
+        description: "The account shop used 95% of this month's traffic allowance. Many hosts replace the site with a limit page when it runs out.\n  VALUE = 0.95\n  LABELS = map[account:shop instance:10.0.0.1:10083]"
+  - eval_time: 59m
+    alertname: "CpanelCertificateExpiringSoon(<10Days)"
+    exp_alerts: []
+  - eval_time: 2h
+    alertname: "CpanelCertificateExpiringSoon(<10Days)"
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        account: shop
+        domain: example.com
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel certificate expiring soon (< 10 days) (instance 10.0.0.1:10083)"
+        description: "The certificate of example.com expires in 9d 0h 0m 0s. AutoSSL has probably failed to renew it, see SSL/TLS Status in cPanel.\n  VALUE = 777600\n  LABELS = map[account:shop domain:example.com instance:10.0.0.1:10083]"
+- name: a full inode quota
+  interval: 1m
+  input_series:
+  - series: cpanel_files_used{account="shop",instance="10.0.0.1:10083"}
+    values: 95x30
+  - series: cpanel_files_limit{account="shop",instance="10.0.0.1:10083"}
+    values: 100x30
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: "CpanelInodeQuotaAlmostFull(>90%)"
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        account: shop
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel inode quota almost full (> 90%) (instance 10.0.0.1:10083)"
+        description: "The account shop uses 95% of the files its plan allows. Writes fail at the limit even with free disk space, often because of cache folders or old mail.\n  VALUE = 0.95\n  LABELS = map[account:shop instance:10.0.0.1:10083]"
+- name: an account that stops answering
+  interval: 1m
+  input_series:
+  - series: cpanel_up{account="shop",instance="10.0.0.1:10083"}
+    values: 1x4 0x55
+  - series: cpanel_up{account="fine",instance="10.0.0.1:10083"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 19m
+    alertname: CpanelAccountUnreachable
+    exp_alerts: []
+  - eval_time: 20m
+    alertname: CpanelAccountUnreachable
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        account: shop
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel account unreachable (instance 10.0.0.1:10083)"
+        description: "cPanel does not answer for the account shop. The API token may have expired, or port 2083 of the server is closed to the exporter.\n  VALUE = 0\n  LABELS = map[__name__:cpanel_up account:shop instance:10.0.0.1:10083]"
+  - eval_time: 1h
+    alertname: CpanelAccountFlapping
+    exp_alerts: []
+- name: an account that answers now and then
+  interval: 5m
+  input_series:
+  - series: cpanel_up{account="shop",instance="10.0.0.1:10083"}
+    values: 1 0 1 0 1 0 1x10
+  alert_rule_test:
+  - eval_time: 1h
+    alertname: CpanelAccountUnreachable
+    exp_alerts: []
+  - eval_time: 1h
+    alertname: CpanelAccountFlapping
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        account: shop
+        instance: 10.0.0.1:10083
+      exp_annotations:
+        summary: "cPanel account flapping (instance 10.0.0.1:10083)"
+        description: "cPanel answers for the account shop changed state 5 times in the last hour.\n  VALUE = 5\n  LABELS = map[account:shop instance:10.0.0.1:10083]"
+- name: a disk that keeps growing, one that is quiet and one without a limit
+  interval: 5m
+  input_series:
+  - series: cpanel_disk_used_bytes{account="grows",instance="10.0.0.1:10083"}
+    values: 50+0.025x1200
+  - series: cpanel_disk_limit_bytes{account="grows",instance="10.0.0.1:10083"}
+    values: 100x1200
+  - series: cpanel_disk_used_bytes{account="quiet",instance="10.0.0.1:10083"}
+    values: 80x1200
+  - series: cpanel_disk_limit_bytes{account="quiet",instance="10.0.0.1:10083"}
+    values: 100x1200
+  - series: cpanel_disk_used_bytes{account="no-limit",instance="10.0.0.1:10083"}
+    values: 50+0.025x1200
+  promql_expr_test:
+  - expr: ALERTS{alertname="CpanelDiskQuotaPredictedToFillWithin7Days"}
+    eval_time: 96h
+    exp_samples:
+    - labels: ALERTS{account="grows",alertname="CpanelDiskQuotaPredictedToFillWithin7Days",alertstate="firing",instance="10.0.0.1:10083",severity="warning"}
+      value: 1
