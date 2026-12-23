@@ -1,0 +1,104 @@
+# mysqld_exporter names replica metrics after the columns of SHOW REPLICA STATUS on MySQL 8.4+
+# and of SHOW SLAVE STATUS on older versions and MariaDB. One server only exposes one set.
+rule_files:
+- rules/mysql/mysqld-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: MySQL 8.4 replica with both threads stopped
+  interval: 1m
+  input_series:
+  - series: mysql_slave_status_replica_io_running{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 1x4 0x10
+  - series: mysql_slave_status_replica_sql_running{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 1x4 0x10
+  - series: mysql_slave_status_source_server_id{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 1x15
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: MysqlSlaveIoThreadNotRunning
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: MysqlSlaveIoThreadNotRunning
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: db-84:9104
+        master_host: 10.0.0.1
+      exp_annotations:
+        summary: MySQL Slave IO thread not running (instance db-84:9104)
+        description: "MySQL Slave IO thread not running on db-84:9104\n  VALUE = 0\n  LABELS = map[__name__:mysql_slave_status_replica_io_running instance:db-84:9104 master_host:10.0.0.1]"
+  - eval_time: 6m
+    alertname: MysqlSlaveSqlThreadNotRunning
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: db-84:9104
+        master_host: 10.0.0.1
+      exp_annotations:
+        summary: MySQL Slave SQL thread not running (instance db-84:9104)
+        description: "MySQL Slave SQL thread not running on db-84:9104\n  VALUE = 0\n  LABELS = map[__name__:mysql_slave_status_replica_sql_running instance:db-84:9104 master_host:10.0.0.1]"
+
+- name: MySQL 8.4 replica 40 seconds behind, its configured delay does not count
+  interval: 1m
+  input_series:
+  - series: mysql_slave_status_seconds_behind_source{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 40x10
+  - series: mysql_slave_status_sql_delay{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 0x10
+  - series: mysql_slave_status_source_server_id{instance="db-84:9104",master_host="10.0.0.1"}
+    values: 1x10
+  - series: mysql_slave_status_seconds_behind_source{instance="db-84-delayed:9104",master_host="10.0.0.1"}
+    values: 3610x10
+  - series: mysql_slave_status_sql_delay{instance="db-84-delayed:9104",master_host="10.0.0.1"}
+    values: 3600x10
+  - series: mysql_slave_status_source_server_id{instance="db-84-delayed:9104",master_host="10.0.0.1"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: MysqlSlaveReplicationLag
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: db-84:9104
+        master_host: 10.0.0.1
+      exp_annotations:
+        summary: MySQL Slave replication lag (instance db-84:9104)
+        description: "MySQL replication lag on db-84:9104\n  VALUE = 40\n  LABELS = map[instance:db-84:9104 master_host:10.0.0.1]"
+
+- name: older MySQL and MariaDB keep the slave and master names
+  interval: 1m
+  input_series:
+  - series: mysql_slave_status_slave_io_running{instance="db-80:9104",master_host="10.0.0.1"}
+    values: 0x10
+  - series: mysql_slave_status_slave_sql_running{instance="db-80:9104",master_host="10.0.0.1"}
+    values: 1x10
+  - series: mysql_slave_status_seconds_behind_master{instance="db-80:9104",master_host="10.0.0.1"}
+    values: 40x10
+  - series: mysql_slave_status_sql_delay{instance="db-80:9104",master_host="10.0.0.1"}
+    values: 0x10
+  - series: mysql_slave_status_master_server_id{instance="db-80:9104",master_host="10.0.0.1"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: MysqlSlaveIoThreadNotRunning
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: db-80:9104
+        master_host: 10.0.0.1
+      exp_annotations:
+        summary: MySQL Slave IO thread not running (instance db-80:9104)
+        description: "MySQL Slave IO thread not running on db-80:9104\n  VALUE = 0\n  LABELS = map[__name__:mysql_slave_status_slave_io_running instance:db-80:9104 master_host:10.0.0.1]"
+  - eval_time: 5m
+    alertname: MysqlSlaveSqlThreadNotRunning
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: MysqlSlaveReplicationLag
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: db-80:9104
+        master_host: 10.0.0.1
+      exp_annotations:
+        summary: MySQL Slave replication lag (instance db-80:9104)
+        description: "MySQL replication lag on db-80:9104\n  VALUE = 40\n  LABELS = map[instance:db-80:9104 master_host:10.0.0.1]"

@@ -279,6 +279,11 @@ Reuse these verbatim where they apply, instead of rewording:
 
 All rule changes go in `_data/rules.yml`, following the field order and patterns in "Rules YAML Structure" and "YAML Authoring Conventions" above, validated per "Query Validation" and cross-checked against "Common Review Pitfalls" below. Never modify files in `dist/` — they are auto-generated on merge.
 
+When a rule change adds a `test/<service>.test.yml` fixture, document its producer contract in `test/README.md`:
+
+- Insert the entry in alphabetical order by link text, case-insensitive (e.g. `mysqld_exporter` between `Longhorn` and `node_exporter`).
+- Never append to the end of the list: concurrent PRs then edit the same lines and conflict on every rebase.
+
 ## Query Validation
 
 - When adding or updating an alert, verify that the PromQL query references metric series that actually exist in the related exporter. Check the exporter's documentation or source code to confirm series names.

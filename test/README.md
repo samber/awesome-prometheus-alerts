@@ -12,72 +12,77 @@ The generator uses the Publish workflow's Liquid template. Generated files are i
 change `_data/rules.yml`, not `dist/rules/`.
 
 The fixtures evaluate complete exporter rule files, including labels, annotations and
-pending periods. Their synthetic samples follow these producer contracts:
+pending periods. Their synthetic samples follow these producer contracts, sorted
+alphabetically by link text (case-insensitive):
 
-- [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
-  both duration metrics are in seconds. The existing lifetime ratio is retained.
-- [Kubernetes 1.37.0 x509.go, lines 50–74](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/authentication/request/x509/x509.go#L50-L74):
-  classic certificate histogram boundaries, with target labels added by scraping.
-  The quantile is job-wide; the count-side labels and value are retained by `and on(job)`.
 - [Azure metrics exporter 25.12.0 main.go, lines 190–201](https://github.com/webdevops/azure-metrics-exporter/blob/25.12.0/main.go#L190-L201)
   and [probe_metrics_resource.go, lines 81–88](https://github.com/webdevops/azure-metrics-exporter/blob/25.12.0/probe_metrics_resource.go#L81-L88):
   the Summary observes completed collections. A 15-minute average is not an in-flight
   duration; choose a window longer than the probe interval. The slow fixture completes
   a 400-second collection every 10 minutes, with exporter stats scraped every minute.
-- [GitLab 19.4.0 server_metrics.rb, lines 14–41](https://gitlab.com/gitlab-org/gitlab/-/blob/v19.4.0/lib/gitlab/sidekiq_middleware/server_metrics.rb#L14-41):
-  the largest finite completion and queue-duration buckets are 300 and 60 seconds.
-  The rules use a strict greater-than-5% tail-event policy above those boundaries, not
-  an interpolated p95. Exactly 5% and observations exactly at the time boundary stay quiet.
-- [Longhorn v1.11.0 volume_collector.go, lines 306–324](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/volume_collector.go#L306-L324)
-  and [node_collector.go, lines 199–215](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/node_collector.go#L199-L215):
-  robustness is one series per `state` label, 1 for the current state and 0 for the others.
-  Each longhorn-manager reports only its own node, so a node that is down has no status
-  series and is found by comparing with `longhorn_node_count_total`.
-- [External Secrets Operator v2.15.0 esmetrics.go, lines 127–172](https://github.com/external-secrets/external-secrets/blob/v2.15.0/pkg/controllers/externalsecret/esmetrics/esmetrics.go#L127-L172)
-  and [runtime/metrics/metrics.go, lines 34–52](https://github.com/external-secrets/external-secrets/blob/v2.15.0/runtime/metrics/metrics.go#L34-L52):
-  the Ready condition keeps one series per status, 1 for the current one and 0 for the
-  opposite one. Provider calls are counted per `provider`, `call` and `status` (`success`
-  or `error`); a provider with no calls in the window stays quiet.
-- [Nomad v2.1.1 state_store.go, lines 6066–6160](https://github.com/hashicorp/nomad/blob/v2.1.1/nomad/state/state_store.go#L6066-L6160):
-  the job summary only adds to `Failed` (a terminal client status) and only takes from
-  `Lost` when a lost allocation comes back. A failure from an hour ago stays quiet.
-- [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):
-  every Job series has only the `namespace` and `job_name` labels. `kube_job_status_completion_time`
-  exists only once the Job has succeeded, so `absent()` of it cannot tell running Jobs apart;
-  a running Job is one with `kube_job_status_active > 0`.
-- [Cluster Autoscaler 1.36.2 metrics.go, lines 195–320](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L195-L320)
-  and [lines 642–685](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L642-L685):
-  `last_activity` holds the Unix time of each activity, `nodes_count` has one series per
-  node `state` and `unschedulable_pods_count` separates `unschedulable` from
-  `scheduler_unprocessed` pods. Only the `unschedulable` ones count.
-- [Karpenter v1.15.1 cloudprovider/metrics/cloudprovider.go, lines 64–119](https://github.com/kubernetes-sigs/karpenter/blob/v1.15.1/pkg/cloudprovider/metrics/cloudprovider.go#L64-L119)
-  and [state/cluster.go, lines 152–181](https://github.com/kubernetes-sigs/karpenter/blob/v1.15.1/pkg/controllers/state/cluster.go#L152-L181):
-  cloud provider errors are counted per `controller`, `method`, `provider`, `error` and
-  `nodepool`, and `Cluster.Synced()` sets `karpenter_cluster_state_synced` to 1 or 0 with no labels.
-  `NodeClaimNotFoundError` and `InsufficientCapacityError` stay quiet.
-- [Kyverno v1.20.0 pkg/metrics/controller.go, lines 36–77](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/metrics/controller.go#L36-L77)
-  and [pkg/breaker/breaker.go](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/breaker/breaker.go):
-  Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
-  `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
-  admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
-- [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
-  and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
-  the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
-  failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
 - [CloudNativePG 1.30.1 pg_collector.go, lines 108–215](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/pkg/management/postgres/webserver/metricserver/pg_collector.go#L108-L215)
   and [default-monitoring.yaml, lines 110–200](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/config/manager/default-monitoring.yaml#L110-L200):
   `cnpg_collector_up` carries `cluster`, the WAL archive gauge has `value="ready"|"done"`,
   `pg_stat_archiver` runs only on the primary and reports -1 for a time that was never set,
   and the replication lag query reports 0 once everything received has been replayed.
-
+- [Cluster Autoscaler 1.36.2 metrics.go, lines 195–320](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L195-L320)
+  and [lines 642–685](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L642-L685):
+  `last_activity` holds the Unix time of each activity, `nodes_count` has one series per
+  node `state` and `unschedulable_pods_count` separates `unschedulable` from
+  `scheduler_unprocessed` pods. Only the `unschedulable` ones count.
 - [dcgm-exporter 4.9.0 default-counters.csv, line 47](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/etc/default-counters.csv#L47)
   and [server.go, lines 616-642](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/internal/pkg/server/server.go#L616-L642):
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [External Secrets Operator v2.15.0 esmetrics.go, lines 127–172](https://github.com/external-secrets/external-secrets/blob/v2.15.0/pkg/controllers/externalsecret/esmetrics/esmetrics.go#L127-L172)
+  and [runtime/metrics/metrics.go, lines 34–52](https://github.com/external-secrets/external-secrets/blob/v2.15.0/runtime/metrics/metrics.go#L34-L52):
+  the Ready condition keeps one series per status, 1 for the current one and 0 for the
+  opposite one. Provider calls are counted per `provider`, `call` and `status` (`success`
+  or `error`); a provider with no calls in the window stays quiet.
+- [GitLab 19.4.0 server_metrics.rb, lines 14–41](https://gitlab.com/gitlab-org/gitlab/-/blob/v19.4.0/lib/gitlab/sidekiq_middleware/server_metrics.rb#L14-41):
+  the largest finite completion and queue-duration buckets are 300 and 60 seconds.
+  The rules use a strict greater-than-5% tail-event policy above those boundaries, not
+  an interpolated p95. Exactly 5% and observations exactly at the time boundary stay quiet.
+- [Karpenter v1.15.1 cloudprovider/metrics/cloudprovider.go, lines 64–119](https://github.com/kubernetes-sigs/karpenter/blob/v1.15.1/pkg/cloudprovider/metrics/cloudprovider.go#L64-L119)
+  and [state/cluster.go, lines 152–181](https://github.com/kubernetes-sigs/karpenter/blob/v1.15.1/pkg/controllers/state/cluster.go#L152-L181):
+  cloud provider errors are counted per `controller`, `method`, `provider`, `error` and
+  `nodepool`, and `Cluster.Synced()` sets `karpenter_cluster_state_synced` to 1 or 0 with no labels.
+  `NodeClaimNotFoundError` and `InsufficientCapacityError` stay quiet.
+- [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):
+  every Job series has only the `namespace` and `job_name` labels. `kube_job_status_completion_time`
+  exists only once the Job has succeeded, so `absent()` of it cannot tell running Jobs apart;
+  a running Job is one with `kube_job_status_active > 0`.
+- [Kubernetes 1.37.0 x509.go, lines 50–74](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/authentication/request/x509/x509.go#L50-L74):
+  classic certificate histogram boundaries, with target labels added by scraping.
+  The quantile is job-wide; the count-side labels and value are retained by `and on(job)`.
+- [Kyverno v1.20.0 pkg/metrics/controller.go, lines 36–77](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/metrics/controller.go#L36-L77)
+  and [pkg/breaker/breaker.go](https://github.com/kyverno/kyverno/blob/v1.20.0/pkg/breaker/breaker.go):
+  Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
+  `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
+  admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
+- [Longhorn v1.11.0 volume_collector.go, lines 306–324](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/volume_collector.go#L306-L324)
+  and [node_collector.go, lines 199–215](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/node_collector.go#L199-L215):
+  robustness is one series per `state` label, 1 for the current state and 0 for the others.
+  Each longhorn-manager reports only its own node, so a node that is down has no status
+  series and is found by comparing with `longhorn_node_count_total`.
+- [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
+  and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
+  each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
+  `SHOW SLAVE STATUS`, so the exporter falls back to `SHOW REPLICA STATUS`, whose columns are named
+  `Replica_*` and `Source_*`. `Seconds_Behind_Source` is NULL, so not exported, while a thread is stopped.
 - [node_exporter v1.13.1 uname.go, lines 24–75](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/uname.go#L24-L75):
   `node_uname_info` is always 1 and carries the kernel in its `release` and `version` labels,
   so a kernel upgrade ends one series and starts another. A reboot on the same kernel stays quiet.
+- [Nomad v2.1.1 state_store.go, lines 6066–6160](https://github.com/hashicorp/nomad/blob/v2.1.1/nomad/state/state_store.go#L6066-L6160):
+  the job summary only adds to `Failed` (a terminal client status) and only takes from
+  `Lost` when a lost allocation comes back. A failure from an hour ago stays quiet.
+- [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
+  and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
+  the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
+  failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
+  both duration metrics are in seconds. The existing lifetime ratio is retained.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.
