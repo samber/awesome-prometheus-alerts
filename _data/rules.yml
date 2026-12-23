@@ -449,8 +449,12 @@ groups:
               #
               - name: Host kernel version deviations
                 description: Kernel version for {{ $labels.instance }} has changed.
-                query: "changes(node_uname_info[1h]) > 0"
+                query: "count without (release, version) (present_over_time(node_uname_info[1h])) > 1"
                 severity: info
+                comments: |
+                  The kernel is carried in the release and version labels, so an upgrade starts a new series and changes() sees nothing.
+                  Counts the kernels seen per host in the last hour. The alert resolves itself once the old kernel leaves the [1h] window.
+                  Widen the window if a reboot can take longer than 1h.
               # node_exporter pipes every /proc/vmstat field through one generic path as Untyped, so the
               # declared type carries no semantics here. The kernel value is increment-only since boot
               # (vm_event_item, mutated only by raw_cpu_inc), i.e. a counter that resets on reboot only.
