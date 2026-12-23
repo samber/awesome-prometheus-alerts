@@ -1512,7 +1512,7 @@ groups:
                   5 connections is a rough default; the expected minimum depends heavily on your application's usage pattern and connection pooling — adjust based on your baseline. Non-application connections (ETL jobs, monitoring, admin/root sessions, cronjobs, replication jobs) also keep a baseline count above zero even when the app itself is idle.
               - name: Postgresql too many locks acquired
                 description: Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.
-                query: "((sum by (instance) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0"
+                query: "((sum by (instance, job) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0"
                 severity: critical
                 for: 2m
               - name: Postgresql max connections reached
@@ -1572,9 +1572,11 @@ groups:
                   pg_txid_current is not a default postgres_exporter metric. You need to define a custom query. See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql unused replication slot
                 description: Unused Replication Slots
-                query: "(pg_replication_slots_active == 0) and (pg_replication_is_replica == 0)"
+                query: "(pg_replication_slots_active == 0) and on (instance, job) (pg_replication_is_replica == 0)"
                 severity: warning
                 for: 10m
+                comments: |
+                  pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (instance, job).
               - name: Postgresql too many dead tuples
                 description: PostgreSQL dead tuples is too large
                 query: "((pg_stat_user_tables_n_dead_tup > 10000) / (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup)) >= 0.1 and (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup) > 0"
@@ -1772,7 +1774,7 @@ groups:
               #
               - name: PGBouncer max connections
                 description: The number of PGBouncer client connections has reached max_client_conn.
-                query: 'sum(pgbouncer_pools_client_active_connections + pgbouncer_pools_client_waiting_connections) >= pgbouncer_config_max_client_conn'
+                query: 'sum without (database, user) (pgbouncer_pools_client_active_connections + pgbouncer_pools_client_waiting_connections) >= pgbouncer_config_max_client_conn'
                 severity: critical
               - name: PGBouncer server connection saturation critical
                 description: 'User connection capacity on {{ $labels.instance }} is above 90% ({{ $value | printf "%.2f" }}%), meaning PGBouncer is about to exhaust its configured max_user_connections limit.'
@@ -2944,7 +2946,7 @@ groups:
                   The default max_dbs_open is 500. Adjust the threshold (currently 0.9 * 1000) to match your max_dbs_open setting.
               - name: CouchDB 5xx error ratio high
                 description: More than 5% of HTTP requests are returning 5xx errors
-                query: "rate(couchdb_httpd_status_codes{code=~\"5..\"}[5m]) / rate(couchdb_httpd_requests[5m]) > 0.05 and rate(couchdb_httpd_requests[5m]) > 0"
+                query: "sum without (code) (rate(couchdb_httpd_status_codes{code=~\"5..\"}[5m])) / rate(couchdb_httpd_requests[5m]) > 0.05 and rate(couchdb_httpd_requests[5m]) > 0"
                 severity: critical
                 for: 5m
               - name: CouchDB temporary view read rate critical
@@ -4057,7 +4059,7 @@ groups:
                 for: 1m
               - name: Envoy high cluster upstream 5xx error rate
                 description: "More than 5% of upstream requests return 5xx in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}"
-                query: 'rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="5"}[5m]) / rate(envoy_cluster_upstream_rq_completed[5m]) * 100 > 5 and rate(envoy_cluster_upstream_rq_completed[5m]) > 0'
+                query: 'rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="5"}[5m]) / ignoring(envoy_response_code_class) rate(envoy_cluster_upstream_rq_completed[5m]) * 100 > 5 and rate(envoy_cluster_upstream_rq_completed[5m]) > 0'
                 severity: critical
                 for: 1m
               - name: Envoy cluster circuit breaker tripped
@@ -4104,7 +4106,7 @@ groups:
                   5 in 5m is a rough default; absolute timeout count scales with your traffic volume — adjust based on your workload.
               - name: Envoy high cluster upstream 4xx error rate
                 description: More than 5% of upstream requests return 4xx in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}
-                query: 'rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="4"}[5m]) / rate(envoy_cluster_upstream_rq_completed[5m]) * 100 > 5 and rate(envoy_cluster_upstream_rq_completed[5m]) > 0'
+                query: 'rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="4"}[5m]) / ignoring(envoy_response_code_class) rate(envoy_cluster_upstream_rq_completed[5m]) * 100 > 5 and rate(envoy_cluster_upstream_rq_completed[5m]) > 0'
                 severity: warning
                 for: 5m
                 comments: |

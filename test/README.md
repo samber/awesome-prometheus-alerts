@@ -30,11 +30,16 @@ alphabetically by link text (case-insensitive):
   `last_activity` holds the Unix time of each activity, `nodes_count` has one series per
   node `state` and `unschedulable_pods_count` separates `unschedulable` from
   `scheduler_unprocessed` pods. Only the `unschedulable` ones count.
+- [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
+  `status_codes` has `code` and `node_name`, `requests` only `node_name`.
 - [dcgm-exporter 4.9.0 default-counters.csv, line 47](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/etc/default-counters.csv#L47)
   and [server.go, lines 616-642](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/internal/pkg/server/server.go#L616-L642):
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
+  the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
+  `upstream_rq_completed` does not have.
 - [External Secrets Operator v2.15.0 esmetrics.go, lines 127–172](https://github.com/external-secrets/external-secrets/blob/v2.15.0/pkg/controllers/externalsecret/esmetrics/esmetrics.go#L127-L172)
   and [runtime/metrics/metrics.go, lines 34–52](https://github.com/external-secrets/external-secrets/blob/v2.15.0/runtime/metrics/metrics.go#L34-L52):
   the Ready condition keeps one series per status, 1 for the current one and 0 for the
@@ -81,6 +86,13 @@ alphabetically by link text (case-insensitive):
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
   failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [postgres_exporter v0.21.1 collector/pg_replication_slots.go, line 35](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_replication_slots.go#L35)
+  and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
+  `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
+  `pg_replication_is_replica` and `pg_settings_*` have only the target labels.
+- [prometheus-pgbouncer-exporter 2.1.2 collector.py](https://github.com/spreaker/prometheus-pgbouncer-exporter/blob/2.1.2/prometheus_pgbouncer_exporter/collector.py):
+  `pgbouncer_pools_*` has one series per `database` and `user`, `pgbouncer_config_max_client_conn`
+  one per PgBouncer without those labels.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
 

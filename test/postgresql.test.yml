@@ -1,0 +1,85 @@
+# postgres_exporter v0.21.1: pg_replication_slots_active has slot_name and database, pg_locks_count has
+# datname and mode; pg_replication_is_replica and pg_settings_* have no labels of their own.
+rule_files:
+- rules/postgresql/postgres-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: a primary keeps the slot of a replica that is gone
+  interval: 1m
+  input_series:
+  - series: pg_replication_slots_active{instance="10.0.0.7:9187",job="postgres",slot_name="old_replica",database=""}
+    values: '1x2 0x18'
+  - series: pg_replication_slots_active{instance="10.0.0.7:9187",job="postgres",slot_name="live_replica",database=""}
+    values: '1x20'
+  - series: pg_replication_is_replica{instance="10.0.0.7:9187",job="postgres"}
+    values: '0x20'
+  alert_rule_test:
+  - eval_time: 12m
+    alertname: PostgresqlUnusedReplicationSlot
+    exp_alerts: []
+  - eval_time: 13m
+    alertname: PostgresqlUnusedReplicationSlot
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: 10.0.0.7:9187
+        job: postgres
+        slot_name: old_replica
+      exp_annotations:
+        summary: Postgresql unused replication slot (instance 10.0.0.7:9187)
+        description: "Unused Replication Slots\n  VALUE = 0\n  LABELS = map[__name__:pg_replication_slots_active instance:10.0.0.7:9187 job:postgres slot_name:old_replica]"
+- name: quiet for a slot in use on a primary and an idle slot on a replica
+  interval: 1m
+  input_series:
+  - series: pg_replication_slots_active{instance="10.0.0.7:9187",job="postgres",slot_name="live_replica",database=""}
+    values: '1x20'
+  - series: pg_replication_is_replica{instance="10.0.0.7:9187",job="postgres"}
+    values: '0x20'
+  - series: pg_replication_slots_active{instance="10.0.0.8:9187",job="postgres",slot_name="synced_slot",database=""}
+    values: '0x20'
+  - series: pg_replication_is_replica{instance="10.0.0.8:9187",job="postgres"}
+    values: '1x20'
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: PostgresqlUnusedReplicationSlot
+    exp_alerts: []
+- name: locks above 20% of the lock table
+  interval: 1m
+  input_series:
+  - series: pg_locks_count{instance="10.0.0.7:9187",job="postgres",datname="shop",mode="accesssharelock"}
+    values: '1000x20'
+  - series: pg_locks_count{instance="10.0.0.7:9187",job="postgres",datname="billing",mode="rowexclusivelock"}
+    values: '600x20'
+  - series: pg_settings_max_locks_per_transaction{instance="10.0.0.7:9187",job="postgres"}
+    values: '64x20'
+  - series: pg_settings_max_connections{instance="10.0.0.7:9187",job="postgres"}
+    values: '100x20'
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: PostgresqlTooManyLocksAcquired
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: PostgresqlTooManyLocksAcquired
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.7:9187
+        job: postgres
+      exp_annotations:
+        summary: Postgresql too many locks acquired (instance 10.0.0.7:9187)
+        description: "Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.\n  VALUE = 0.25\n  LABELS = map[instance:10.0.0.7:9187 job:postgres]"
+- name: quiet with locks at 20% of the lock table or below
+  interval: 1m
+  input_series:
+  - series: pg_locks_count{instance="10.0.0.7:9187",job="postgres",datname="shop",mode="accesssharelock"}
+    values: '1000x20'
+  - series: pg_locks_count{instance="10.0.0.7:9187",job="postgres",datname="billing",mode="rowexclusivelock"}
+    values: '280x20'
+  - series: pg_settings_max_locks_per_transaction{instance="10.0.0.7:9187",job="postgres"}
+    values: '64x20'
+  - series: pg_settings_max_connections{instance="10.0.0.7:9187",job="postgres"}
+    values: '100x20'
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: PostgresqlTooManyLocksAcquired
+    exp_alerts: []

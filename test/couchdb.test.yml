@@ -1,0 +1,45 @@
+# couchdb-prometheus-exporter v30.17.0: status_codes has one series per code and node, requests one per node.
+rule_files:
+- rules/couchdb/gesellix-couchdb-prometheus-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one node returns 10% 5xx
+  interval: 1m
+  input_series:
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a",code="200"}
+    values: '0+540x20'
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a",code="500"}
+    values: '0+60x20'
+  - series: couchdb_httpd_requests{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a"}
+    values: '0+600x20'
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@b",code="200"}
+    values: '0+600x20'
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@b",code="500"}
+    values: '0x20'
+  - series: couchdb_httpd_requests{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@b"}
+    values: '0+600x20'
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: Couchdb5xxErrorRatioHigh
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.10:9984
+        job: couchdb
+        node_name: couchdb@a
+      exp_annotations:
+        summary: CouchDB 5xx error ratio high (instance 10.0.0.10:9984)
+        description: "More than 5% of HTTP requests are returning 5xx errors\n  VALUE = 0.1\n  LABELS = map[instance:10.0.0.10:9984 job:couchdb node_name:couchdb@a]"
+- name: quiet at 4% 5xx
+  interval: 1m
+  input_series:
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a",code="200"}
+    values: '0+576x20'
+  - series: couchdb_httpd_status_codes{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a",code="500"}
+    values: '0+24x20'
+  - series: couchdb_httpd_requests{instance="10.0.0.10:9984",job="couchdb",node_name="couchdb@a"}
+    values: '0+600x20'
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: Couchdb5xxErrorRatioHigh
+    exp_alerts: []
