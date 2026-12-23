@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Sidecar No Connection To Started Prometheus (instance {{ $labels.instance }})
+        summary: Thanos Sidecar No Connection To Started Prometheus{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Sidecar {{$labels.instance}} is unhealthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -22,5 +22,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Sidecar Bucket Operations Failed (instance {{ $labels.instance }})
+        summary: Thanos Sidecar Bucket Operations Failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Sidecar {{$labels.instance}} bucket operations are failing ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

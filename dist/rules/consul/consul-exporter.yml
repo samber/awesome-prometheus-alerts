@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul missing master node (instance {{ $labels.instance }})
+        summary: Consul missing master node{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Numbers of consul raft peers should be 3, in order to preserve quorum.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ConsulAgentUnhealthy
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul agent unhealthy (instance {{ $labels.instance }})
+        summary: Consul agent unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Consul agent is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ConsulServiceHealthcheckFailed
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul service healthcheck failed (instance {{ $labels.instance }})
+        summary: Consul service healthcheck failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Service: `{{ $labels.service_name }}` Healthcheck: `{{ $labels.service_id }}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ConsulHasNoRaftLeader
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul has no raft leader (instance {{ $labels.instance }})
+        summary: Consul has no raft leader{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Consul raft cluster has no elected leader (according to {{ $labels.instance }}), meaning the cluster cannot process writes and is effectively unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ConsulExporterQueryFailure
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul exporter query failure (instance {{ $labels.instance }})
+        summary: Consul exporter query failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The consul_exporter's last query against the local Consul agent failed, meaning the exported Consul metrics on {{ $labels.instance }} are stale or missing even though the exporter itself is still being scraped successfully.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -60,5 +60,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Consul exporter query flapping (instance {{ $labels.instance }})
+        summary: Consul exporter query flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Consul exporter query on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

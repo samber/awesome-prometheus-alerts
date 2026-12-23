@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter processing channel saturated (instance {{ $labels.instance }})
+        summary: SIP exporter processing channel saturated{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "sip-exporter's packet channel is {{ $value | humanizePercentage }} full on {{ $labels.instance }}. Sustained capture load may cause packet loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SipExporterKernelSocketDropsHigh
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter kernel socket drops high (instance {{ $labels.instance }})
+        summary: SIP exporter kernel socket drops high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "sip-exporter's kernel socket is dropping {{ $value | humanizePercentage }} of received packets on {{ $labels.instance }} interface {{ $labels.iface }}. The host may not keep up with capture traffic.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 90% is a rough default. Expected SER varies by carrier mix and routing policy; adjust from your healthy baseline.
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter session establishment ratio degraded (instance {{ $labels.instance }})
+        summary: SIP exporter session establishment ratio degraded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "sip-exporter's session establishment ratio is {{ $value | humanizePercentage }} on {{ $labels.instance }} for carrier {{ $labels.carrier }} direction {{ $labels.direction }}. Check SIP response codes, reachability, and routing changes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% is a rough default. Adjust to your codec, network baseline, and voice-quality objective.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter RTP packet loss high (instance {{ $labels.instance }})
+        summary: SIP exporter RTP packet loss high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "sip-exporter observes {{ $value | humanizePercentage }} RTP packet loss on {{ $labels.instance }} for carrier {{ $labels.carrier }} direction {{ $labels.direction }}. Check congestion, QoS policy, and capture placement.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% is a rough default. Tune it only after confirming the sensor normally observes both SIP signaling and the negotiated media path.
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter dialogs missing RTP high (instance {{ $labels.instance }})
+        summary: SIP exporter dialogs missing RTP high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of sip-exporter dialogs on {{ $labels.instance }} for carrier {{ $labels.carrier }} direction {{ $labels.direction }} ended without observed RTP. Check SDP reachability, filtering, and capture topology.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% is a rough default. Tune it only after confirming both negotiated media directions normally reach the sensor.
@@ -60,5 +60,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SIP exporter one-way RTP high (instance {{ $labels.instance }})
+        summary: SIP exporter one-way RTP high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of sip-exporter dialogs on {{ $labels.instance }} for carrier {{ $labels.carrier }} direction {{ $labels.direction }} had one-way RTP. Check NAT, SDP addresses, and media-path visibility.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

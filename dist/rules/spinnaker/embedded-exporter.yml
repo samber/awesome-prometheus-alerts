@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker thread pool exhaustion (instance {{ $labels.instance }})
+        summary: Spinnaker thread pool exhaustion{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Orca message handler thread pool has {{ $value }} blocked threads on {{ $labels.instance }}. Pipeline execution throughput is degraded.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.05/s is a rough default; absolute dead-letter volume scales with your overall task throughput — adjust based on your workload.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Spinnaker dead messages (instance {{ $labels.instance }})
+        summary: Spinnaker dead messages{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Orca is producing dead-lettered messages ({{ $value | humanize }}/s). These are tasks that exhausted all retries and will not be executed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # When this threshold is exceeded, Igor stops triggering pipelines for the affected monitor.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Spinnaker polling monitor items over threshold (instance {{ $labels.instance }})
+        summary: Spinnaker polling monitor items over threshold{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Igor polling monitor {{ $labels.monitor }} for {{ $labels.partition }} has exceeded its item threshold, preventing pipeline triggers.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SpinnakerCircuitBreakerOpen
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker circuit breaker open (instance {{ $labels.instance }})
+        summary: Spinnaker circuit breaker open{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Circuit breaker {{ $labels.name }} is open on {{ $labels.instance }}, indicating repeated downstream failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # In a healthy Spinnaker, queue_ready_depth should stay at or near 0.
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker Orca queue backing up (instance {{ $labels.instance }})
+        summary: Spinnaker Orca queue backing up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Orca work queue has {{ $value }} messages ready for delivery but not yet picked up. Pipeline executions may be delayed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The 30s threshold is a rough default. Adjust based on your pipeline SLOs.
@@ -62,7 +62,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker Orca queue message lag high (instance {{ $labels.instance }})
+        summary: Spinnaker Orca queue message lag high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Orca queue message lag is {{ $value }}s. Pipeline stages are waiting too long before being processed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Zombies are pipeline executions that are running but have lost their queue entry.
@@ -73,7 +73,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker zombie executions (instance {{ $labels.instance }})
+        summary: Spinnaker zombie executions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Zombie pipeline executions rate is {{ $value | humanize }}/s. These are executions with no corresponding queue messages.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SpinnakerPollingMonitorFailures
@@ -82,7 +82,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker polling monitor failures (instance {{ $labels.instance }})
+        summary: Spinnaker polling monitor failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Igor polling monitor is experiencing failures ({{ $value }} per second). CI/SCM integrations may not trigger pipelines.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The 5% threshold is a rough default. Adjust based on your traffic patterns.
@@ -92,7 +92,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker high API error rate (instance {{ $labels.instance }})
+        summary: Spinnaker high API error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spinnaker API 5xx error rate is {{ $value | humanizePercentage }} on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.05/s is a rough default; throttling volume correlates with your configured rate limit and client request volume — adjust based on your workload.
@@ -102,7 +102,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker API rate limit throttling (instance {{ $labels.instance }})
+        summary: Spinnaker API rate limit throttling{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Gate is actively throttling API requests on {{ $labels.instance }} ({{ $value }} throttled requests per second).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # job=~".*clouddriver.*" matches the spin-clouddriver services that Halyard and the Spinnaker Operator create. Adjust it if you deploy otherwise.
@@ -112,7 +112,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker Clouddriver high error rate (instance {{ $labels.instance }})
+        summary: Spinnaker Clouddriver high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Clouddriver 5xx error rate is {{ $value | humanizePercentage }} on {{ $labels.instance }}. Cloud operations may be failing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This metric is specific to AWS cloud providers in Clouddriver.
@@ -123,5 +123,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spinnaker AWS rate limiting (instance {{ $labels.instance }})
+        summary: Spinnaker AWS rate limiting{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Clouddriver is being rate-limited by AWS on {{ $labels.instance }} ({{ $value }}ms delay). Cloud operations will be slower.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

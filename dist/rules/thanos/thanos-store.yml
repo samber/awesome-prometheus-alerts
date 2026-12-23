@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Store Grpc Error Rate (instance {{ $labels.instance }})
+        summary: Thanos Store Grpc Error Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Store {{$labels.job}} is failing to handle {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2s threshold is a rough default; gate latency scales with your query concurrency and data volume — adjust based on your baseline.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Store Series Gate Latency High (instance {{ $labels.instance }})
+        summary: Thanos Store Series Gate Latency High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Store {{$labels.job}} has a 99th percentile latency of {{$value}} seconds for store series gate requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosStoreBucketHighOperationFailures
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Store Bucket High Operation Failures (instance {{ $labels.instance }})
+        summary: Thanos Store Bucket High Operation Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Store {{$labels.job}} Bucket is failing to execute {{$value | humanize}}% of operations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2s threshold is a rough default; object storage latency depends on your backend (S3 vs GCS vs local) and network path — adjust based on your baseline.
@@ -41,5 +41,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Store Objstore Operation Latency High (instance {{ $labels.instance }})
+        summary: Thanos Store Objstore Operation Latency High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Store {{$labels.job}} Bucket has a 99th percentile latency of {{$value}} seconds for the bucket operations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

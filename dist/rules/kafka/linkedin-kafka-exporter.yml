@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Kafka topic offset decreased (instance {{ $labels.instance }})
+        summary: Kafka topic offset decreased{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka topic offset has decreased\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KafkaConsumerLag
@@ -20,5 +20,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Kafka consumer lag (instance {{ $labels.instance }})
+        summary: Kafka consumer lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka consumer has a 30 minutes and increasing lag\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

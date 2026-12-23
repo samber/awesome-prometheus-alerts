@@ -13,7 +13,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: KEDA ScaledObject errors (instance {{ $labels.instance }})
+        summary: KEDA ScaledObject errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ScaledObject {{ $labels.namespace }}/{{ $labels.scaledObject }} keeps failing to read its scalers ({{ $value | printf \"%.0f\" }} errors in 5m). The workload is not scaled on fresh data; check the KEDA operator logs and the scaler source (auth, address, query).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KedaScaledjobErrors
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: KEDA ScaledJob errors (instance {{ $labels.instance }})
+        summary: KEDA ScaledJob errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ScaledJob {{ $labels.namespace }}/{{ $labels.scaledJob }} keeps failing to read its scalers ({{ $value | printf \"%.0f\" }} errors in 5m). No new Jobs are created on fresh data; check the KEDA operator logs and the scaler source.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 5s is arbitrary. Adjust it to the polling interval of your ScaledObjects and to how slow the scaler source (Prometheus query, cloud API) normally is.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: KEDA scaler metrics latency high (instance {{ $labels.instance }})
+        summary: KEDA scaler metrics latency high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Scaler {{ $labels.scaler }} of {{ $labels.namespace }}/{{ $labels.scaledObject }} takes {{ $value | humanizeDuration }} to return its metric. Slow scaler sources delay scaling decisions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 30s is arbitrary. Keep it above the polling interval of your ScaledObjects.
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: KEDA scaling loop delayed (instance {{ $labels.instance }})
+        summary: KEDA scaling loop delayed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "KEDA scaling loop for {{ $labels.type }} {{ $labels.namespace }}/{{ $labels.resource }} runs {{ $value | humanizeDuration }} later than scheduled. The operator is overloaded or blocked on slow scalers.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KedaCloudeventsEmissionFailing
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: KEDA CloudEvents emission failing (instance {{ $labels.instance }})
+        summary: KEDA CloudEvents emission failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "KEDA cannot deliver CloudEvents from {{ $labels.namespace }}/{{ $labels.cloudeventsource }} to sink {{ $labels.eventsink }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KedaScaledobjectPaused
@@ -60,5 +60,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: KEDA ScaledObject paused (instance {{ $labels.instance }})
+        summary: KEDA ScaledObject paused{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ScaledObject {{ $labels.namespace }}/{{ $labels.scaledObject }} has been paused for more than 24h, so its workload is not autoscaled.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql down (instance {{ $labels.instance }})
+        summary: Postgresql down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql instance is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql flapping (instance {{ $labels.instance }})
+        summary: Postgresql flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlReplicationRoleChanged
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql replication role changed (instance {{ $labels.instance }})
+        summary: Postgresql replication role changed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The replication role (primary/replica) of {{ $labels.instance }} has just changed, which usually indicates a failover happened. Verify whether this was expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql bloat index high (> 80%) (instance {{ $labels.instance }})
+        summary: Postgresql bloat index high (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The index {{ $labels.idxname }} is bloated. You should execute `REINDEX INDEX CONCURRENTLY {{ $labels.idxname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql bloat table high (> 80%) (instance {{ $labels.instance }})
+        summary: Postgresql bloat table high (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The table {{ $labels.relname }} is bloated. You should execute `VACUUM {{ $labels.relname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2 minutes is a rough default; normal transaction duration depends on your workload (OLTP vs batch/reporting queries) — adjust based on your baseline.
@@ -62,7 +62,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql long-running transaction (instance {{ $labels.instance }})
+        summary: Postgresql long-running transaction{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A transaction on database {{ $labels.datname }} has been running for more than 2 minutes, which can hold locks, cause table bloat, and delay replication.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlLowCacheHitRate
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql low cache hit rate (instance {{ $labels.instance }})
+        summary: Postgresql low cache hit rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL buffer cache hit rate for database {{ $labels.datname }} is {{ $value | humanizePercentage }}, below the 98% target, indicating heavy disk I/O; consider increasing shared_buffers.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 connections is a rough default; the expected minimum depends heavily on your application's usage pattern and connection pooling — adjust based on your baseline. Non-application connections (ETL jobs, monitoring, admin/root sessions, cronjobs, replication jobs) also keep a baseline count above zero even when the app itself is idle.
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql not enough connections (instance {{ $labels.instance }})
+        summary: Postgresql not enough connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL instance should have more connections (> 5)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyLocksAcquired
@@ -90,7 +90,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql too many locks acquired (instance {{ $labels.instance }})
+        summary: Postgresql too many locks acquired{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlMaxConnectionsReached
@@ -99,7 +99,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql max connections reached (instance {{ $labels.instance }})
+        summary: Postgresql max connections reached{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL instance {{ $labels.instance }} has reached the maximum usable connection limit (max_connections minus superuser_reserved_connections). New client connections will be rejected until connections free up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyConnections
@@ -108,7 +108,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql too many connections (instance {{ $labels.instance }})
+        summary: Postgresql too many connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL instance has too many connections (> 80%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlRestarted
@@ -117,7 +117,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql restarted (instance {{ $labels.instance }})
+        summary: Postgresql restarted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql restarted\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlExporterError
@@ -126,7 +126,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql exporter error (instance {{ $labels.instance }})
+        summary: Postgresql exporter error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql exporter is showing errors. A query may be buggy in query.yaml\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 commits in 5m is a rough default; normal transaction rate depends on your application's write pattern — adjust based on your baseline.
@@ -136,7 +136,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Postgresql commit rate low (instance {{ $labels.instance }})
+        summary: Postgresql commit rate low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql seems to be processing very few transactions\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10-day staleness window is a rough default; how concerning a vacuum delay is depends on the table's update rate — adjust based on your workload.
@@ -146,7 +146,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql table not auto vacuumed (instance {{ $labels.instance }})
+        summary: Postgresql table not auto vacuumed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Table {{ $labels.relname }} has not been auto vacuumed for 10 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10-day staleness window is a rough default; how concerning an analyze delay is depends on the table's update rate — adjust based on your workload.
@@ -156,7 +156,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql table not auto analyzed (instance {{ $labels.instance }})
+        summary: Postgresql table not auto analyzed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Table {{ $labels.relname }} has not been auto analyzed for 10 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlDeadLocks
@@ -165,7 +165,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql dead locks (instance {{ $labels.instance }})
+        summary: Postgresql dead locks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL has dead-locks ({{ $value }} in the last minute)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlHighRollbackRate
@@ -174,7 +174,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql high rollback rate (instance {{ $labels.instance }})
+        summary: Postgresql high rollback rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ratio of transactions being aborted compared to committed is > 10 %\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # pg_txid_current is not a default postgres_exporter metric. You need to define a custom query. See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
@@ -184,7 +184,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql low XID consumption (instance {{ $labels.instance }})
+        summary: Postgresql low XID consumption{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql seems to be consuming transaction IDs very slowly\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlUnusedReplicationSlot
@@ -193,7 +193,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql unused replication slot (instance {{ $labels.instance }})
+        summary: Postgresql unused replication slot{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Unused Replication Slots\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyDeadTuples
@@ -202,7 +202,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql too many dead tuples (instance {{ $labels.instance }})
+        summary: Postgresql too many dead tuples{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL dead tuples is too large\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
@@ -212,7 +212,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql invalid index (instance {{ $labels.instance }})
+        summary: Postgresql invalid index{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The table {{ $labels.relname }} has an invalid index: {{ $labels.indexrelname }}. You should execute `DROP INDEX {{ $labels.indexrelname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
@@ -222,7 +222,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql replication lag (instance {{ $labels.instance }})
+        summary: Postgresql replication lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The PostgreSQL replication lag is high (> 5s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
@@ -232,7 +232,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql too many checkpoints requested (instance {{ $labels.instance }})
+        summary: Postgresql too many checkpoints requested{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than half of the checkpoints on {{ $labels.instance }} are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
@@ -242,7 +242,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Postgresql SSL compression active (instance {{ $labels.instance }})
+        summary: Postgresql SSL compression active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Database allows connections with SSL compression enabled. This may add significant jitter in replication delay. Replicas should turn off SSL compression via `sslcompression=0` in `recovery.conf`.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlConfigurationChanged
@@ -251,5 +251,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Postgresql configuration changed (instance {{ $labels.instance }})
+        summary: Postgresql configuration changed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgres Database configuration change has occurred\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

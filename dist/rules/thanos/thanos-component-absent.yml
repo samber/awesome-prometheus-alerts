@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Compact Is Down (instance {{ $labels.instance }})
+        summary: Thanos Compact Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosCompact has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-query.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Query Is Down (instance {{ $labels.instance }})
+        summary: Thanos Query Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosQuery has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-receive.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Receive Is Down (instance {{ $labels.instance }})
+        summary: Thanos Receive Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosReceive has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-rule.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Rule Is Down (instance {{ $labels.instance }})
+        summary: Thanos Rule Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosRule has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-sidecar.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Sidecar Is Down (instance {{ $labels.instance }})
+        summary: Thanos Sidecar Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosSidecar has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-store.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -63,7 +63,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Store Is Down (instance {{ $labels.instance }})
+        summary: Thanos Store Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosStore has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the job=~".*thanos-bucket-replicate.*" regex to match your Prometheus job naming convention. absent() fires only once every matching replica has disappeared, not for a single instance going down.
@@ -73,5 +73,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Bucket Replicate Is Down (instance {{ $labels.instance }})
+        summary: Thanos Bucket Replicate Is Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ThanosBucketReplicate has disappeared. Prometheus target for the component cannot be discovered.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

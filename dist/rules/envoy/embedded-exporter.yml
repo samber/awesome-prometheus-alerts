@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy server not live (instance {{ $labels.instance }})
+        summary: Envoy server not live{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Envoy server is not live (draining or shutting down) on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyHighMemoryUsage
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high memory usage (instance {{ $labels.instance }})
+        summary: Envoy high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Envoy memory allocated is above 90% of heap size on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; overflow volume correlates with your configured global connection limit and traffic volume — adjust based on your workload.
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy global downstream connections overflowing (instance {{ $labels.instance }})
+        summary: Envoy global downstream connections overflowing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Downstream connections are being rejected due to global connection limit on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; overflow volume correlates with your configured listener connection limit and traffic volume — adjust based on your workload.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy downstream connections overflowing (instance {{ $labels.instance }})
+        summary: Envoy downstream connections overflowing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Downstream connections are being rejected due to listener overflow on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyHighDownstreamHttp5xxErrorRate
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy high downstream HTTP 5xx error rate (instance {{ $labels.instance }})
+        summary: Envoy high downstream HTTP 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of downstream HTTP responses are 5xx on {{ $labels.instance }} ({{ $value | printf \"%.1f\" }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyClusterMembershipEmpty
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy cluster membership empty (instance {{ $labels.instance }})
+        summary: Envoy cluster membership empty{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Envoy cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }} has no healthy members\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyHighClusterUpstream5xxErrorRate
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy high cluster upstream 5xx error rate (instance {{ $labels.instance }})
+        summary: Envoy high cluster upstream 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of upstream requests return 5xx in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyClusterCircuitBreakerTripped
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy cluster circuit breaker tripped (instance {{ $labels.instance }})
+        summary: Envoy cluster circuit breaker tripped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Circuit breaker is open for cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyNoHealthyUpstream
@@ -85,7 +85,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy no healthy upstream (instance {{ $labels.instance }})
+        summary: Envoy no healthy upstream{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Upstream connection attempts failed because no healthy upstream was available in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -95,7 +95,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high downstream HTTP 4xx error rate (instance {{ $labels.instance }})
+        summary: Envoy high downstream HTTP 4xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 10% of downstream HTTP responses are 4xx on {{ $labels.instance }} ({{ $value | printf \"%.1f\" }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyClusterMembershipDegraded
@@ -104,7 +104,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy cluster membership degraded (instance {{ $labels.instance }})
+        summary: Envoy cluster membership degraded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Only {{ $value | printf \"%.1f\" }}% of members in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }} are healthy (threshold: 75%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyHighClusterUpstreamConnectionFailures
@@ -113,7 +113,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high cluster upstream connection failures (instance {{ $labels.instance }})
+        summary: Envoy high cluster upstream connection failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High rate of upstream connection failures in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyHighClusterUpstreamRequestTimeoutRate
@@ -122,7 +122,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high cluster upstream request timeout rate (instance {{ $labels.instance }})
+        summary: Envoy high cluster upstream request timeout rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of upstream requests are timing out in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyClusterHealthCheckFailures
@@ -131,7 +131,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy cluster health check failures (instance {{ $labels.instance }})
+        summary: Envoy cluster health check failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Health checks are consistently failing in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; absolute timeout count scales with your traffic volume — adjust based on your workload.
@@ -141,7 +141,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high downstream request timeout rate (instance {{ $labels.instance }})
+        summary: Envoy high downstream request timeout rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Downstream requests are timing out on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -151,7 +151,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy high cluster upstream 4xx error rate (instance {{ $labels.instance }})
+        summary: Envoy high cluster upstream 4xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of upstream requests return 4xx in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoyClusterOutlierDetectionEjectionsActive
@@ -160,7 +160,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Envoy cluster outlier detection ejections active (instance {{ $labels.instance }})
+        summary: Envoy cluster outlier detection ejections active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are active outlier detection ejections in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoySslCertificateExpired
@@ -169,7 +169,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Envoy SSL certificate expired (instance {{ $labels.instance }})
+        summary: Envoy SSL certificate expired{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SSL certificate loaded by Envoy on {{ $labels.instance }} has expired\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; SSL error volume scales with your connection volume and client TLS configurations — adjust based on your workload.
@@ -179,7 +179,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy listener SSL connection errors (instance {{ $labels.instance }})
+        summary: Envoy listener SSL connection errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Envoy listener is experiencing SSL/TLS connection errors on {{ $labels.instance }} ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EnvoySslCertificateExpiringSoon
@@ -188,5 +188,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Envoy SSL certificate expiring soon (instance {{ $labels.instance }})
+        summary: Envoy SSL certificate expiring soon{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SSL certificate loaded by Envoy on {{ $labels.instance }} expires in less than 7 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

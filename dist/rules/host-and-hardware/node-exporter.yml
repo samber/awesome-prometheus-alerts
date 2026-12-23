@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host high CPU load (instance {{ $labels.instance }})
+        summary: Host high CPU load{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU load is > 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostCpuStealNoisyNeighbor
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host CPU steal noisy neighbor (instance {{ $labels.instance }})
+        summary: Host CPU steal noisy neighbor{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU steal is > 10%. A noisy neighbor is killing VM performances or a spot instance may be out of credit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostCpuHighIowait
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host CPU high iowait (instance {{ $labels.instance }})
+        summary: Host CPU high iowait{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU iowait > 10%. Your CPU is idling waiting for storage to respond.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostCpuLoadSaturation
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host CPU load saturation (instance {{ $labels.instance }})
+        summary: Host CPU load saturation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Load average (1m) per CPU core on {{ $labels.instance }} is more than double the number of idle cores, meaning processes are queued waiting for CPU even if raw CPU utilization looks normal.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # You may want to increase the alert manager 'repeat_interval' for this type of alert to daily or weekly
@@ -48,7 +48,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Host CPU is underutilized (instance {{ $labels.instance }})
+        summary: Host CPU is underutilized{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU load has been < 20% for 1 week. Consider reducing the number of CPUs.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostOutOfMemory
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host out of memory (instance {{ $labels.instance }})
+        summary: Host out of memory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Node memory is filling up (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000 major-faults/s threshold is a rough default; baseline major-fault rate depends on your workload's memory-access pattern and available RAM — adjust based on your observed baseline.
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host memory under memory pressure (instance {{ $labels.instance }})
+        summary: Host memory under memory pressure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The node is under heavy memory pressure. High rate of major page faults ({{ $value }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # You may want to increase the alert manager 'repeat_interval' for this type of alert to daily or weekly
@@ -77,7 +77,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Host Memory is underutilized (instance {{ $labels.instance }})
+        summary: Host Memory is underutilized{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Node memory usage is < 20% for 1 week. Consider reducing memory space. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Please add ignored mountpoints in node_exporter parameters like
@@ -91,7 +91,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host out of disk space (instance {{ $labels.instance }})
+        summary: Host out of disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk is almost full (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostOutOfInodes
@@ -100,7 +100,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host out of inodes (instance {{ $labels.instance }})
+        summary: Host out of inodes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk is almost running out of available inodes (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Please add ignored mountpoints in node_exporter parameters like
@@ -114,7 +114,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host disk may fill in 24 hours (instance {{ $labels.instance }})
+        summary: Host disk may fill in 24 hours{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Filesystem will likely run out of space within the next 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostInodesMayFillIn24Hours
@@ -123,7 +123,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host inodes may fill in 24 hours (instance {{ $labels.instance }})
+        summary: Host inodes may fill in 24 hours{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Filesystem will likely run out of inodes within the next 24 hours at current write rate\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostUnusualDiskIo
@@ -132,7 +132,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host unusual disk IO (instance {{ $labels.instance }})
+        summary: Host unusual disk IO{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk usage >80%. Check storage for issues or increase IOPS capabilities.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; acceptable queue depth depends on your storage backend (SSD/NVMe tolerate deeper queues than spinning disks) — adjust based on your hardware and workload.
@@ -142,7 +142,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host disk IO saturation (instance {{ $labels.instance }})
+        summary: Host disk IO saturation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Weighted disk I/O time on {{ $labels.instance }} indicates a growing request queue depth (similar to iostat's aqu-sz), a distinct saturation symptom from raw disk busy-time utilization.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostUnusualNetworkThroughputIn
@@ -151,7 +151,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host unusual network throughput in (instance {{ $labels.instance }})
+        summary: Host unusual network throughput in{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host receive bandwidth is high (>80%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostUnusualNetworkThroughputOut
@@ -160,7 +160,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host unusual network throughput out (instance {{ $labels.instance }})
+        summary: Host unusual network throughput out{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host transmit bandwidth is high (>80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostNetworkBondDegraded
@@ -169,7 +169,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host Network Bond Degraded (instance {{ $labels.instance }})
+        summary: Host Network Bond Degraded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Bond \"{{ $labels.device }}\" degraded on \"{{ $labels.instance }}\".\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostFileDescriptorsLimitCritical
@@ -178,7 +178,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host file descriptors limit critical (instance {{ $labels.instance }})
+        summary: Host file descriptors limit critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kernel file descriptor usage on {{ $labels.instance }} is above 90% of the configured maximum, and file descriptor exhaustion is imminent.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostSwapIsFillingUp
@@ -187,7 +187,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host swap is filling up (instance {{ $labels.instance }})
+        summary: Host swap is filling up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Swap is filling up (>80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostFileDescriptorsLimitWarning
@@ -196,7 +196,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host file descriptors limit warning (instance {{ $labels.instance }})
+        summary: Host file descriptors limit warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kernel file descriptor usage on {{ $labels.instance }} is above 70% of the configured maximum, risking failures for daemons or the kernel when they can no longer open new files.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostNodeOvertemperatureAlarm
@@ -205,7 +205,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host node overtemperature alarm (instance {{ $labels.instance }})
+        summary: Host node overtemperature alarm{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Physical node temperature alarm triggered\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Uses ignoring(state) to handle additional labels on node_md_disks.
@@ -218,7 +218,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host software RAID insufficient drives (instance {{ $labels.instance }})
+        summary: Host software RAID insufficient drives{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MD RAID array {{ $labels.device }} on {{ $labels.instance }} has insufficient drives remaining.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # x2 context switches is an arbitrary number.
@@ -230,7 +230,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host context switching high (instance {{ $labels.instance }})
+        summary: Host context switching high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Context switching is growing on the node (twice the daily average during the last 15m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostPhysicalComponentTooHot
@@ -239,7 +239,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host physical component too hot (instance {{ $labels.instance }})
+        summary: Host physical component too hot{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Physical hardware component too hot\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostClockSkew
@@ -248,7 +248,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host clock skew (instance {{ $labels.instance }})
+        summary: Host clock skew{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Clock skew detected. Clock is out of sync. Ensure NTP is configured correctly on this host.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostClockNotSynchronising
@@ -257,7 +257,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host clock not synchronising (instance {{ $labels.instance }})
+        summary: Host clock not synchronising{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Clock not synchronising. Ensure NTP is configured on this host.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostFilesystemDeviceError
@@ -266,7 +266,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Host filesystem device error (instance {{ $labels.instance }})
+        summary: Host filesystem device error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Error stat-ing the {{ $labels.mountpoint }} filesystem\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100ms threshold is a rough default; normal latency depends on your storage hardware (NVMe SSD vs spinning disk vs network storage) — adjust based on your baseline.
@@ -276,7 +276,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host unusual disk read latency (instance {{ $labels.instance }})
+        summary: Host unusual disk read latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk latency is growing (read operations > 100ms)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100ms threshold is a rough default; normal latency depends on your storage hardware (NVMe SSD vs spinning disk vs network storage) — adjust based on your baseline.
@@ -286,7 +286,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host unusual disk write latency (instance {{ $labels.instance }})
+        summary: Host unusual disk write latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk latency is growing (write operations > 100ms)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostSystemdServiceCrashed
@@ -295,7 +295,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host systemd service crashed (instance {{ $labels.instance }})
+        summary: Host systemd service crashed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "systemd service {{ $labels.name }} crashed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostSoftwareRaidDiskFailure
@@ -304,7 +304,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host software RAID disk failure (instance {{ $labels.instance }})
+        summary: Host software RAID disk failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MD RAID array {{ $labels.device }} on {{ $labels.instance }} needs attention.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # When a machine runs out of memory, the node exporter can become unresponsive for several minutes. Even if the system takes 15–20 minutes to recover, the alert should still trigger.
@@ -314,7 +314,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host OOM kill detected (instance {{ $labels.instance }})
+        summary: Host OOM kill detected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OOM kill detected\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostEdacUncorrectableErrorsDetected
@@ -323,7 +323,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host EDAC Uncorrectable Errors detected (instance {{ $labels.instance }})
+        summary: Host EDAC Uncorrectable Errors detected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host {{ $labels.instance }} has had {{ printf \"%.0f\" $value }} uncorrectable memory errors reported by EDAC.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostNetworkReceiveErrors
@@ -332,7 +332,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host Network Receive Errors (instance {{ $labels.instance }})
+        summary: Host Network Receive Errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host {{ $labels.instance }} interface {{ $labels.device }} has encountered {{ printf \"%.0f\" $value }} receive errors in the last two minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostNetworkTransmitErrors
@@ -341,7 +341,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host Network Transmit Errors (instance {{ $labels.instance }})
+        summary: Host Network Transmit Errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host {{ $labels.instance }} interface {{ $labels.device }} has encountered {{ printf \"%.0f\" $value }} transmit errors in the last two minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostConntrackLimit
@@ -350,7 +350,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host conntrack limit (instance {{ $labels.instance }})
+        summary: Host conntrack limit{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The number of conntrack is approaching limit\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostTextfileCollectorScrapeError
@@ -359,7 +359,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host textfile collector scrape error (instance {{ $labels.instance }})
+        summary: Host textfile collector scrape error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Node exporter's textfile collector failed to scrape a custom .prom file on {{ $labels.instance }}, indicating a broken or misconfigured custom collector script that will silently stop reporting its metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostSystemdServiceCrashLooping
@@ -368,7 +368,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Host systemd service crash looping (instance {{ $labels.instance }})
+        summary: Host systemd service crash looping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd service {{ $labels.name }} on {{ $labels.instance }} has restarted more than twice in the last 5 minutes, indicating a crash loop that a simple 'failed' state check would miss because the service keeps restarting successfully.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostEdacCorrectableErrorsDetected
@@ -377,7 +377,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Host EDAC Correctable Errors detected (instance {{ $labels.instance }})
+        summary: Host EDAC Correctable Errors detected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Host {{ $labels.instance }} has had {{ printf \"%.0f\" $value }} correctable memory errors reported by EDAC in the last 1 minute.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The kernel is carried in the release and version labels, so an upgrade starts a new series and changes() sees nothing.
@@ -389,7 +389,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Host kernel version deviations (instance {{ $labels.instance }})
+        summary: Host kernel version deviations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kernel version for {{ $labels.instance }} has changed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostRebooted
@@ -398,5 +398,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Host rebooted (instance {{ $labels.instance }})
+        summary: Host rebooted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Node {{ $labels.instance }} uptime is less than 3 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

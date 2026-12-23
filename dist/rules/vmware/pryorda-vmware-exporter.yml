@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: VMware API down (instance {{ $labels.instance }})
+        summary: VMware API down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "VMware exporter failed to collect from vCenter/ESXi on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -25,7 +25,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: VMware API flapping (instance {{ $labels.instance }})
+        summary: VMware API flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "VMware API on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VirtualMachineMemoryCritical
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Virtual Machine Memory Critical (instance {{ $labels.instance }})
+        summary: Virtual Machine Memory Critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High memory usage on {{ $labels.instance }}: {{ $value | printf \"%.2f\"}}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VirtualMachineMemoryWarning
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Virtual Machine Memory Warning (instance {{ $labels.instance }})
+        summary: Virtual Machine Memory Warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High memory usage on {{ $labels.instance }}: {{ $value | printf \"%.2f\"}}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 snapshots is a rough default; how many snapshots are reasonable depends on your backup/retention policy — adjust based on your workflow.
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: High Number of Snapshots (instance {{ $labels.instance }})
+        summary: High Number of Snapshots{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High snapshots number on {{ $labels.instance }}: {{ $value }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 7 days is a rough default; how long a snapshot should live depends on your backup/retention policy — adjust based on your workflow.
@@ -63,5 +63,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Outdated Snapshots (instance {{ $labels.instance }})
+        summary: Outdated Snapshots{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Outdated snapshots on {{ $labels.instance }}: {{ $value | printf \"%.0f\"}} days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

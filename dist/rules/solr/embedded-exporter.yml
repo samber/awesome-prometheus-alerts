@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr shard has no leader (instance {{ $labels.instance }})
+        summary: Solr shard has no leader{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no elected leader and cannot accept writes until a new leader is elected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrHighJvmHeapUsage
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Solr high JVM heap usage (instance {{ $labels.instance }})
+        summary: Solr high JVM heap usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr node {{ $labels.base_url }} is using more than 90% of its JVM heap, which can lead to node instability, stop-the-world GC pauses, or OutOfMemory crashes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrDiskSpaceVeryLow
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr disk space very low (instance {{ $labels.instance }})
+        summary: Solr disk space very low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr node {{ $labels.base_url }} has less than 10% usable disk space remaining, an imminent risk of index corruption or write failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrDiskSpaceLow
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Solr disk space low (instance {{ $labels.instance }})
+        summary: Solr disk space low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr node {{ $labels.base_url }} has less than 20% usable disk space remaining, risking index corruption if it fills up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrUpdateErrors
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr update errors (instance {{ $labels.instance }})
+        summary: Solr update errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr collection {{ $labels.collection }} has failed updates for replica {{ $labels.replica }} on {{ $labels.base_url }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrReplicationErrors
@@ -56,7 +56,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr replication errors (instance {{ $labels.instance }})
+        summary: Solr replication errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr collection {{ $labels.collection }} has replication errors for replica {{ $labels.replica }} on {{ $labels.base_url }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrLowLiveNodeCount
@@ -65,7 +65,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr low live node count (instance {{ $labels.instance }})
+        summary: Solr low live node count{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr collection {{ $labels.collection }} has less than two live nodes for replica {{ $labels.replica }} on {{ $labels.base_url }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr shard has no active replica (instance {{ $labels.instance }})
+        summary: Solr shard has no active replica{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrBlockedOrDeadlockedJvmThreads
@@ -85,7 +85,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Solr blocked or deadlocked JVM threads (instance {{ $labels.instance }})
+        summary: Solr blocked or deadlocked JVM threads{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr node {{ $labels.base_url }} has blocked or deadlocked JVM threads, indicating the JVM may be stuck and unable to serve requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrQueryErrors
@@ -94,5 +94,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Solr query errors (instance {{ $labels.instance }})
+        summary: Solr query errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Solr has increased query errors in collection {{ $labels.collection }} for replica {{ $labels.replica }} on {{ $labels.base_url }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

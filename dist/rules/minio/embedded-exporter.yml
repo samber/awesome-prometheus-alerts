@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Minio cluster erasure set quorum lost (instance {{ $labels.instance }})
+        summary: Minio cluster erasure set quorum lost{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio erasure set has lost quorum, meaning MinIO can no longer guarantee reads or writes for objects in this pool/set until enough drives are restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MinioClusterDiskOffline
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Minio cluster disk offline (instance {{ $labels.instance }})
+        summary: Minio cluster disk offline{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio cluster disk is offline\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MinioNodeDiskOffline
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Minio node disk offline (instance {{ $labels.instance }})
+        summary: Minio node disk offline{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio cluster node is offline\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Uses usable capacity (post erasure-coding) rather than raw capacity, so the percentage
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Minio disk space usage (instance {{ $labels.instance }})
+        summary: Minio disk space usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio available free space is low (< 10%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MinioKmsUnavailable
@@ -50,5 +50,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Minio KMS unavailable (instance {{ $labels.instance }})
+        summary: Minio KMS unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio KMS backend is offline; encryption and decryption of SSE-KMS objects will fail until KMS connectivity is restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

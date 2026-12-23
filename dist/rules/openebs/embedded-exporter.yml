@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenEBS LVM volume group missing physical volume (instance {{ $labels.instance }})
+        summary: OpenEBS LVM volume group missing physical volume{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV volume group {{ $labels.instance }} is missing {{ $value }} underlying physical volume(s), which puts data at risk of loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenebsUsedPoolCapacity
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenEBS used pool capacity (instance {{ $labels.instance }})
+        summary: OpenEBS used pool capacity{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS Pool use more than 80% of his capacity\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenebsLvmVolumeGroupCapacityHigh
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenEBS LVM volume group capacity high (instance {{ $labels.instance }})
+        summary: OpenEBS LVM volume group capacity high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV volume group {{ $labels.instance }} is using more than 90% of its capacity ({{ $value }}%). Free up space or expand the volume group to avoid provisioning failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenebsLvmThinPoolCapacityHigh
@@ -38,5 +38,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenEBS LVM thin pool capacity high (instance {{ $labels.instance }})
+        summary: OpenEBS LVM thin pool capacity high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV thin pool {{ $labels.instance }} is using more than 90% of its capacity ({{ $value }}%). A thin pool can run out of space even when the underlying volume group has free capacity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

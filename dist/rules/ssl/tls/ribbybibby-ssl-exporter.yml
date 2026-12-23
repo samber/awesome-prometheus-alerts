@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SSL certificate probe failed (instance {{ $labels.instance }})
+        summary: SSL certificate probe failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Failed to fetch SSL information {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SslCertificateRevoked
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SSL certificate revoked (instance {{ $labels.instance }})
+        summary: SSL certificate revoked{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SSL certificate revoked {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SslCertificateOcspStatusUnknown
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SSL certificate OCSP status unknown (instance {{ $labels.instance }})
+        summary: SSL certificate OCSP status unknown{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Failed to get the OCSP status for {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SslCertificateExpiry(<7Days)
@@ -38,5 +38,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SSL certificate expiry (< 7 days) (instance {{ $labels.instance }})
+        summary: SSL certificate expiry (< 7 days){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $labels.instance }} Certificate is expiring in 7 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

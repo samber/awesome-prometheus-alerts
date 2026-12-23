@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL down (instance {{ $labels.instance }})
+        summary: MySQL down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL flapping (instance {{ $labels.instance }})
+        summary: MySQL flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL Slave IO thread not running (instance {{ $labels.instance }})
+        summary: MySQL Slave IO thread not running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL Slave IO thread not running on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL Slave SQL thread not running (instance {{ $labels.instance }})
+        summary: MySQL Slave SQL thread not running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL Slave SQL thread not running on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlTooManyConnections(>80%)
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL too many connections (> 80%) (instance {{ $labels.instance }})
+        summary: MySQL too many connections (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 80% of MySQL connections are in use on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlHighPreparedStatementsUtilization(>80%)
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL high prepared statements utilization (> 80%) (instance {{ $labels.instance }})
+        summary: MySQL high prepared statements utilization (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High utilization of prepared statements (>80%) on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlHighThreadsRunning
@@ -70,7 +70,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL high threads running (instance {{ $labels.instance }})
+        summary: MySQL high threads running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 60% of MySQL connections are in running state on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlSlaveReplicationLag
@@ -79,7 +79,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL Slave replication lag (instance {{ $labels.instance }})
+        summary: MySQL Slave replication lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL replication lag on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # More reliable than seconds_behind_master since it measures actual wall-clock lag rather
@@ -91,7 +91,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL heartbeat replication lag (instance {{ $labels.instance }})
+        summary: MySQL heartbeat replication lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL replication lag on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlGaleraNodeNotReady
@@ -100,7 +100,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MySQL Galera node not ready (instance {{ $labels.instance }})
+        summary: MySQL Galera node not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Galera cluster node {{ $labels.instance }} is not ready and is not accepting reads or writes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlSlowQueries
@@ -109,7 +109,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL slow queries (instance {{ $labels.instance }})
+        summary: MySQL slow queries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL server has some new slow queries ({{ $value }} in the last minute).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 waits/s is a rough default; log-write stalls scale with your write workload and innodb_log_buffer_size — adjust based on your workload and buffer size.
@@ -119,7 +119,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL InnoDB log waits (instance {{ $labels.instance }})
+        summary: MySQL InnoDB log waits{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL innodb log writes stalling ({{ $value }} waits/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlTooManyOpenFiles
@@ -128,7 +128,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL too many open files (instance {{ $labels.instance }})
+        summary: MySQL too many open files{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL has too many open files, consider increase variables open_files_limit on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50000 is a rough default; undo log length grows with long-running transactions and write volume — adjust based on your transaction patterns.
@@ -138,7 +138,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL InnoDB history_len too long (instance {{ $labels.instance }})
+        summary: MySQL InnoDB history_len too long{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL history_len (undo log) too long on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100-entry queue is a rough default; catch-up speed depends on your cluster's write throughput and network bandwidth — adjust based on your workload.
@@ -148,7 +148,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL Galera donor falling behind (instance {{ $labels.instance }})
+        summary: MySQL Galera donor falling behind{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Galera donor node {{ $labels.instance }} serving a state transfer has a growing receive queue ({{ $value }} entries), indicating it is falling behind the rest of the cluster.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlRestarted
@@ -157,7 +157,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: MySQL restarted (instance {{ $labels.instance }})
+        summary: MySQL restarted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL has just been restarted, less than one minute ago on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10k QPS is a rough default; normal query volume scales with your application traffic — adjust based on your baseline.
@@ -167,7 +167,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: MySQL High QPS (instance {{ $labels.instance }})
+        summary: MySQL High QPS{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL is being overload with unusual QPS (> 10k QPS).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlGaleraNodeOutOfSync
@@ -176,7 +176,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL Galera node out of sync (instance {{ $labels.instance }})
+        summary: MySQL Galera node out of sync{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Galera node {{ $labels.instance }} has unexpectedly fallen out of the Synced state (wsrep_local_state != 4), excluding nodes intentionally desynced for a state transfer or backup.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MysqlInnodbForceRecoveryIsEnabled
@@ -185,5 +185,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MySQL InnoDB Force Recovery is enabled (instance {{ $labels.instance }})
+        summary: MySQL InnoDB Force Recovery is enabled{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MySQL InnoDB force recovery is enabled on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

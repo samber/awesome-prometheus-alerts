@@ -14,7 +14,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: NVIDIA DCGM exporter job missing (instance {{ $labels.instance }})
+        summary: NVIDIA DCGM exporter job missing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Prometheus has no dcgm-exporter target. The exporter DaemonSet or its scrape config may be gone, so no GPU telemetry is collected and the other GPU alerts cannot fire.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # An up == 0 alert cannot see this case: the target answers and /health returns OK, but no GPU series come back.
@@ -28,7 +28,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: NVIDIA DCGM exporter up but no GPU metrics (instance {{ $labels.instance }})
+        summary: NVIDIA DCGM exporter up but no GPU metrics{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $labels.instance }} is scraped successfully but exports no DCGM_FI_DEV_GPU_UTIL_RATIO series. DCGM collection may have stopped while the exporter HTTP endpoint stays healthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The gauge holds the last XID until the driver is reloaded or the GPU is reset, so the alert stays active until then.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: NVIDIA GPU fatal XID error (instance {{ $labels.instance }})
+        summary: NVIDIA GPU fatal XID error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} reported XID {{ $value }}. 48, 94 and 95 are ECC errors, 74 is an NVLink error and 79 means the GPU fell off the bus. Drain the node, then reset or replace the GPU.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Row remapping exists on Ampere and newer data center GPUs.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: NVIDIA GPU row remapping failed (instance {{ $labels.instance }})
+        summary: NVIDIA GPU row remapping failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} could not remap a faulty memory row: its spare rows are exhausted. Drain the node and replace the GPU.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The slowdown temperature depends on the GPU model; the optional DCGM_FI_DEV_GPU_TEMP_SLOWDOWN_CELSIUS field reports it. Adjust 85°C to your GPUs.
@@ -62,7 +62,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: NVIDIA GPU high temperature (instance {{ $labels.instance }})
+        summary: NVIDIA GPU high temperature{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} is at {{ $value }}°C. The GPU slows its clocks down near its slowdown temperature.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL is not in the default counters; enable it in the dcgm-exporter metrics CSV.
@@ -73,7 +73,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: NVIDIA GPU thermal throttling (instance {{ $labels.instance }})
+        summary: NVIDIA GPU thermal throttling{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} ran below its application clocks because of temperature {{ $value | humanizePercentage }} of the time. Check cooling and airflow.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # dcgm-exporter 4.8.x and older: DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS.
@@ -83,7 +83,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: NVIDIA GPU uncorrectable memory errors (instance {{ $labels.instance }})
+        summary: NVIDIA GPU uncorrectable memory errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} remapped {{ $value }} memory rows after uncorrectable errors in the last hour. The remap takes effect after a GPU reset.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # dcgm-exporter 4.8.x and older: DCGM_FI_DEV_PCIE_REPLAY_COUNTER.
@@ -93,7 +93,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: NVIDIA GPU PCIe replays (instance {{ $labels.instance }})
+        summary: NVIDIA GPU PCIe replays{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} retries {{ $value | humanize }} PCIe transfers/s. This points to a degraded PCIe link (riser, slot or cable).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_UTIL, which is a percentage (use < 5).
@@ -103,5 +103,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: NVIDIA GPU underutilized (instance {{ $labels.instance }})
+        summary: NVIDIA GPU underutilized{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} averaged {{ $value | humanizePercentage }} utilization over the last 2 hours. Consider freeing or sharing it.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

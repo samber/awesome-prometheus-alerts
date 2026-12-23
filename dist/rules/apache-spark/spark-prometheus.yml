@@ -16,7 +16,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark worker memory exhausted (instance {{ $labels.instance }})
+        summary: Spark worker memory exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark worker {{ $labels.instance }} has no free memory ({{ $value }}MB free).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # diskUsed is a gauge, not a counter — do not use rate(). Threshold of 1GB is a rough default.
@@ -27,7 +27,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark executor high disk spill (instance {{ $labels.instance }})
+        summary: Spark executor high disk spill{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark executor {{ $labels.executor_id }} is spilling data to disk. Consider increasing executor memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A standby master (ZooKeeper HA) rejects worker registrations but still reports aliveWorkers = 0,
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Spark no alive workers (instance {{ $labels.instance }})
+        summary: Spark no alive workers{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "No Spark workers are alive. The cluster has no processing capacity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SparkExecutorAllTasksFailing
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Spark executor all tasks failing (instance {{ $labels.instance }})
+        summary: Spark executor all tasks failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark executor {{ $labels.executor_id }} has only failing tasks ({{ $value }} failed, 0 completed).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust the threshold based on your cluster's typical queuing behavior.
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark too many waiting apps (instance {{ $labels.instance }})
+        summary: Spark too many waiting apps{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark has {{ $value }} applications waiting for resources.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Fires when a worker has no free cores. This may be normal under high load but can indicate capacity issues.
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark worker cores exhausted (instance {{ $labels.instance }})
+        summary: Spark worker cores exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark worker {{ $labels.instance }} has no free cores.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Fires when the lifetime GC time exceeds 10% of the reported executor duration.
@@ -78,7 +78,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark executor high GC time (instance {{ $labels.instance }})
+        summary: Spark executor high GC time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark executor {{ $labels.executor_id }} in {{ $labels.application_name }} is spending too much time in GC.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SparkExecutorHighTaskFailureRate
@@ -87,5 +87,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Spark executor high task failure rate (instance {{ $labels.instance }})
+        summary: Spark executor high task failure rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Spark executor {{ $labels.executor_id }} has a task failure rate above 10%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

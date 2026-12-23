@@ -17,7 +17,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Jaeger storage completely unavailable (instance {{ $labels.instance }})
+        summary: Jaeger storage completely unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} has 100% storage errors for {{ $labels.operation }} — storage backend may be down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Fires when an operation (e.g. find_traces, get_services) has received requests but none succeeded.
@@ -28,7 +28,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger no storage reads succeeding (instance {{ $labels.instance }})
+        summary: Jaeger no storage reads succeeding{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} has no successful storage reads for {{ $labels.operation }} in the past 15 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerHighStorageErrorRate
@@ -37,7 +37,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger high storage error rate (instance {{ $labels.instance }})
+        summary: Jaeger high storage error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is experiencing {{ $value | humanize }}% storage errors on {{ $labels.operation }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 1s is a rough default. Adjust based on your storage backend and data volume.
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger slow storage operations (instance {{ $labels.instance }})
+        summary: Jaeger slow storage operations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} storage p99 latency for {{ $labels.operation }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Filters on http_route="/api/traces" (the trace search endpoint). The http_server_request_duration_seconds
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger query service high error rate (instance {{ $labels.instance }})
+        summary: Jaeger query service high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger query service on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 2s is a rough default. Adjust based on your storage backend and data volume.
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger query service slow responses (instance {{ $labels.instance }})
+        summary: Jaeger query service slow responses{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger query service on {{ $labels.instance }} p99 response latency is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Single trace retrieval (/api/traces/{traceID}) can be slower than search, especially for large traces.
@@ -79,7 +79,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger slow single trace retrieval (instance {{ $labels.instance }})
+        summary: Jaeger slow single trace retrieval{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} p99 latency for single trace retrieval is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Errors on /api/services indicate the storage backend cannot return the list of instrumented services,
@@ -90,5 +90,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger service discovery errors (instance {{ $labels.instance }})
+        summary: Jaeger service discovery errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors on the services endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

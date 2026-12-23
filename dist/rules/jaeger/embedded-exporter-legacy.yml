@@ -15,7 +15,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger agent HTTP server errors (instance {{ $labels.instance }})
+        summary: Jaeger agent HTTP server errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger agent on {{ $labels.instance }} is experiencing {{ $value | humanize }}% HTTP server errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1% threshold mixes 4xx (client-driven, varies by application) and 5xx (infra-fault, should be ~0%) into one ratio. Adjust based on your 4xx baseline; a pure 5xx spike should still be investigated regardless of this threshold.
@@ -25,7 +25,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger client RPC request errors (instance {{ $labels.instance }})
+        summary: Jaeger client RPC request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger client on {{ $labels.instance }} is experiencing {{ $value | humanize }}% RPC HTTP errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerClientSpansDropped
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger client spans dropped (instance {{ $labels.instance }})
+        summary: Jaeger client spans dropped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger client on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerAgentSpansDropped
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger agent spans dropped (instance {{ $labels.instance }})
+        summary: Jaeger agent spans dropped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger agent on {{ $labels.instance }} is dropping {{ $value | humanize }}% of span batches.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCollectorDroppingSpans
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger collector dropping spans (instance {{ $labels.instance }})
+        summary: Jaeger collector dropping spans{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger collector on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerSamplingUpdateFailing
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger sampling update failing (instance {{ $labels.instance }})
+        summary: Jaeger sampling update failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of sampling policy updates.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerThrottlingUpdateFailing
@@ -70,7 +70,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger throttling update failing (instance {{ $labels.instance }})
+        summary: Jaeger throttling update failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of throttling policy updates.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerQueryRequestFailures
@@ -79,7 +79,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger query request failures (instance {{ $labels.instance }})
+        summary: Jaeger query request failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger query on {{ $labels.instance }} is failing {{ $value | humanize }}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1/s is a rough default; absolute drop count scales with your span ingestion volume — adjust based on your workload.
@@ -89,7 +89,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger agent UDP packets dropped (instance {{ $labels.instance }})
+        summary: Jaeger agent UDP packets dropped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger agent on {{ $labels.instance }} is dropping UDP packets on its Thrift-compact span ingestion server ({{ $value }} packets/s), meaning spans are lost before they reach the collector.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000 is a rough default; queue depth scales with your span ingestion throughput relative to collector processing capacity — adjust based on your workload.
@@ -99,7 +99,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger collector queue backlog (instance {{ $labels.instance }})
+        summary: Jaeger collector queue backlog{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger collector on {{ $labels.instance }} has an internal span queue length of {{ $value }}, a leading indicator that the collector is falling behind on processing before spans start being dropped.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.5s threshold is a rough default; write latency depends on your storage backend and span ingestion volume — adjust based on your baseline.
@@ -109,7 +109,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger collector slow span persistence (instance {{ $labels.instance }})
+        summary: Jaeger collector slow span persistence{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger collector on {{ $labels.instance }} has a p99 span persistence latency of {{ $value }}s, indicating the storage backend is slow to accept span writes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCassandraWritesFailing
@@ -118,7 +118,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger Cassandra writes failing (instance {{ $labels.instance }})
+        summary: Jaeger Cassandra writes failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of writes to the Cassandra storage backend, which can lead to permanent span data loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCassandraReadsFailing
@@ -127,5 +127,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Jaeger Cassandra reads failing (instance {{ $labels.instance }})
+        summary: Jaeger Cassandra reads failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of reads from the Cassandra storage backend, which impacts trace query availability.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

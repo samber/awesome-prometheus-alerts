@@ -11,5 +11,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: ZFS offline pool (instance {{ $labels.instance }})
+        summary: ZFS offline pool{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A ZFS zpool is in a unexpected state: {{ $labels.state }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SpeedTest Slow Internet Download (instance {{ $labels.instance }})
+        summary: SpeedTest Slow Internet Download{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Internet download speed is currently {{humanize $value}} Mbps.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 20 Mbps threshold is a rough default; adjust to match the upload speed your ISP plan actually promises.
@@ -22,5 +22,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SpeedTest Slow Internet Upload (instance {{ $labels.instance }})
+        summary: SpeedTest Slow Internet Upload{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Internet upload speed is currently {{humanize $value}} Mbps.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor not running compaction (instance {{ $labels.instance }})
+        summary: Mimir compactor not running compaction{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has not run compaction in the last 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerMissedEvaluations
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ruler missed evaluations (instance {{ $labels.instance }})
+        summary: Mimir ruler missed evaluations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ruler {{ $labels.instance }} is missing {{ printf \"%.2f\" $value }}% of rule group evaluations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The job regex matches the official mimir-distributed Helm chart. Adjust it if you deploy otherwise.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir memory map areas too high (instance {{ $labels.instance }})
+        summary: Mimir memory map areas too high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.job }} is using {{ printf \"%.0f\" $value }}% of its memory map area limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingSeriesLimitCritical
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester reaching series limit critical (instance {{ $labels.instance }})
+        summary: Mimir ingester reaching series limit critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingTenantsLimitCritical
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester reaching tenants limit critical (instance {{ $labels.instance }})
+        summary: Mimir ingester reaching tenants limit critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its tenants limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterInstanceHasNoTenants
@@ -59,7 +59,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ingester instance has no tenants (instance {{ $labels.instance }})
+        summary: Mimir ingester instance has no tenants{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has no tenants assigned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingSeriesLimitWarning
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ingester reaching series limit warning (instance {{ $labels.instance }})
+        summary: Mimir ingester reaching series limit warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingTenantsLimitWarning
@@ -77,7 +77,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ingester reaching tenants limit warning (instance {{ $labels.instance }})
+        summary: Mimir ingester reaching tenants limit warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its tenants limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # cortex_compactor_disk_out_of_space_errors_total is declared as gauge by Mimir despite the _total suffix, so delta() is used instead of increase().
@@ -87,7 +87,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor has run out of disk space (instance {{ $labels.instance }})
+        summary: Mimir compactor has run out of disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has run out of disk space.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1-hour threshold is a rough default; upload time depends on your object storage backend and network bandwidth — adjust based on your baseline.
@@ -97,7 +97,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester has unshipped blocks (instance {{ $labels.instance }})
+        summary: Mimir ingester has unshipped blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} compacted its TSDB head into a local block more than 1 hour ago but has not yet uploaded it to object storage.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirReachingTcpConnectionsLimit
@@ -106,7 +106,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir reaching TCP connections limit (instance {{ $labels.instance }})
+        summary: Mimir reaching TCP connections limit{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir instance {{ $labels.instance }} is using {{ printf \"%.0f\" $value }}% of its TCP connections limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterUnhealthy
@@ -115,7 +115,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester unhealthy (instance {{ $labels.instance }})
+        summary: Mimir ingester unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir has {{ $value }} unhealthy ingester(s) in the ring.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRequestErrors
@@ -124,7 +124,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir request errors (instance {{ $labels.instance }})
+        summary: Mimir request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirSchedulerQueriesStuck
@@ -133,7 +133,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir scheduler queries stuck (instance {{ $labels.instance }})
+        summary: Mimir scheduler queries stuck{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are {{ $value }} queued up queries in {{ $labels.job }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirKvStoreFailure
@@ -142,7 +142,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir KV store failure (instance {{ $labels.instance }})
+        summary: Mimir KV store failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.job }} KV store {{ $labels.kv_name }} is failing with 100% error rate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirDistributorInflightRequestsHigh
@@ -151,7 +151,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir distributor inflight requests high (instance {{ $labels.instance }})
+        summary: Mimir distributor inflight requests high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir distributor {{ $labels.instance }} is using {{ printf \"%.0f\" $value }}% of its inflight push requests limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -161,7 +161,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB head compaction failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB head compaction failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to compact TSDB head ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -171,7 +171,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB head truncation failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB head truncation failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to truncate TSDB head ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -181,7 +181,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB checkpoint creation failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB checkpoint creation failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to create TSDB checkpoints ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -191,7 +191,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB checkpoint deletion failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB checkpoint deletion failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to delete TSDB checkpoints ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -201,7 +201,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB WAL writes failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB WAL writes failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to write to TSDB WAL ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 30 minutes. Adjust based on your sync interval.
@@ -211,7 +211,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir store gateway has not synced bucket (instance {{ $labels.instance }})
+        summary: Mimir store gateway has not synced bucket{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir store-gateway {{ $labels.instance }} has not synced the bucket for more than 30 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 35-minute threshold is a rough default; depends on your tenant activity and configured update cadence — adjust based on your workload.
@@ -221,7 +221,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir bucket index not updated (instance {{ $labels.instance }})
+        summary: Mimir bucket index not updated{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir bucket index for tenant {{ $labels.user }} has not been updated for more than 35 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 6-hour threshold is a rough default; depends on your ingestion volume and configured compaction schedule — adjust based on your workload.
@@ -231,7 +231,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor not cleaning up blocks (instance {{ $labels.instance }})
+        summary: Mimir compactor not cleaning up blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has not cleaned up blocks in the last 6 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCompactorHasConsecutiveFailures
@@ -240,7 +240,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor has consecutive failures (instance {{ $labels.instance }})
+        summary: Mimir compactor has consecutive failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has had {{ $value }} compaction failures in the last 2 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCompactorHasNotUploadedBlocks
@@ -249,7 +249,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor has not uploaded blocks (instance {{ $labels.instance }})
+        summary: Mimir compactor has not uploaded blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has not uploaded any block in the last 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerTooManyFailedPushes
@@ -258,7 +258,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ruler too many failed pushes (instance {{ $labels.instance }})
+        summary: Mimir ruler too many failed pushes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ruler {{ $labels.instance }} is failing to push {{ printf \"%.2f\" $value }}% of write requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerTooManyFailedQueries
@@ -267,7 +267,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ruler too many failed queries (instance {{ $labels.instance }})
+        summary: Mimir ruler too many failed queries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ruler {{ $labels.instance }} is failing {{ printf \"%.2f\" $value }}% of query evaluations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -277,7 +277,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ruler failed ring check (instance {{ $labels.instance }})
+        summary: Mimir ruler failed ring check{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ruler {{ $labels.job }} is failing ring checks ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -287,7 +287,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir alertmanager sync configs failing (instance {{ $labels.instance }})
+        summary: Mimir alertmanager sync configs failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} is failing to sync configs ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -297,7 +297,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir alertmanager ring check failing (instance {{ $labels.instance }})
+        summary: Mimir alertmanager ring check failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} is failing ring checks ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -307,7 +307,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir alertmanager state merge failing (instance {{ $labels.instance }})
+        summary: Mimir alertmanager state merge failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} is failing to merge state updates ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -317,7 +317,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir alertmanager replication failing (instance {{ $labels.instance }})
+        summary: Mimir alertmanager replication failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} is failing to replicate state ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -327,7 +327,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir alertmanager persist state failing (instance {{ $labels.instance }})
+        summary: Mimir alertmanager persist state failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} is failing to persist state ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 8000 is a rough default; Go thread count scales with your workload's I/O patterns and any cgo usage — adjust based on your baseline.
@@ -338,7 +338,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir go threads too high critical (instance {{ $labels.instance }})
+        summary: Mimir go threads too high critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.instance }} has {{ $value }} Go threads.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 4-hour threshold is a rough default; upload cadence depends on your object storage backend and network bandwidth — adjust based on your baseline.
@@ -348,7 +348,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester not shipping blocks (instance {{ $labels.instance }})
+        summary: Mimir ingester not shipping blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} has not shipped any TSDB block to object storage in the last 4 hours despite actively ingesting samples, risking data loss if the ingester is replaced or crashes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterTsdbWalCorrupted
@@ -357,7 +357,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir ingester TSDB WAL corrupted (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB WAL corrupted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester in {{ $labels.job }} detected a corrupted TSDB write-ahead log, risking sample loss when the ingester restarts and replays the WAL.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCompactorNeverRunCompactionCritical
@@ -366,7 +366,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir compactor never run compaction critical (instance {{ $labels.instance }})
+        summary: Mimir compactor never run compaction critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has not run compaction since it started, over 12 hours ago.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCacheRequestErrors
@@ -375,7 +375,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir cache request errors (instance {{ $labels.instance }})
+        summary: Mimir cache request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir cache {{ $labels.name }} is experiencing {{ printf \"%.2f\" $value }}% errors for {{ $labels.operation }} operation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerInstanceHasNoRuleGroups
@@ -384,7 +384,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ruler instance has no rule groups (instance {{ $labels.instance }})
+        summary: Mimir ruler instance has no rule groups{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ruler {{ $labels.instance }} has no rule groups assigned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngestedDataTooFarInTheFuture
@@ -393,7 +393,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ingested data too far in the future (instance {{ $labels.instance }})
+        summary: Mimir ingested data too far in the future{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.job }} has ingested samples with timestamps more than 1 hour in the future.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -403,7 +403,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir store gateway too many failed operations (instance {{ $labels.instance }})
+        summary: Mimir store gateway too many failed operations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir store-gateway {{ $labels.job }} bucket operations are failing ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRingMembersMismatch
@@ -412,7 +412,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ring members mismatch (instance {{ $labels.instance }})
+        summary: Mimir ring members mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.name }} ring has inconsistent member counts across instances.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -422,7 +422,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir ingester TSDB WAL truncation failed (instance {{ $labels.instance }})
+        summary: Mimir ingester TSDB WAL truncation failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir ingester {{ $labels.instance }} is failing to truncate TSDB WAL ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirStoreGatewayNoSyncedTenants
@@ -431,7 +431,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir store gateway no synced tenants (instance {{ $labels.instance }})
+        summary: Mimir store gateway no synced tenants{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir store-gateway {{ $labels.instance }} has no synced tenants.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Using a 24h window as compaction skips are rare events.
@@ -441,7 +441,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir compactor skipped blocks (instance {{ $labels.instance }})
+        summary: Mimir compactor skipped blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor has found {{ $value }} blocks that cannot be compacted (reason {{ $labels.reason }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirAlertmanagerInitialSyncFailed
@@ -450,7 +450,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir alertmanager initial sync failed (instance {{ $labels.instance }})
+        summary: Mimir alertmanager initial sync failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.job }} failed initial state sync.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirAlertmanagerInstanceHasNoTenants
@@ -459,7 +459,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir alertmanager instance has no tenants (instance {{ $labels.instance }})
+        summary: Mimir alertmanager instance has no tenants{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir alertmanager {{ $labels.instance }} has no tenants assigned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
@@ -470,7 +470,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir gossip members count too high (instance {{ $labels.instance }})
+        summary: Mimir gossip members count too high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see more gossip members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Expects job="<namespace>/<component>", as set by the Mimir Helm chart and jsonnet.
@@ -481,7 +481,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir gossip members count too low (instance {{ $labels.instance }})
+        summary: Mimir gossip members count too low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Mimir instances in {{ $labels.cluster }}/{{ $labels.namespace }} consistently see fewer gossip members than expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A high number of Go threads may indicate a goroutine leak.
@@ -492,7 +492,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir go threads too high warning (instance {{ $labels.instance }})
+        summary: Mimir go threads too high warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.instance }} has {{ $value }} Go threads.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCompactorNeverRunCompactionWarning
@@ -501,7 +501,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir compactor never run compaction warning (instance {{ $labels.instance }})
+        summary: Mimir compactor never run compaction warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir compactor {{ $labels.instance }} has not run compaction since it started, over 6 hours ago.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2.5s threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
@@ -511,7 +511,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Mimir request latency high (instance {{ $labels.instance }})
+        summary: Mimir request latency high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.job }} {{ $labels.route }} is experiencing a p99 request latency of {{ $value }}s.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirInconsistentRuntimeConfig
@@ -520,7 +520,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir inconsistent runtime config (instance {{ $labels.instance }})
+        summary: Mimir inconsistent runtime config{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "An inconsistent runtime config file is used across Mimir instances.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirBadRuntimeConfig
@@ -529,5 +529,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mimir bad runtime config (instance {{ $labels.instance }})
+        summary: Mimir bad runtime config{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $labels.job }} failed to reload runtime config.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

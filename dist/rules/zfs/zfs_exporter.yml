@@ -18,7 +18,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: ZFS pool unhealthy (instance {{ $labels.instance }})
+        summary: ZFS pool unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ZFS pool state is {{ $value }}. See comments for more information.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZfsPoolOutOfSpace
@@ -27,7 +27,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ZFS pool out of space (instance {{ $labels.instance }})
+        summary: ZFS pool out of space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ZFS pool {{ $labels.pool }} is almost full (< 10% left).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZfsCollectorFailed
@@ -36,5 +36,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ZFS collector failed (instance {{ $labels.instance }})
+        summary: ZFS collector failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ZFS collector for {{ $labels.instance }} has failed to collect information\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

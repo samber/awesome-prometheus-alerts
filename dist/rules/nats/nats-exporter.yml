@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Nats server down (instance {{ $labels.instance }})
+        summary: Nats server down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server {{ $labels.server_id }} is unhealthy or unreachable on {{ $labels.instance }} (status: {{ $labels.value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -27,7 +27,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Nats server flapping (instance {{ $labels.instance }})
+        summary: Nats server flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server {{ $labels.server_id }} on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # gnatsd_varz_cpu reports CPU usage on a 0-100 scale, not 0-1.
@@ -37,7 +37,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high CPU usage (instance {{ $labels.instance }})
+        summary: Nats high CPU usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server is using more than 80% CPU for the last 5 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 200MB is a rough default; memory usage scales with your connection count, message volume, and JetStream storage — adjust based on your workload.
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high memory usage (instance {{ $labels.instance }})
+        summary: Nats high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server memory usage is above 200MB for {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NatsHighJetstreamMemoryUsage
@@ -56,7 +56,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high JetStream memory usage (instance {{ $labels.instance }})
+        summary: Nats high JetStream memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "JetStream memory usage is over 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NatsHighJetstreamStoreUsage
@@ -65,7 +65,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high JetStream store usage (instance {{ $labels.instance }})
+        summary: Nats high JetStream store usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "JetStream store usage is over 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
@@ -75,7 +75,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high number of connections (instance {{ $labels.instance }})
+        summary: Nats high number of connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server has more than 1000 active connections\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Only enable this alert if your deployment requires leaf node connections.
@@ -86,7 +86,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats leaf node connection issue (instance {{ $labels.instance }})
+        summary: Nats leaf node connection issue{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "No leaf node connections on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NatsSlowConsumers
@@ -95,7 +95,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Nats slow consumers (instance {{ $labels.instance }})
+        summary: Nats slow consumers{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are slow consumers in NATS for {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; route count scales with the size of your NATS cluster topology — adjust based on your deployment.
@@ -105,7 +105,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high routes count (instance {{ $labels.instance }})
+        summary: Nats high routes count{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High number of NATS routes ({{ $value }}) for {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000 is a rough default; subscription count scales with your application's subscription patterns — adjust based on your workload.
@@ -115,7 +115,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high number of subscriptions (instance {{ $labels.instance }})
+        summary: Nats high number of subscriptions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server has more than 1000 active subscriptions\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100,000 bytes is a rough default; pending bytes scale with your message throughput and consumer processing speed — adjust based on your workload.
@@ -125,7 +125,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats high pending bytes (instance {{ $labels.instance }})
+        summary: Nats high pending bytes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server has more than 100,000 pending bytes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; JetStream API error volume correlates with client usage patterns (invalid configs, stream limits) — adjust based on your workload.
@@ -135,7 +135,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats too many errors (instance {{ $labels.instance }})
+        summary: Nats too many errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NATS server has encountered {{ $value }} JetStream API errors in the last 5 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 is a rough default; account count scales with your multi-tenancy usage — adjust based on your deployment.
@@ -145,5 +145,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nats JetStream accounts exceeded (instance {{ $labels.instance }})
+        summary: Nats JetStream accounts exceeded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "JetStream has more than 100 active accounts\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

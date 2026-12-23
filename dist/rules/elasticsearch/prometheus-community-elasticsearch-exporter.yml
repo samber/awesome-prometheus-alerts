@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch down (instance {{ $labels.instance }})
+        summary: Elasticsearch down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch flapping (instance {{ $labels.instance }})
+        summary: Elasticsearch flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchClusterRed
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch Cluster Red (instance {{ $labels.instance }})
+        summary: Elasticsearch Cluster Red{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elastic Cluster Red status\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch Healthy Nodes (instance {{ $labels.instance }})
+        summary: Elasticsearch Healthy Nodes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Missing node in Elasticsearch cluster\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch Healthy Data Nodes (instance {{ $labels.instance }})
+        summary: Elasticsearch Healthy Data Nodes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Missing data node in Elasticsearch cluster\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchHighCpuUsage
@@ -62,7 +62,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High CPU Usage (instance {{ $labels.instance }})
+        summary: Elasticsearch High CPU Usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OS or Elasticsearch process CPU usage on node {{ $labels.name }} is above 90% (current value: {{ $value }}%), which can cause thread starvation, GC pressure, and slow queries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchHeapUsageTooHigh
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch Heap Usage Too High (instance {{ $labels.instance }})
+        summary: Elasticsearch Heap Usage Too High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The heap usage is over 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchHeapUsageWarning
@@ -80,7 +80,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch Heap Usage warning (instance {{ $labels.instance }})
+        summary: Elasticsearch Heap Usage warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The heap usage is over 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchDiskOutOfSpace
@@ -89,7 +89,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch disk out of space (instance {{ $labels.instance }})
+        summary: Elasticsearch disk out of space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The disk usage is over 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchDiskSpaceLow
@@ -98,7 +98,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch disk space low (instance {{ $labels.instance }})
+        summary: Elasticsearch disk space low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The disk usage is over 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchUnassignedShards
@@ -107,7 +107,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Elasticsearch unassigned shards (instance {{ $labels.instance }})
+        summary: Elasticsearch unassigned shards{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch has unassigned shards\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchClusterYellow
@@ -116,7 +116,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch Cluster Yellow (instance {{ $labels.instance }})
+        summary: Elasticsearch Cluster Yellow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elastic Cluster Yellow status\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchRelocatingShardsTooLong
@@ -125,7 +125,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch relocating shards too long (instance {{ $labels.instance }})
+        summary: Elasticsearch relocating shards too long{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch has been relocating shards for 15min\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchInitializingShardsTooLong
@@ -134,7 +134,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch initializing shards too long (instance {{ $labels.instance }})
+        summary: Elasticsearch initializing shards too long{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch has been initializing shards for 15 min\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchPendingTasks
@@ -143,7 +143,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch pending tasks (instance {{ $labels.instance }})
+        summary: Elasticsearch pending tasks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch has pending tasks. Cluster works slowly.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10-minute no-activity window is a rough default; expected indexing cadence varies by application (continuous vs batch indexing) — adjust based on your workload.
@@ -153,7 +153,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch no new documents (instance {{ $labels.instance }})
+        summary: Elasticsearch no new documents{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "No new documents for 10 min!\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10ms (0.01s) per indexing operation is a rough default. Adjust based on your document size and cluster performance.
@@ -163,7 +163,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High Indexing Latency (instance {{ $labels.instance }})
+        summary: Elasticsearch High Indexing Latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The indexing latency on Elasticsearch cluster is higher than the threshold (current value: {{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10000 ops/s is a rough default. Adjust based on your cluster capacity and expected workload.
@@ -173,7 +173,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High Indexing Rate (instance {{ $labels.instance }})
+        summary: Elasticsearch High Indexing Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The indexing rate on Elasticsearch cluster is higher than the threshold.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 100 queries/s is very low for most production clusters. Adjust based on your expected query volume.
@@ -183,7 +183,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High Query Rate (instance {{ $labels.instance }})
+        summary: Elasticsearch High Query Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The query rate on Elasticsearch cluster is higher than the threshold.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1s threshold is a rough default; normal query latency depends on your query complexity and dataset size — adjust based on your baseline.
@@ -193,7 +193,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High Query Latency (instance {{ $labels.instance }})
+        summary: Elasticsearch High Query Latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The query latency on Elasticsearch cluster is higher than the threshold (current value: {{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchHighThreadPoolRejectionRatio
@@ -202,7 +202,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch High Thread Pool Rejection Ratio (instance {{ $labels.instance }})
+        summary: Elasticsearch High Thread Pool Rejection Ratio{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The thread pool rejection ratio on Elasticsearch node {{ $labels.name }} (pool: {{ $labels.type }}) is above 5% (current value: {{ $value }}%), meaning the node cannot keep up with incoming requests and is dropping them.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchCircuitBreakerTripped
@@ -211,7 +211,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Elasticsearch Circuit Breaker Tripped (instance {{ $labels.instance }})
+        summary: Elasticsearch Circuit Breaker Tripped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.breaker }} circuit breaker on Elasticsearch node {{ $labels.name }} has tripped in the last 5 minutes, meaning the node is rejecting operations to prevent a Java OutOfMemoryError.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchRelocatingShards
@@ -220,7 +220,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Elasticsearch relocating shards (instance {{ $labels.instance }})
+        summary: Elasticsearch relocating shards{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch is relocating shards\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ElasticsearchInitializingShards
@@ -229,5 +229,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Elasticsearch initializing shards (instance {{ $labels.instance }})
+        summary: Elasticsearch initializing shards{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Elasticsearch is initializing shards\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Nginx high HTTP 4xx error rate (instance {{ $labels.instance }})
+        summary: Nginx high HTTP 4xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 4xx (> 5%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NginxHighHttp5xxErrorRate
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Nginx high HTTP 5xx error rate (instance {{ $labels.instance }})
+        summary: Nginx high HTTP 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 5xx (> 5%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3s threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nginx latency high (instance {{ $labels.instance }})
+        summary: Nginx latency high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nginx p99 latency is higher than 3 seconds\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NginxInternalMetricErrors
@@ -40,5 +40,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nginx internal metric errors (instance {{ $labels.instance }})
+        summary: Nginx internal metric errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The nginx-lua-prometheus library failed to record one or more metrics (e.g. the shared dictionary used to store metrics is full or an LRU eviction occurred), which may mean other Nginx metrics are incomplete.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

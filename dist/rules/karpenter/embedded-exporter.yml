@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Karpenter cluster state not synced (instance {{ $labels.instance }})
+        summary: Karpenter cluster state not synced{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Karpenter cluster state has not been in sync with the NodeClaims and Nodes of the API server for 15 minutes. Karpenter does not provision or disrupt nodes until it is.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KarpenterNodepoolNotReady
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Karpenter NodePool not ready (instance {{ $labels.instance }})
+        summary: Karpenter NodePool not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NodePool {{ $labels.name }} is not Ready ({{ $labels.reason }}). Karpenter does not launch nodes for it; check its NodeClass.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KarpenterNodepoolNearItsLimit(>80%)
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Karpenter NodePool near its limit (> 80%) (instance {{ $labels.instance }})
+        summary: Karpenter NodePool near its limit (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NodePool {{ $labels.nodepool }} uses {{ $value | printf \"%.0f\" }}% of its {{ $labels.resource_type }} limit. Karpenter stops launching nodes for it at 100%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KarpenterUnschedulablePods
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Karpenter unschedulable pods (instance {{ $labels.instance }})
+        summary: Karpenter unschedulable pods{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Karpenter found {{ $value | printf \"%.0f\" }} pending pod(s) that no NodePool can fit for 15 minutes. Check the pod constraints, the NodePool requirements and limits.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # NodeClaimNotFoundError (the instance is already gone) and InsufficientCapacityError (Karpenter falls back to other offerings) are part of normal operation.
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Karpenter cloud provider errors (instance {{ $labels.instance }})
+        summary: Karpenter cloud provider errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Karpenter {{ $labels.controller }} keeps getting {{ $labels.error }} errors from {{ $labels.provider }} {{ $labels.method }} calls for NodePool {{ $labels.nodepool }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 1h is arbitrary. Keep it above the terminationGracePeriod of your NodePools, if they set one.
@@ -59,5 +59,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Karpenter NodeClaim stuck terminating (instance {{ $labels.instance }})
+        summary: Karpenter NodeClaim stuck terminating{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NodeClaim {{ $labels.name }} has been terminating for {{ $value | humanizeDuration }}. A PodDisruptionBudget, a do-not-disrupt pod or the cloud provider is holding the node.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

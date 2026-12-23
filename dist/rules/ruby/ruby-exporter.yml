@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ruby heap live slots high (instance {{ $labels.instance }})
+        summary: Ruby heap live slots high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ruby heap has too many live slots (> 500k), heap bloat\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 500k is a rough default; scales with your configured heap size and allocation patterns — adjust based on your workload.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ruby heap free slots high (instance {{ $labels.instance }})
+        summary: Ruby heap free slots high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ruby heap has too many free slots (> 500k), memory fragmentation after large allocations\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Major GC rate > 5/s only fires if the app is essentially non-functional. Threshold of 2/s provides earlier detection.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ruby major GC rate high (instance {{ $labels.instance }})
+        summary: Ruby major GC rate high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ruby is performing too many major GC cycles, indicating memory pressure\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1GB is a rough default; RSS scales with your app's memory footprint (worker count, dependencies, data processing) — adjust based on your workload.
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ruby RSS high (instance {{ $labels.instance }})
+        summary: Ruby RSS high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ruby process RSS is high (> 1GB)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100k/s is a rough default; scales with your app's object allocation rate — adjust based on your workload.
@@ -52,5 +52,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ruby allocated objects spike (instance {{ $labels.instance }})
+        summary: Ruby allocated objects spike{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ruby is allocating objects at a high rate\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

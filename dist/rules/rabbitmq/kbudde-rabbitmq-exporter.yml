@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ down (instance {{ $labels.instance }})
+        summary: RabbitMQ down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RabbitMQ node down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ flapping (instance {{ $labels.instance }})
+        summary: RabbitMQ flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RabbitMQ on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ cluster down (instance {{ $labels.instance }})
+        summary: RabbitMQ cluster down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Less than 3 nodes running in RabbitMQ cluster\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RabbitmqClusterPartition
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ cluster partition (instance {{ $labels.instance }})
+        summary: RabbitMQ cluster partition{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RabbitMQ cluster has a network partition ({{ $value }} partitions detected). Messages may be lost or duplicated.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RabbitmqOutOfMemory
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ out of memory (instance {{ $labels.instance }})
+        summary: RabbitMQ out of memory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memory available for RabbitMQ is low (< 10%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ instance too many connections (instance {{ $labels.instance }})
+        summary: RabbitMQ instance too many connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RabbitMQ instance has too many connections (> 1000)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Allows a short service restart.
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ no consumer (instance {{ $labels.instance }})
+        summary: RabbitMQ no consumer{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Queue has no consumer\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Indicate the queue name in dedicated label.
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: RabbitMQ too many consumers (instance {{ $labels.instance }})
+        summary: RabbitMQ too many consumers{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Queue should have only 1 consumer\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Indicate the queue name in dedicated label.
@@ -91,7 +91,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ dead letter queue filling up (instance {{ $labels.instance }})
+        summary: RabbitMQ dead letter queue filling up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Dead letter queue is filling up (> 10 msgs)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Indicate the queue name in dedicated label.
@@ -101,7 +101,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ too many messages in queue (instance {{ $labels.instance }})
+        summary: RabbitMQ too many messages in queue{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Queue is filling up (> 1000 msgs)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Indicate the queue name in dedicated label.
@@ -111,7 +111,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ slow queue consuming (instance {{ $labels.instance }})
+        summary: RabbitMQ slow queue consuming{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Queue messages are consumed slowly (> 60s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Indicate the exchange name in dedicated label.
@@ -121,5 +121,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ inactive exchange (instance {{ $labels.instance }})
+        summary: RabbitMQ inactive exchange{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Exchange receive less than 5 msgs per second\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

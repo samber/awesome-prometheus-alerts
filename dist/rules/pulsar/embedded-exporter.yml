@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar high ledger disk usage (instance {{ $labels.instance }})
+        summary: Pulsar high ledger disk usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Observing Ledger Disk Usage (> 75%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar subscription very high number of backlog entries (instance {{ $labels.instance }})
+        summary: Pulsar subscription very high number of backlog entries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The number of subscription backlog entries is over 100k\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 20GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar topic very large backlog storage size (instance {{ $labels.instance }})
+        summary: Pulsar topic very large backlog storage size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The topic backlog storage size is over 20 GB\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # pulsar_storage_write_latency_le_overflow is the overflow bucket of Pulsar's non-standard histogram.
@@ -44,7 +44,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar high write latency (instance {{ $labels.instance }})
+        summary: Pulsar high write latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PulsarReadOnlyBookies
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar read only bookies (instance {{ $labels.instance }})
+        summary: Pulsar read only bookies{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Observing Readonly Bookies\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10/s is a rough default; absolute error count scales with your function's invocation volume — adjust based on your workload.
@@ -63,7 +63,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar high number of function errors (instance {{ $labels.instance }})
+        summary: Pulsar high number of function errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Pulsar function {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10/s is a rough default; absolute error count scales with your sink's throughput — adjust based on your workload.
@@ -73,7 +73,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Pulsar high number of sink errors (instance {{ $labels.instance }})
+        summary: Pulsar high number of sink errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Pulsar sink {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
@@ -83,7 +83,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Pulsar subscription high number of backlog entries (instance {{ $labels.instance }})
+        summary: Pulsar subscription high number of backlog entries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The number of subscription backlog entries is over 5k\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
@@ -93,7 +93,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Pulsar topic large backlog storage size (instance {{ $labels.instance }})
+        summary: Pulsar topic large backlog storage size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The topic backlog storage size is over 5 GB\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # pulsar_entry_size_le_overflow is the overflow bucket of Pulsar's non-standard histogram.
@@ -104,5 +104,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Pulsar large message payload (instance {{ $labels.instance }})
+        summary: Pulsar large message payload{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Pulsar topic {{ $labels.topic }} has {{ $value }} message entries exceeding the maximum size bucket (> 1MB)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Grafana Alloy service down (instance {{ $labels.instance }})
+        summary: Grafana Alloy service down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Alloy in {{ $labels.cluster }}/{{ $labels.namespace }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyOpentelemetryExporterFailingToSendData
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Grafana Alloy OpenTelemetry exporter failing to send data (instance {{ $labels.instance }})
+        summary: Grafana Alloy OpenTelemetry exporter failing to send data{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The OpenTelemetry exporter in Alloy under job {{ $labels.job }} has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyOpentelemetryReceiverRefusingData
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Grafana Alloy OpenTelemetry receiver refusing data (instance {{ $labels.instance }})
+        summary: Grafana Alloy OpenTelemetry receiver refusing data{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The OpenTelemetry receiver in Alloy under job {{ $labels.job }} has a success rate below 95% for pushing spans, metrics, or logs into the pipeline, meaning telemetry data is being dropped, possibly due to limits imposed by otelcol.processor.memory_limiter.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyUnhealthyComponents
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Grafana Alloy unhealthy components (instance {{ $labels.instance }})
+        summary: Grafana Alloy unhealthy components{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Alloy pipeline components (receivers, exporters, processors, discovery, etc.) under job {{ $labels.job }} are reporting a non-healthy status, even though the Alloy process itself is still running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloySlowComponentEvaluations
@@ -48,7 +48,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Grafana Alloy slow component evaluations (instance {{ $labels.instance }})
+        summary: Grafana Alloy slow component evaluations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Component {{ $labels.component_id }} at path {{ $labels.component_path }} under job {{ $labels.job }} is taking too long to evaluate, which can lead to stale scrape targets or delayed pipeline processing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyClusterNotConverging
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Grafana Alloy cluster not converging (instance {{ $labels.instance }})
+        summary: Grafana Alloy cluster not converging{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Alloy cluster nodes under job {{ $labels.job }} report a different number of peers, meaning the gossip-based cluster is not converging.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyClusterNodeUnhealthy
@@ -66,5 +66,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Grafana Alloy cluster node unhealthy (instance {{ $labels.instance }})
+        summary: Grafana Alloy cluster node unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Alloy node under job {{ $labels.job }} is reporting a gossip protocol health score above 0, indicating clustering issues that may prevent the node from properly participating in the cluster.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

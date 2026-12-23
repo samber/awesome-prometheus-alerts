@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph OSD down (>= 10%) (instance {{ $labels.instance }})
+        summary: Ceph OSD down (>= 10%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanize }}% of OSDs are down on the cluster, exceeding the safe threshold and putting data availability at risk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgDown
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph PG down (instance {{ $labels.instance }})
+        summary: Ceph PG down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are down. Please ensure that all the data are available.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorQuorumAtRisk
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph monitor quorum at risk (instance {{ $labels.instance }})
+        summary: Ceph monitor quorum at risk{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph monitor quorum is at the minimum required to stay operational; losing one more monitor will make the cluster inoperable for all clients.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephOsdDown
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph OSD Down (instance {{ $labels.instance }})
+        summary: Ceph OSD Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph Object Storage Daemon Down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorDown
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph monitor down (instance {{ $labels.instance }})
+        summary: Ceph monitor down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Ceph monitors are down while quorum is still intact; losing an additional monitor would make the cluster inoperable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorLowSpace
@@ -56,7 +56,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph monitor low space (instance {{ $labels.instance }})
+        summary: Ceph monitor low space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph monitor storage is low.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Ceph internally triggers OSD_NEARFULL based on the nearfull_ratio (default 85%).
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph OSD near full (instance {{ $labels.instance }})
+        summary: Ceph OSD near full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Ceph OSD is dangerously full. Please add more disks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephOsdReweighted
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph OSD reweighted (instance {{ $labels.instance }})
+        summary: Ceph OSD reweighted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph Object Storage Daemon takes too much time to resize.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgBackfillFull
@@ -85,7 +85,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph PG backfill full (instance {{ $labels.instance }})
+        summary: Ceph PG backfill full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are located on full Object Storage Daemon on cluster. Those PGs can be unavailable shortly. Please check OSDs, change weight or reconfigure CRUSH rules.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorClockSkew
@@ -94,7 +94,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph monitor clock skew (instance {{ $labels.instance }})
+        summary: Ceph monitor clock skew{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph monitor clock skew detected. Please check ntp and hardware clock settings\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephHealthError
@@ -103,7 +103,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph health error (instance {{ $labels.instance }})
+        summary: Ceph health error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph cluster is in HEALTH_ERR state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgIncomplete
@@ -112,7 +112,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph PG incomplete (instance {{ $labels.instance }})
+        summary: Ceph PG incomplete{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are incomplete. Please ensure that all the data are available.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgUnavailable
@@ -121,7 +121,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph PG unavailable (instance {{ $labels.instance }})
+        summary: Ceph PG unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephOsdFull
@@ -130,7 +130,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph OSD full (instance {{ $labels.instance }})
+        summary: Ceph OSD full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Ceph OSDs have reached the full ratio; writes to the affected pools are blocked until space is freed or OSDs are added.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephDaemonCrashDetected
@@ -139,7 +139,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph daemon crash detected (instance {{ $labels.instance }})
+        summary: Ceph daemon crash detected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Ceph daemons (OSD, mon, mgr, mds...) have crashed recently and the crash has not been acknowledged. Investigate and archive with 'ceph crash archive <id>'.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMdsUnhealthy
@@ -148,7 +148,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph MDS unhealthy (instance {{ $labels.instance }})
+        summary: Ceph MDS unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The CephFS filesystem is damaged, fully offline, degraded, has a failed MDS rank with no standby, or has switched to read-only mode. Data may be partially or fully inaccessible; check 'ceph fs status' for details.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephHealthWarning
@@ -157,7 +157,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph health warning (instance {{ $labels.instance }})
+        summary: Ceph health warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph cluster is in HEALTH_WARN state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 5000ms (5 seconds). Adjust based on your expected OSD performance.
@@ -167,7 +167,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph high OSD latency (instance {{ $labels.instance }})
+        summary: Ceph high OSD latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Ceph Object Storage Daemon latency is high. Please check if it doesn't stuck in weird state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgInconsistent
@@ -176,7 +176,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph PG inconsistent (instance {{ $labels.instance }})
+        summary: Ceph PG inconsistent{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are inconsistent. Data is available but inconsistent across nodes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgActivationLong
@@ -185,7 +185,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph PG activation long (instance {{ $labels.instance }})
+        summary: Ceph PG activation long{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Ceph placement groups are too long to activate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPoolNearFull
@@ -194,7 +194,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph pool near full (instance {{ $labels.instance }})
+        summary: Ceph pool near full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Ceph pool has exceeded its near-full threshold. Writes may still succeed, but the pool risks going read-only if more capacity isn't made available soon.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPoolBackfillFull
@@ -203,7 +203,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph pool backfill full (instance {{ $labels.instance }})
+        summary: Ceph pool backfill full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Ceph pool is approaching its near-full threshold, which will prevent recovery/backfill operations from completing until more capacity is added.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgNotScrubbed
@@ -212,7 +212,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph PG not scrubbed (instance {{ $labels.instance }})
+        summary: Ceph PG not scrubbed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more placement groups have missed their scrub interval, which checks metadata integrity and consistency across replicas. Run 'ceph pg scrub <pgid>' to trigger manually.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPgNotDeepScrubbed
@@ -221,7 +221,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph PG not deep scrubbed (instance {{ $labels.instance }})
+        summary: Ceph PG not deep scrubbed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more placement groups have missed their deep scrub interval, which compares data replicas to protect against silent bit-rot.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephSlowOps
@@ -230,7 +230,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Ceph slow ops (instance {{ $labels.instance }})
+        summary: Ceph slow ops{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} OSD/mon requests are taking longer than the configured complaint time to complete, an early symptom of client-facing latency and cluster degradation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephPoolFull
@@ -239,5 +239,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Ceph pool full (instance {{ $labels.instance }})
+        summary: Ceph pool full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Ceph pool has reached its quota, or the OSDs backing it have reached the full threshold; writes to the pool are blocked until quota is increased or capacity is added.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

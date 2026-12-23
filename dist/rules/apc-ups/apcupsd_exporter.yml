@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: APC UPS daemon down (instance {{ $labels.instance }})
+        summary: APC UPS daemon down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "apcupsd is unreachable from the exporter on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -25,7 +25,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: APC UPS daemon flapping (instance {{ $labels.instance }})
+        summary: APC UPS daemon flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "APC UPS daemon on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsLowBatteryVoltage
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: APC UPS low battery voltage (instance {{ $labels.instance }})
+        summary: APC UPS low battery voltage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Battery voltage is lower than nominal (< 95%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsHighTemperature
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: APC UPS high temperature (instance {{ $labels.instance }})
+        summary: APC UPS high temperature{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Internal temperature is high ({{$value}}°C)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsBatteryNearlyEmpty
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: APC UPS Battery nearly empty (instance {{ $labels.instance }})
+        summary: APC UPS Battery nearly empty{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Battery is almost empty (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsLessThan15MinutesOfBatteryTimeRemaining
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: APC UPS Less than 15 Minutes of battery time remaining (instance {{ $labels.instance }})
+        summary: APC UPS Less than 15 Minutes of battery time remaining{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Battery is almost empty (< 15 Minutes remaining)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsAcInputOutage
@@ -70,7 +70,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: APC UPS AC input outage (instance {{ $labels.instance }})
+        summary: APC UPS AC input outage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "UPS now running on battery (since {{$value | humanizeDuration}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApcUpsHighLoad
@@ -79,5 +79,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: APC UPS high load (instance {{ $labels.instance }})
+        summary: APC UPS high load{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "UPS load is > 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

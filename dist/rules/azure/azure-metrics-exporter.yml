@@ -17,7 +17,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Azure API read rate limit approaching (instance {{ $labels.instance }})
+        summary: Azure API read rate limit approaching{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Azure API read rate limit for subscription {{ $labels.subscriptionID }} is running low ({{ $value }} remaining).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50 remaining is a rough default; depends on your Azure subscription's configured API write quota and your call volume — adjust based on your baseline.
@@ -27,7 +27,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Azure API write rate limit approaching (instance {{ $labels.instance }})
+        summary: Azure API write rate limit approaching{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Azure API write rate limit for subscription {{ $labels.subscriptionID }} is running low ({{ $value }} remaining).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5-minute threshold is a rough default; collection time scales with how many Azure resources and metrics you're monitoring — adjust based on your monitored fleet size.
@@ -39,5 +39,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Azure exporter slow collection (instance {{ $labels.instance }})
+        summary: Azure exporter slow collection{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Azure metrics exporter on {{ $labels.instance }} average completed metric collection time over the last 15 minutes is above 5 minutes ({{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

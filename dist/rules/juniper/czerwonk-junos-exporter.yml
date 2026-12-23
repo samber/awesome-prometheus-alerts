@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Juniper switch down (instance {{ $labels.instance }})
+        summary: Juniper switch down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The switch appears to be down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Juniper switch flapping (instance {{ $labels.instance }})
+        summary: Juniper switch flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Juniper switch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.90GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Juniper critical Bandwidth Usage 1GiB (instance {{ $labels.instance }})
+        summary: Juniper critical Bandwidth Usage 1GiB{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface is highly saturated. (> 0.90GiB/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.80GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
@@ -42,5 +42,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Juniper warning Bandwidth Usage 1GiB (instance {{ $labels.instance }})
+        summary: Juniper warning Bandwidth Usage 1GiB{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface is getting saturated. (> 0.80GiB/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

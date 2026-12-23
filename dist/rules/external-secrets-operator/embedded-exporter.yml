@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: External Secrets SecretStore not ready (instance {{ $labels.instance }})
+        summary: External Secrets SecretStore not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SecretStore {{ $labels.namespace }}/{{ $labels.name }} is not ready. Every ExternalSecret that uses it stops syncing (credentials, permissions or provider unreachable).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ExternalSecretsClustersecretstoreNotReady
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: External Secrets ClusterSecretStore not ready (instance {{ $labels.instance }})
+        summary: External Secrets ClusterSecretStore not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ClusterSecretStore {{ $labels.name }} is not ready. Every ExternalSecret that uses it stops syncing (credentials, permissions or provider unreachable).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ExternalSecretsExternalsecretNotReady
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: External Secrets ExternalSecret not ready (instance {{ $labels.instance }})
+        summary: External Secrets ExternalSecret not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} failed to sync. The target Secret keeps its last synced data or does not exist yet. Check the ExternalSecret events.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ExternalSecretsPushsecretNotReady
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: External Secrets PushSecret not ready (instance {{ $labels.instance }})
+        summary: External Secrets PushSecret not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PushSecret {{ $labels.namespace }}/{{ $labels.name }} failed to push its Secret to the provider.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 5% is arbitrary. Adjust it to your workload.
@@ -50,5 +50,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: External Secrets provider API errors (instance {{ $labels.instance }})
+        summary: External Secrets provider API errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of the {{ $labels.call }} calls to provider {{ $labels.provider }} failed in the last 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

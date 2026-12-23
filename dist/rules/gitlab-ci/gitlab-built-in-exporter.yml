@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Puma workers not running (instance {{ $labels.instance }})
+        summary: GitLab Puma workers not running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Puma on {{ $labels.instance }} has {{ $value }} running workers out of expected total.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 2GB may need adjustment based on your instance size.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab high memory usage (instance {{ $labels.instance }})
+        summary: GitLab high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab process on {{ $labels.instance }} is using {{ $value | humanize1024 }}B of RSS memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Heap fragmentation above 50% means a significant amount of memory is wasted.
@@ -35,7 +35,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Ruby heap fragmentation (instance {{ $labels.instance }})
+        summary: GitLab Ruby heap fragmentation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Ruby heap fragmentation on {{ $labels.instance }} is {{ $value }}. High fragmentation wastes memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Queued connections indicate Puma workers are saturated.
@@ -46,7 +46,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Puma high queued connections (instance {{ $labels.instance }})
+        summary: GitLab Puma high queued connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Puma has {{ $value }} queued connections on {{ $labels.instance }}. Requests are waiting for an available worker thread.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # When the pool is near saturation, requests may block waiting for a connection.
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab database connection pool saturation (instance {{ $labels.instance }})
+        summary: GitLab database connection pool saturation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab database connection pool on {{ $labels.instance }} ({{ $labels.class }}) is {{ $value }}% busy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabDatabaseConnectionPoolDeadConnections
@@ -66,7 +66,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab database connection pool dead connections (instance {{ $labels.instance }})
+        summary: GitLab database connection pool dead connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab database connection pool on {{ $labels.instance }} ({{ $labels.class }}) has {{ $value }} dead connections.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabDatabaseConnectionPoolWaiting
@@ -75,7 +75,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab database connection pool waiting (instance {{ $labels.instance }})
+        summary: GitLab database connection pool waiting{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab on {{ $labels.instance }} has {{ $value }} threads waiting for a database connection.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # job=~".*gitlab.*" matches the gitlab-rails, gitlab-sidekiq and gitlab-workhorse jobs of the Omnibus GitLab package. Adjust it if you deploy otherwise.
@@ -85,7 +85,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab high file descriptor usage (instance {{ $labels.instance }})
+        summary: GitLab high file descriptor usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab on {{ $labels.instance }} is using {{ $value }}% of available file descriptors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabPumaHighThreadPoolUtilization
@@ -94,7 +94,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Puma high thread pool utilization (instance {{ $labels.instance }})
+        summary: GitLab Puma high thread pool utilization{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Puma thread pool on {{ $labels.instance }} is {{ $value }}% utilized, indicating sustained saturation before it becomes fully blocked.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabPumaNoAvailablePoolCapacity
@@ -103,7 +103,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: GitLab Puma no available pool capacity (instance {{ $labels.instance }})
+        summary: GitLab Puma no available pool capacity{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Puma pool capacity on {{ $labels.instance }} has been at 0 for 5 minutes. All threads are busy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is 5% of all requests returning server errors.
@@ -114,8 +114,8 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: GitLab high HTTP error rate (instance {{ $labels.instance }})
-        description: "GitLab is returning more than 5% HTTP 5xx errors on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab high HTTP error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab is returning more than 5% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10s may need adjustment based on your instance size and workload.
     - alert: GitlabHighHttpRequestLatency
@@ -124,8 +124,8 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab high HTTP request latency (instance {{ $labels.instance }})
-        description: "GitLab p95 HTTP request latency on {{ $labels.instance }} is above 10 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab high HTTP request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab p95 HTTP request latency is above 10 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This metric requires the emit_sidekiq_histogram_metrics feature flag to be enabled.
     # A sustained failure rate indicates background processing issues.
@@ -135,7 +135,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Sidekiq jobs failing (instance {{ $labels.instance }})
+        summary: GitLab Sidekiq jobs failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Sidekiq jobs are failing at a rate of {{ $value }} per second on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # When running jobs approach the concurrency limit, new jobs will queue up.
@@ -146,8 +146,8 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Sidekiq queue too large (instance {{ $labels.instance }})
-        description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab Sidekiq queue too large{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This metric requires the emit_sidekiq_histogram_metrics feature flag to be enabled.
     # GitLab's largest finite completion bucket is 300 seconds, so p95 cannot exceed it.
@@ -158,7 +158,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Sidekiq high job completion time (instance {{ $labels.instance }})
+        summary: GitLab Sidekiq high job completion time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This metric requires the emit_sidekiq_histogram_metrics feature flag to be enabled.
@@ -171,7 +171,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Sidekiq high queue latency (instance {{ $labels.instance }})
+        summary: GitLab Sidekiq high queue latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 30s threshold is a rough default; depends on your pipeline complexity and CI instance load — adjust based on your baseline.
@@ -181,8 +181,8 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab CI pipeline creation slow (instance {{ $labels.instance }})
-        description: "GitLab CI pipeline creation p95 latency on {{ $labels.instance }} is above 30 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab CI pipeline creation slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab CI pipeline creation p95 latency is above 30 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This metric may not exist in all GitLab versions. Verify against your GitLab installation.
     - alert: GitlabCiPipelineFailuresIncreasing
@@ -191,7 +191,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab CI pipeline failures increasing (instance {{ $labels.instance }})
+        summary: GitLab CI pipeline failures increasing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab CI pipeline failures are increasing on {{ $labels.instance }} ({{ $value }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabRackUncaughtErrors
@@ -200,7 +200,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab rack uncaught errors (instance {{ $labels.instance }})
+        summary: GitLab rack uncaught errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab is experiencing uncaught errors in the Rack layer on {{ $labels.instance }} ({{ $value }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This may happen during a rolling deployment. If it persists, investigate incomplete upgrades.
@@ -210,7 +210,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab version mismatch (instance {{ $labels.instance }})
+        summary: GitLab version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Multiple GitLab versions are running across the fleet.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabRubyThreadsSaturated
@@ -219,7 +219,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Ruby threads saturated (instance {{ $labels.instance }})
+        summary: GitLab Ruby threads saturated{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab running threads on {{ $labels.instance }} have exceeded the expected maximum ({{ $value }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabSidekiqQueueNotDraining
@@ -228,7 +228,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Sidekiq queue not draining (instance {{ $labels.instance }})
+        summary: GitLab Sidekiq queue not draining{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Sidekiq queue {{ $labels.name }} has had a persistent backlog of {{ $value }} jobs for 30 minutes, suggesting a stuck or crashed worker class rather than transient load.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Frequent runner auth failures may indicate expired tokens or misconfigured runners.
@@ -238,5 +238,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab CI runner authentication failures (instance {{ $labels.instance }})
+        summary: GitLab CI runner authentication failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab CI runners are experiencing authentication failures on {{ $labels.instance }} ({{ $value }} failures).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

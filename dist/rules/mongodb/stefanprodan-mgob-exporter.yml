@@ -11,5 +11,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Mgob backup failed (instance {{ $labels.instance }})
+        summary: Mgob backup failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB backup has failed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

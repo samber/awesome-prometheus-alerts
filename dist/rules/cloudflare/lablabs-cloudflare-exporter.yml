@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cloudflare load balancer pool unhealthy (instance {{ $labels.instance }})
+        summary: Cloudflare load balancer pool unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cloudflare load balancer pool {{ $labels.pool_name }} for zone {{ $labels.zone }} is reporting as unhealthy, meaning origin servers behind this pool may be unreachable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudflareHttp5xxErrorRate
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cloudflare http 5xx error rate (instance {{ $labels.instance }})
+        summary: Cloudflare http 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cloudflare high HTTP 5xx error rate (> 5% for domain {{ $labels.zone }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cloudflare http 4xx error rate (instance {{ $labels.instance }})
+        summary: Cloudflare http 4xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cloudflare high HTTP 4xx error rate (> 5% for domain {{ $labels.zone }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 threats per 5m is a rough default; adjust based on your zone's typical traffic and threat baseline.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cloudflare high threat count (instance {{ $labels.instance }})
+        summary: Cloudflare high threat count{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cloudflare zone {{ $labels.zone }} recorded {{ $value }} threats (WAF/DDoS blocks) in the last 5 minutes, which may indicate an ongoing attack.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudflareHighRequestRate
@@ -49,5 +49,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cloudflare high request rate (instance {{ $labels.instance }})
+        summary: Cloudflare high request rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cloudflare zone {{ $labels.zone }} request rate over the last 10 minutes is {{ $value }}% of the preceding 50-minute baseline, indicating an abnormal traffic spike (possible DDoS or misconfigured client).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

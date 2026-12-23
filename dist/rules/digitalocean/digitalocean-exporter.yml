@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: DigitalOcean droplet down (instance {{ $labels.instance }})
+        summary: DigitalOcean droplet down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean droplet {{ $labels.name }} ({{ $labels.id }}) in {{ $labels.region }} is not running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanDatabaseDown
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: DigitalOcean database down (instance {{ $labels.instance }})
+        summary: DigitalOcean database down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean managed database {{ $labels.name }} ({{ $labels.engine }}) in {{ $labels.region }} is offline.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanKubernetesClusterDown
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: DigitalOcean Kubernetes cluster down (instance {{ $labels.instance }})
+        summary: DigitalOcean Kubernetes cluster down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean Kubernetes cluster {{ $labels.name }} ({{ $labels.version }}) in {{ $labels.region }} is not running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanLoadBalancerDown
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: DigitalOcean load balancer down (instance {{ $labels.instance }})
+        summary: DigitalOcean load balancer down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean load balancer {{ $labels.name }} ({{ $labels.ip }}) is not active.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanAccountNotActive
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: DigitalOcean account not active (instance {{ $labels.instance }})
+        summary: DigitalOcean account not active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean account is not active. It may be suspended or locked.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanLoadBalancerNoBackends
@@ -56,7 +56,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean load balancer no backends (instance {{ $labels.instance }})
+        summary: DigitalOcean load balancer no backends{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean load balancer {{ $labels.name }} ({{ $labels.ip }}) has no droplets attached.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanFloatingIpNotAssigned
@@ -65,7 +65,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean floating IP not assigned (instance {{ $labels.instance }})
+        summary: DigitalOcean floating IP not assigned{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean floating IP {{ $labels.ipv4 }} in {{ $labels.region }} is not assigned to any droplet.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanActiveIncidents
@@ -74,7 +74,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean active incidents (instance {{ $labels.instance }})
+        summary: DigitalOcean active incidents{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean platform has {{ $value }} active incident(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: DigitaloceanExporterCollectionErrors
@@ -83,7 +83,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean exporter collection errors (instance {{ $labels.instance }})
+        summary: DigitalOcean exporter collection errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean exporter {{ $labels.collector }} collector has {{ $value }} errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Fires when more than 80% of the account's droplet limit is in use.
@@ -93,7 +93,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean droplet limit approaching (instance {{ $labels.instance }})
+        summary: DigitalOcean droplet limit approaching{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "DigitalOcean account is using {{ $value }}% of its droplet quota.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The $100 threshold is an arbitrary default. Adjust based on your budget.
@@ -103,5 +103,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: DigitalOcean monthly spend high (instance {{ $labels.instance }})
+        summary: DigitalOcean monthly spend high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Estimated total DigitalOcean monthly cost (droplets + volumes + snapshots) is {{ $value }} USD, above the $100 budget threshold.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

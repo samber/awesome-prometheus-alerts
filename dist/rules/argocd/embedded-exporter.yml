@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD service not synced (instance {{ $labels.instance }})
+        summary: ArgoCD service not synced{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Service {{ $labels.name }} run by argo is currently not in sync.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdServiceUnhealthy
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD service unhealthy (instance {{ $labels.instance }})
+        summary: ArgoCD service unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Service {{ $labels.name }} run by argo is currently not healthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdApplicationSyncFailed
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD application sync failed (instance {{ $labels.instance }})
+        summary: ArgoCD application sync failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ArgoCD application {{ $labels.name }} failed to sync (phase {{ $labels.phase }}) in project {{ $labels.project }}, check the application controller logs for the root cause.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdClusterConnectionError
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD cluster connection error (instance {{ $labels.instance }})
+        summary: ArgoCD cluster connection error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ArgoCD lost connection to the managed Kubernetes cluster {{ $labels.server }}, sync operations targeting this cluster will fail until connectivity is restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdGitFetchFailures
@@ -47,7 +47,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD git fetch failures (instance {{ $labels.instance }})
+        summary: ArgoCD git fetch failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ArgoCD is failing to fetch git repository {{ $labels.repo }}, which will block application sync and manifest generation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdHighGrpcErrorRate
@@ -56,7 +56,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD high gRPC error rate (instance {{ $labels.instance }})
+        summary: ArgoCD high gRPC error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of gRPC requests handled by ArgoCD are failing ({{ $value | humanize }}%), indicating degraded health of the API server or repo server.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50 is a rough default; scales with your number of managed apps and sync frequency — adjust based on your workload.
@@ -66,7 +66,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD repo server too many pending requests (instance {{ $labels.instance }})
+        summary: ArgoCD repo server too many pending requests{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ArgoCD repo server has more than 50 requests pending on the repository lock for {{ $labels.repo }}, indicating the repo server is overloaded and manifest generation is being delayed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 30s threshold is a rough default; depends on your repository size and network latency to the git host — adjust based on your baseline.
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD repo server slow git operations (instance {{ $labels.instance }})
+        summary: ArgoCD repo server slow git operations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The 95th percentile duration of git operations against repository {{ $labels.repo }} is above 30 seconds, which can be caused by a large repository, network latency, or an overloaded repo server.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 60s threshold is a rough default; depends on your number of managed apps and manifest complexity — adjust based on your workload.
@@ -86,5 +86,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: ArgoCD application controller slow reconciliation (instance {{ $labels.instance }})
+        summary: ArgoCD application controller slow reconciliation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The 95th percentile application reconciliation duration is above 60 seconds, which can delay drift detection and slow down sync operations across the cluster.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

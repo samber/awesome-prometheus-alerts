@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent unreachable nodes (instance {{ $labels.instance }})
+        summary: Cilium agent unreachable nodes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} node(s). Check network connectivity and node health.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Metric name depends on Cilium version. Use cilium_unreachable_health_endpoints (older) or cilium_node_connectivity_status (1.14+).
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent unreachable health endpoints (instance {{ $labels.instance }})
+        summary: Cilium agent unreachable health endpoints{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} health endpoint(s). Node-to-node health probes are failing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumOperatorExhaustedIpamIps
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium operator exhausted IPAM IPs (instance {{ $labels.instance }})
+        summary: Cilium operator exhausted IPAM IPs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator has no available IPAM IPs. New pods will fail to schedule networking.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Policy denials may be expected behavior. Investigate only if unexpected traffic is being blocked.
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Cilium agent high denied rate (instance {{ $labels.instance }})
+        summary: Cilium agent high denied rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is dropping packets due to policy denial. Verify network policies are correct.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentConntrackTableFull
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium agent conntrack table full (instance {{ $labels.instance }})
+        summary: Cilium agent conntrack table full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} conntrack table is full, causing packet drops. Increase CT map size or investigate connection leaks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentNatTableFull
@@ -59,7 +59,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium agent NAT table full (instance {{ $labels.instance }})
+        summary: Cilium agent NAT table full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} NAT table is full, causing masquerade failures. Increase NAT map size or investigate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumClustermeshRemoteClusterNotReady
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium ClusterMesh remote cluster not ready (instance {{ $labels.instance }})
+        summary: Cilium ClusterMesh remote cluster not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium ClusterMesh remote cluster {{ $labels.target_cluster }} is not ready from {{ $labels.source_cluster }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumClustermeshRemoteClusterFailing
@@ -77,7 +77,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium ClusterMesh remote cluster failing (instance {{ $labels.instance }})
+        summary: Cilium ClusterMesh remote cluster failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium ClusterMesh connectivity to remote cluster {{ $labels.target_cluster }} from {{ $labels.source_cluster }} is failing ({{ $value }} failures).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumKvstoremeshRemoteClusterNotReady
@@ -86,7 +86,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium KVStoreMesh remote cluster not ready (instance {{ $labels.instance }})
+        summary: Cilium KVStoreMesh remote cluster not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium KVStoreMesh remote cluster {{ $labels.target_cluster }} is not ready from {{ $labels.source_cluster }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumKvstoremeshRemoteClusterFailing
@@ -95,7 +95,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium KVStoreMesh remote cluster failing (instance {{ $labels.instance }})
+        summary: Cilium KVStoreMesh remote cluster failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium KVStoreMesh remote cluster {{ $labels.target_cluster }} from {{ $labels.source_cluster }} is experiencing failures ({{ $value }} failures).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumKvstoremeshSyncErrors
@@ -104,7 +104,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cilium KVStoreMesh sync errors (instance {{ $labels.instance }})
+        summary: Cilium KVStoreMesh sync errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium KVStoreMesh from {{ $labels.source_cluster }} is experiencing kvstore sync errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Metric name depends on Cilium version. Use cilium_controllers_failing (older) or cilium_controllers_runs_total (1.14+).
@@ -114,7 +114,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent failing controllers (instance {{ $labels.instance }})
+        summary: Cilium agent failing controllers{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} has {{ $value }} failing controller(s). Check cilium-agent logs for details.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointFailures
@@ -123,7 +123,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent endpoint failures (instance {{ $labels.instance }})
+        summary: Cilium agent endpoint failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} has {{ $value }} endpoint(s) in invalid state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointRegenerationFailures
@@ -132,7 +132,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent endpoint regeneration failures (instance {{ $labels.instance }})
+        summary: Cilium agent endpoint regeneration failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is failing to regenerate endpoints. Network policy enforcement may be stale.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointUpdateFailure
@@ -141,7 +141,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent endpoint update failure (instance {{ $labels.instance }})
+        summary: Cilium agent endpoint update failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is failing K8s endpoint update API calls ({{ $labels.method }} {{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentMapOperationFailures
@@ -150,7 +150,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent map operation failures (instance {{ $labels.instance }})
+        summary: Cilium agent map operation failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} has eBPF map operation failures on {{ $labels.map_name }}. Datapath may be degraded.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Map pressure is a ratio from 0 to 1. At 1.0, the map is full and new entries will be dropped.
@@ -160,7 +160,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent BPF map pressure (instance {{ $labels.instance }})
+        summary: Cilium agent BPF map pressure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} eBPF map {{ $labels.map_name }} is above 90% utilization. Map may become full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentConntrackFailedGarbageCollection
@@ -169,7 +169,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent conntrack failed garbage collection (instance {{ $labels.instance }})
+        summary: Cilium agent conntrack failed garbage collection{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} conntrack garbage collection is failing. Stale entries may accumulate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentHighDropRate
@@ -178,7 +178,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent high drop rate (instance {{ $labels.instance }})
+        summary: Cilium agent high drop rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is dropping packets for reason {{ $labels.reason }}. This indicates infrastructure issues.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentPolicyMapPressure
@@ -187,7 +187,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent policy map pressure (instance {{ $labels.instance }})
+        summary: Cilium agent policy map pressure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} policy BPF map is above 90% utilization. New policies may fail to apply.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentPolicyImportErrors
@@ -196,7 +196,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent policy import errors (instance {{ $labels.instance }})
+        summary: Cilium agent policy import errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is failing to import network policies. Policy enforcement may be incomplete.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 60s is a rough default. Adjust based on cluster size and policy complexity.
@@ -206,7 +206,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent policy implementation delay (instance {{ $labels.instance }})
+        summary: Cilium agent policy implementation delay{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} P99 policy deployment latency exceeds 60 seconds. Endpoints may run with stale policies.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumNode-localHighIdentityAllocation
@@ -215,7 +215,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium node-local high identity allocation (instance {{ $labels.instance }})
+        summary: Cilium node-local high identity allocation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} node-local identity allocation is above 80%. Approaching the 65535 identity limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumClusterHighIdentityAllocation
@@ -224,7 +224,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium cluster high identity allocation (instance {{ $labels.instance }})
+        summary: Cilium cluster high identity allocation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium cluster-wide identity allocation is above 80%. Approaching the maximum identity limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
@@ -234,7 +234,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium operator low available IPAM IPs (instance {{ $labels.instance }})
+        summary: Cilium operator low available IPAM IPs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator IPAM IP pool is over 90% utilized. Allocate more IPs to avoid exhaustion.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The status label was removed from this metric in Cilium v1.13; the counter is only
@@ -246,7 +246,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium operator IPAM interface creation rate high (instance {{ $labels.instance }})
+        summary: Cilium operator IPAM interface creation rate high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator is creating IPAM network interfaces at a high rate. This indicates churn and may correlate with IPAM issues depending on your Cilium version.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentApiErrors
@@ -255,7 +255,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium agent API errors (instance {{ $labels.instance }})
+        summary: Cilium agent API errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} API is returning 5xx errors ({{ $labels.return_code }}). Agent may be unhealthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumHubbleLostEvents
@@ -264,7 +264,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium Hubble lost events (instance {{ $labels.instance }})
+        summary: Cilium Hubble lost events{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium Hubble on {{ $labels.pod }} is losing flow events. Observability data may be incomplete.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default. Some DNS errors may be normal depending on your workload.
@@ -274,7 +274,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cilium Hubble high DNS error rate (instance {{ $labels.instance }})
+        summary: Cilium Hubble high DNS error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium Hubble on {{ $labels.pod }} is observing more than 10% DNS error responses.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointCreateFailure
@@ -283,7 +283,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Cilium agent endpoint create failure (instance {{ $labels.instance }})
+        summary: Cilium agent endpoint create failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is failing CNI endpoint-create calls. New pods may fail to get networking.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentKubernetesClientErrors
@@ -292,5 +292,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Cilium agent Kubernetes client errors (instance {{ $labels.instance }})
+        summary: Cilium agent Kubernetes client errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is receiving errors from K8s API for endpoint {{ $labels.endpoint }} ({{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

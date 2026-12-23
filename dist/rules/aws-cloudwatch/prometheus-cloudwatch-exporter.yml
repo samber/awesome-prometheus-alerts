@@ -18,7 +18,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS EC2 high CPU utilization (instance {{ $labels.instance }})
+        summary: AWS EC2 high CPU utilization{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "EC2 instance {{ $labels.instance_id }} CPU utilization is above 90% ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires RDS CPUUtilization metric configured in the CloudWatch exporter.
@@ -28,7 +28,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS RDS high CPU utilization (instance {{ $labels.instance }})
+        summary: AWS RDS high CPU utilization{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RDS instance {{ $labels.dbinstance_identifier }} CPU utilization is above 90% ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires RDS FreeStorageSpace metric. The threshold of 2GB is a rough default.
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS RDS low free storage space (instance {{ $labels.instance }})
+        summary: AWS RDS low free storage space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RDS instance {{ $labels.dbinstance_identifier }} has less than 2GB free storage ({{ $value }} bytes remaining).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The threshold depends on the RDS instance class. Adjust based on your
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS RDS high database connections (instance {{ $labels.instance }})
+        summary: AWS RDS high database connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RDS instance {{ $labels.dbinstance_identifier }} has {{ $value }} active connections.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires ApplicationELB UnHealthyHostCount metric.
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: AWS ALB unhealthy targets (instance {{ $labels.instance }})
+        summary: AWS ALB unhealthy targets{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ALB {{ $labels.load_balancer }} has {{ $value }} unhealthy target(s) in target group {{ $labels.target_group }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires ApplicationELB HTTPCode_ELB_5XX_Count and RequestCount metrics.
@@ -70,7 +70,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: AWS ALB high 5xx error rate (instance {{ $labels.instance }})
+        summary: AWS ALB high 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ALB {{ $labels.load_balancer }} 5xx error rate is above 5% ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudwatchExporterScrapeError
@@ -79,7 +79,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudWatch exporter scrape error (instance {{ $labels.instance }})
+        summary: CloudWatch exporter scrape error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CloudWatch exporter on {{ $labels.instance }} failed to scrape metrics from AWS CloudWatch API.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5-minute threshold is a rough default; scrape time scales with how many AWS resources and metrics you are monitoring — adjust based on your monitored fleet size.
@@ -89,7 +89,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudWatch exporter slow scrape (instance {{ $labels.instance }})
+        summary: CloudWatch exporter slow scrape{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CloudWatch exporter on {{ $labels.instance }} scrape is taking more than 5 minutes ({{ $value }}s). Consider reducing the number of metrics or splitting across multiple exporters.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # CloudWatch API calls cost money (~$0.01 per 1000 GetMetricData requests).
@@ -100,7 +100,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudWatch API high request rate (instance {{ $labels.instance }})
+        summary: CloudWatch API high request rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CloudWatch exporter on {{ $labels.instance }} is making {{ $value }} API calls per minute to namespace {{ $labels.namespace }}. This can lead to high AWS costs.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires SQS ApproximateNumberOfMessagesVisible metric. The threshold of 1000
@@ -111,7 +111,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS SQS queue messages visible (instance {{ $labels.instance }})
+        summary: AWS SQS queue messages visible{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQS queue {{ $labels.queue_name }} has {{ $value }} messages waiting to be processed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires SQS ApproximateAgeOfOldestMessage metric.
@@ -121,7 +121,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS SQS message age too old (instance {{ $labels.instance }})
+        summary: AWS SQS message age too old{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQS queue {{ $labels.queue_name }} has messages older than 1 hour ({{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires ApplicationELB TargetResponseTime metric.
@@ -131,7 +131,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS ALB high target response time (instance {{ $labels.instance }})
+        summary: AWS ALB high target response time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ALB {{ $labels.load_balancer }} average target response time is above 2 seconds ({{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Requires Lambda Errors and Invocations metrics.
@@ -141,5 +141,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: AWS Lambda high error rate (instance {{ $labels.instance }})
+        summary: AWS Lambda high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Lambda function {{ $labels.function_name }} error rate is above 5% ({{ $value }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

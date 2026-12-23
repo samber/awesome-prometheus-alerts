@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Velero backup storage location unavailable (instance {{ $labels.instance }})
+        summary: Velero backup storage location unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero backup storage location {{ $labels.backup_location_name }} is unavailable. Backups to it fail until Velero can reach the object storage again (credentials, bucket, network).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Manual backups have an empty schedule label.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero backup failed (instance {{ $labels.instance }})
+        summary: Velero backup failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero backup of schedule {{ $labels.schedule }} failed. Check `velero backup logs` for the cause (storage location, plugin or API errors).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VeleroBackupPartiallyFailed
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero backup partially failed (instance {{ $labels.instance }})
+        summary: Velero backup partially failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero backup of schedule {{ $labels.schedule }} finished with errors on some items. The backup is incomplete; check `velero backup describe --details`.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VeleroVolumeSnapshotFailed
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero volume snapshot failed (instance {{ $labels.instance }})
+        summary: Velero volume snapshot failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero failed to snapshot {{ $value | printf \"%.0f\" }} volume(s) for schedule {{ $labels.schedule }} in the last hour. Persistent volume data is missing from the backup.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VeleroCsiSnapshotFailed
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero CSI snapshot failed (instance {{ $labels.instance }})
+        summary: Velero CSI snapshot failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero failed to take {{ $value | printf \"%.0f\" }} CSI volume snapshot(s) for schedule {{ $labels.schedule }} in the last hour. Check the VolumeSnapshotClass and the CSI driver.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: VeleroRestoreFailed
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero restore failed (instance {{ $labels.instance }})
+        summary: Velero restore failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Velero restore failed. Check `velero restore logs` for the cause.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # velero_repo_maintenance_failure_total exists since Velero v1.18.
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero repository maintenance failed (instance {{ $labels.instance }})
+        summary: Velero repository maintenance failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Velero maintenance job for repository {{ $labels.repository_name }} failed. Without maintenance the repository keeps unreferenced data and keeps growing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 25h fits a daily schedule. Set it a bit above the interval of your slowest schedule.
@@ -80,5 +80,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Velero no recent successful backup (instance {{ $labels.instance }})
+        summary: Velero no recent successful backup{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Schedule {{ $labels.schedule }} has had no successful Velero backup for {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

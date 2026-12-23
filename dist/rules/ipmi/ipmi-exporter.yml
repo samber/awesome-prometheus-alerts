@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI chassis power off (instance {{ $labels.instance }})
+        summary: IPMI chassis power off{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI reports chassis power is off on {{ $labels.instance }}. The server may have shut down unexpectedly.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The ipmi_up metric is per-collector. A value of 0 means the collector could not retrieve data from the BMC.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI collector down (instance {{ $labels.instance }})
+        summary: IPMI collector down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI collector {{ $labels.collector }} on {{ $labels.instance }} failed to scrape sensor data. Check FreeIPMI tools and BMC connectivity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI collector flapping (instance {{ $labels.instance }})
+        summary: IPMI collector flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI collector on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # SEL storage is typically very limited (e.g., 16KB). When full, new events may be dropped.
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI SEL almost full (instance {{ $labels.instance }})
+        summary: IPMI SEL almost full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI System Event Log on {{ $labels.instance }} has only {{ printf \"%.0f\" $value }} bytes free. Clear the SEL to prevent loss of new events.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiTemperatureSensorCritical
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI temperature sensor critical (instance {{ $labels.instance }})
+        summary: IPMI temperature sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI temperature sensor {{ $labels.name }} on {{ $labels.instance }} is in critical state. Immediate attention required to prevent hardware damage.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiFanSpeedSensorCritical
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI fan speed sensor critical (instance {{ $labels.instance }})
+        summary: IPMI fan speed sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI fan sensor {{ $labels.name }} on {{ $labels.instance }} is in critical state. A fan may have failed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiFanSpeedZero
@@ -69,7 +69,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI fan speed zero (instance {{ $labels.instance }})
+        summary: IPMI fan speed zero{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI fan {{ $labels.name }} on {{ $labels.instance }} reports 0 RPM. The fan may have failed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiVoltageSensorCritical
@@ -78,7 +78,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI voltage sensor critical (instance {{ $labels.instance }})
+        summary: IPMI voltage sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI voltage sensor {{ $labels.name }} on {{ $labels.instance }} is in critical state. Power supply or motherboard issue possible.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiCurrentSensorCritical
@@ -87,7 +87,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI current sensor critical (instance {{ $labels.instance }})
+        summary: IPMI current sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI current sensor {{ $labels.name }} on {{ $labels.instance }} is in critical state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiPowerSensorCritical
@@ -96,7 +96,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI power sensor critical (instance {{ $labels.instance }})
+        summary: IPMI power sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI power sensor {{ $labels.name }} on {{ $labels.instance }} is in critical state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches any sensor type not covered by the specific temperature/fan/voltage/current/power alerts.
@@ -106,7 +106,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI generic sensor critical (instance {{ $labels.instance }})
+        summary: IPMI generic sensor critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI sensor {{ $labels.name }} (type={{ $labels.type }}) on {{ $labels.instance }} is in critical state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The metric uses inverted logic: 1=no fault, 0=fault detected.
@@ -116,7 +116,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI chassis drive fault (instance {{ $labels.instance }})
+        summary: IPMI chassis drive fault{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI reports a drive fault on {{ $labels.instance }}. Check disk health.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The metric uses inverted logic: 1=no fault, 0=fault detected.
@@ -126,7 +126,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: IPMI chassis cooling fault (instance {{ $labels.instance }})
+        summary: IPMI chassis cooling fault{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI reports a cooling/fan fault on {{ $labels.instance }}. Check fans and airflow.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # State values: 0=nominal, 1=warning, 2=critical. Thresholds are defined in the BMC firmware.
@@ -136,7 +136,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI temperature sensor warning (instance {{ $labels.instance }})
+        summary: IPMI temperature sensor warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI temperature sensor {{ $labels.name }} on {{ $labels.instance }} is in warning state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiFanSpeedSensorWarning
@@ -145,7 +145,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI fan speed sensor warning (instance {{ $labels.instance }})
+        summary: IPMI fan speed sensor warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI fan sensor {{ $labels.name }} on {{ $labels.instance }} is in warning state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiVoltageSensorWarning
@@ -154,7 +154,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI voltage sensor warning (instance {{ $labels.instance }})
+        summary: IPMI voltage sensor warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI voltage sensor {{ $labels.name }} on {{ $labels.instance }} is in warning state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiCurrentSensorWarning
@@ -163,7 +163,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI current sensor warning (instance {{ $labels.instance }})
+        summary: IPMI current sensor warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI current sensor {{ $labels.name }} on {{ $labels.instance }} is in warning state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IpmiPowerSensorWarning
@@ -172,5 +172,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: IPMI power sensor warning (instance {{ $labels.instance }})
+        summary: IPMI power sensor warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "IPMI power sensor {{ $labels.name }} on {{ $labels.instance }} is in warning state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

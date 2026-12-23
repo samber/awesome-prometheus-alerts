@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PGBouncer down (instance {{ $labels.instance }})
+        summary: PGBouncer down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PGBouncer instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PGBouncer flapping (instance {{ $labels.instance }})
+        summary: PGBouncer flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PGBouncer on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PgbouncerMaxConnections
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PGBouncer max connections (instance {{ $labels.instance }})
+        summary: PGBouncer max connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The number of PGBouncer client connections has reached max_client_conn.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PgbouncerServerConnectionSaturationCritical
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PGBouncer server connection saturation critical (instance {{ $labels.instance }})
+        summary: PGBouncer server connection saturation critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "User connection capacity on {{ $labels.instance }} is above 90% ({{ $value | printf \"%.2f\" }}%), meaning PGBouncer is about to exhaust its configured max_user_connections limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 200 is a rough default; adjust based on your configured pgbouncer pool_size and backend database capacity.
@@ -52,7 +52,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PGBouncer active connections (instance {{ $labels.instance }})
+        summary: PGBouncer active connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PGBouncer pools are filling up\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 20 is a rough default; queue depth depends on your traffic volume relative to configured pool_size — adjust based on your workload.
@@ -62,7 +62,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PGBouncer clients waiting for connection (instance {{ $labels.instance }})
+        summary: PGBouncer clients waiting for connection{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} client connections are queued in pool {{ $labels.database }}/{{ $labels.user }} waiting for a server connection, indicating pool exhaustion.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PgbouncerServerConnectionSaturationWarning
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PGBouncer server connection saturation warning (instance {{ $labels.instance }})
+        summary: PGBouncer server connection saturation warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "User connection capacity on {{ $labels.instance }} is above 80% ({{ $value | printf \"%.2f\" }}%), meaning PGBouncer is nearing its configured max_user_connections limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 15s threshold is a rough default; depends on your configured pool_size and backend database capacity — adjust based on your workload.
@@ -81,5 +81,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PGBouncer high client wait time (instance {{ $labels.instance }})
+        summary: PGBouncer high client wait time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The oldest queued client in pool {{ $labels.database }}/{{ $labels.user }} has been waiting {{ $value }}s for a server connection, which may indicate pool saturation or slow backend performance.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

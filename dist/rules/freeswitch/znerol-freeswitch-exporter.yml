@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Freeswitch down (instance {{ $labels.instance }})
+        summary: Freeswitch down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Freeswitch {{ $labels.instance }} is unresponsive.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Freeswitch flapping (instance {{ $labels.instance }})
+        summary: Freeswitch flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Freeswitch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: FreeswitchSessionsCritical
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Freeswitch Sessions Critical (instance {{ $labels.instance }})
+        summary: Freeswitch Sessions Critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High sessions usage on {{ $labels.instance }}: {{ $value | printf \"%.2f\"}}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: FreeswitchSessionsWarning
@@ -40,5 +40,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Freeswitch Sessions Warning (instance {{ $labels.instance }})
+        summary: Freeswitch Sessions Warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High sessions usage on {{ $labels.instance }}: {{ $value | printf \"%.2f\"}}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

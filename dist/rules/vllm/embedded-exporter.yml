@@ -14,7 +14,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM KV cache almost full (> 90%) (instance {{ $labels.instance }})
+        summary: vLLM KV cache almost full (> 90%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "KV cache usage of {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizePercentage }}. New requests wait in the queue and running ones get preempted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Raise --gpu-memory-utilization, lower --max-num-seqs or add replicas.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM requests preempted (instance {{ $labels.instance }})
+        summary: vLLM requests preempted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "vLLM is preempting {{ $value | humanize }} requests/s for {{ $labels.model_name }} on {{ $labels.instance }}. Preempted requests are recomputed because the KV cache ran out.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10 waiting requests is arbitrary. The right value depends on --max-num-seqs and on how much queueing your clients tolerate.
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM requests queueing (instance {{ $labels.instance }})
+        summary: vLLM requests queueing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} requests are waiting for {{ $labels.model_name }} on {{ $labels.instance }}. The engine is saturated.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The `error` finish reason only exists in recent vLLM releases. Older versions do not emit it and the rule stays silent.
@@ -44,7 +44,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM request errors (instance {{ $labels.instance }})
+        summary: vLLM request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of {{ $labels.model_name }} requests on {{ $labels.instance }} finish with an internal error (returned as HTTP 500).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2s is a rough default. Acceptable TTFT depends on prompt length, model size and your SLO, adjust based on your baseline.
@@ -54,7 +54,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM high time to first token (instance {{ $labels.instance }})
+        summary: vLLM high time to first token{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Time to first token p95 for {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Aborts are client driven (timeouts, cancelled streams, users closing the tab), so the 5% threshold depends on your clients' timeout settings.
@@ -64,5 +64,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: vLLM high abort ratio (instance {{ $labels.instance }})
+        summary: vLLM high abort ratio{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of {{ $labels.model_name }} requests on {{ $labels.instance }} are aborted before completion, usually clients timing out or disconnecting.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

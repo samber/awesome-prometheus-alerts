@@ -14,7 +14,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CloudNativePG instance down (instance {{ $labels.instance }})
+        summary: CloudNativePG instance down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL of cluster {{ $labels.cluster }} is not accepting connections on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -25,7 +25,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CloudNativePG instance flapping (instance {{ $labels.instance }})
+        summary: CloudNativePG instance flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CloudNativePG instance on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The designated primary of a replica cluster that only restores WAL from an object store has no WAL receiver either.
@@ -35,7 +35,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CloudNativePG replica not streaming (instance {{ $labels.instance }})
+        summary: CloudNativePG replica not streaming{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replica {{ $labels.instance }} is in recovery but its WAL receiver is not running. It no longer receives changes from the primary.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The query reports 0 when the replica has replayed everything it received, so an idle primary does not raise the lag.
@@ -46,7 +46,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudNativePG replication lag (> 5m) (instance {{ $labels.instance }})
+        summary: CloudNativePG replication lag (> 5m){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replica {{ $labels.instance }} replays WAL {{ $value | humanizeDuration }} behind the primary.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudnativepgInactiveReplicationSlot
@@ -55,7 +55,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudNativePG inactive replication slot (instance {{ $labels.instance }})
+        summary: CloudNativePG inactive replication slot{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replication slot {{ $labels.slot_name }} on {{ $labels.instance }} has been inactive for 30 minutes and holds back {{ $value | humanize1024 }}B of WAL. The WAL volume keeps growing until the slot is used or dropped.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudnativepgWalArchivingFailing
@@ -64,7 +64,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CloudNativePG WAL archiving failing (instance {{ $labels.instance }})
+        summary: CloudNativePG WAL archiving failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The last WAL archiving attempt on {{ $labels.instance }} failed and no segment was archived since. Point-in-time recovery stops at the last archived segment and pg_wal keeps growing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10 segments is arbitrary. Adjust it to your write rate.
@@ -74,7 +74,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CloudNativePG WAL segments waiting for archive (> 10) (instance {{ $labels.instance }})
+        summary: CloudNativePG WAL segments waiting for archive (> 10){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | printf \"%.0f\" }} WAL segments on {{ $labels.instance }} are waiting to be archived.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudnativepgInstanceFenced
@@ -83,7 +83,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: CloudNativePG instance fenced (instance {{ $labels.instance }})
+        summary: CloudNativePG instance fenced{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Instance {{ $labels.instance }} has been fenced for 15 minutes. PostgreSQL is stopped on it until the fencing annotation is removed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CloudnativepgMetricsCollectionErrors
@@ -92,5 +92,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: CloudNativePG metrics collection errors (instance {{ $labels.instance }})
+        summary: CloudNativePG metrics collection errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The last metrics collection on {{ $labels.instance }} failed. Some cnpg_* series may be missing or stale.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

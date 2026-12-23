@@ -14,7 +14,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: LiteLLM provider spend over budget (instance {{ $labels.instance }})
+        summary: LiteLLM provider spend over budget{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cumulative spend for an LLM provider has exceeded the daily budget threshold. Replace the regex `(claude-|anthropic/).*` with your provider's model-name pattern. Useful as a soft-warning when `provider_budget_config` hard-cap is unavailable or disabled.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% threshold is a rough default; failures mix downstream provider outages (infra-side) with client-side auth/quota issues, and baselines vary by which LLM provider/model you route to — adjust based on your baseline.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: LiteLLM proxy failed requests rate high (instance {{ $labels.instance }})
+        summary: LiteLLM proxy failed requests rate high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "LiteLLM proxy is returning failed responses to clients (>5% error rate over 5min). Investigate downstream LLM provider availability or auth issues.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10s threshold is a rough default; end-to-end latency depends heavily on which downstream LLM provider/model you route to — adjust based on your baseline.
@@ -34,5 +34,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: LiteLLM request latency p95 high (instance {{ $labels.instance }})
+        summary: LiteLLM request latency p95 high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "LiteLLM request total latency p95 exceeds 10 seconds over 5min. Check downstream LLM provider response-times and proxy queue-depth.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

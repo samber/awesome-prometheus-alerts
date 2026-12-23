@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy HTTP slowing down (instance {{ $labels.instance }})
+        summary: HAProxy HTTP slowing down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HAProxy backend average total time over the last 1024 requests is above 1s on {{ $labels.proxy }} - {{ $value | printf \"%.2f\"}}s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyDroppingLogs
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy dropping logs (instance {{ $labels.instance }})
+        summary: HAProxy dropping logs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HAProxy {{ $labels.instance }} is dropping log messages, which usually indicates the syslog/logging backend cannot keep up or is unreachable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyBackendHealthcheckFlapping
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy backend healthcheck flapping (instance {{ $labels.instance }})
+        summary: HAProxy backend healthcheck flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Backend {{ $labels.proxy }} on {{ $labels.instance }} has servers repeatedly transitioning between UP and DOWN health-check states, which points to unstable health checks or a flaky network path rather than a hard failure.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyServerHealthcheckFlapping
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy server healthcheck flapping (instance {{ $labels.instance }})
+        summary: HAProxy server healthcheck flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Server {{ $labels.server }} on {{ $labels.instance }} is repeatedly transitioning between UP and DOWN health-check states, which may indicate an unstable backend node or overly sensitive health-check thresholds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy high HTTP 4xx error rate backend (instance {{ $labels.instance }})
+        summary: HAProxy high HTTP 4xx error rate backend{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.proxy }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyHighHttp5xxErrorRateBackend
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy high HTTP 5xx error rate backend (instance {{ $labels.instance }})
+        summary: HAProxy high HTTP 5xx error rate backend{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 5xx (> 5%) on backend {{ $labels.proxy }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy high HTTP 4xx error rate server (instance {{ $labels.instance }})
+        summary: HAProxy high HTTP 4xx error rate server{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyHighHttp5xxErrorRateServer
@@ -77,7 +77,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy high HTTP 5xx error rate server (instance {{ $labels.instance }})
+        summary: HAProxy high HTTP 5xx error rate server{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyServerResponseErrors
@@ -86,7 +86,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy server response errors (instance {{ $labels.instance }})
+        summary: HAProxy server response errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many response errors to {{ $labels.server }} server (> 5%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
@@ -96,7 +96,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy backend connection errors (instance {{ $labels.instance }})
+        summary: HAProxy backend connection errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many connection errors to {{ $labels.proxy }} backend (> 100 req/s). Request throughput may be too high.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
@@ -106,7 +106,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAProxy server connection errors (instance {{ $labels.instance }})
+        summary: HAProxy server connection errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many connection errors to {{ $labels.proxy }} (> 100 req/s). Request throughput may be too high.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyBackendMaxActiveSession>80%
@@ -115,7 +115,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy backend max active session > 80% (instance {{ $labels.instance }})
+        summary: HAProxy backend max active session > 80%{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Session limit from backend {{ $labels.proxy }} reached 80% of limit - {{ $value | printf \"%.2f\"}}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyPendingRequests
@@ -124,7 +124,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy pending requests (instance {{ $labels.instance }})
+        summary: HAProxy pending requests{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some HAProxy requests are pending on {{ $labels.proxy }} - {{ $value | printf \"%.2f\"}}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; retry rate correlates with backend health and traffic volume — adjust based on your workload.
@@ -134,7 +134,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy retry high (instance {{ $labels.instance }})
+        summary: HAProxy retry high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High rate of retry on {{ $labels.proxy }} - {{ $value | printf \"%.2f\"}}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyServerHealthcheckFailure
@@ -143,7 +143,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy server healthcheck failure (instance {{ $labels.instance }})
+        summary: HAProxy server healthcheck failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some server healthcheck are failing on {{ $labels.server }} ({{ $value }} in the last 1m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyHasNoAliveBackends
@@ -152,7 +152,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: HAproxy has no alive backends (instance {{ $labels.instance }})
+        summary: HAproxy has no alive backends{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HAProxy has no alive active or backup backends for {{ $labels.proxy }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; blocked-request volume correlates with your exposure to scans/attacks and the false-positive rate of your security rules — adjust based on your baseline.
@@ -162,5 +162,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: HAProxy frontend security blocked requests (instance {{ $labels.instance }})
+        summary: HAProxy frontend security blocked requests{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HAProxy is blocking requests for security reason\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

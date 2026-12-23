@@ -11,8 +11,8 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: eBPF exporter no enabled configs (instance {{ $labels.instance }})
-        description: "eBPF exporter has no enabled configurations. No eBPF programs are being run. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: eBPF exporter no enabled configs{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "eBPF exporter has no enabled configurations. No eBPF programs are being run.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The exporter uses loose attachment: if a program fails to load (missing BTF, kernel incompatibility), it sets this metric to 0 and continues running.
     - alert: EbpfExporterProgramNotAttached
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: eBPF exporter program not attached (instance {{ $labels.instance }})
+        summary: eBPF exporter program not attached{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "eBPF program {{ $labels.id }} failed to attach. The program is not collecting data. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EbpfExporterDecoderErrors
@@ -30,5 +30,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: eBPF exporter decoder errors (instance {{ $labels.instance }})
+        summary: eBPF exporter decoder errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "eBPF exporter is experiencing decoder errors for config {{ $labels.config }}. Kernel data is not being correctly transformed into labels. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

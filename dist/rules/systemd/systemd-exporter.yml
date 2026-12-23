@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd unit tasks near limit (instance {{ $labels.instance }})
+        summary: Systemd unit tasks near limit{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd unit {{ $labels.name }} is using {{ $value | humanizePercentage }} of its task limit. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 100 connections is arbitrary. Adjust to your workload.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd socket high connections (instance {{ $labels.instance }})
+        summary: Systemd socket high connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd socket {{ $labels.name }} has {{ $value }} active connections. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SystemdServiceCrashLooping
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Systemd service crash looping (instance {{ $labels.instance }})
+        summary: Systemd service crash looping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd service {{ $labels.name }} has restarted {{ $value }} times in the last hour. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SystemdUnitFailed
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd unit failed (instance {{ $labels.instance }})
+        summary: Systemd unit failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd unit {{ $labels.name }} has entered failed state. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Many units are legitimately inactive. You must adjust the name=~ filter to match your critical services.
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd unit inactive (instance {{ $labels.instance }})
+        summary: Systemd unit inactive{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd unit {{ $labels.name }} is inactive. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 refused connections in 5m is a rough default; refusal volume correlates with your socket's connection load and configured Backlog= — adjust based on your traffic pattern.
@@ -59,7 +59,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd socket refused connections (instance {{ $labels.instance }})
+        summary: Systemd socket refused connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd socket {{ $labels.name }} is refusing connections. ({{ $value }} refused in last 5m, instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Triggers if timer hasn't fired in 24 hours. Adjust threshold per timer schedule.
@@ -69,5 +69,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Systemd timer missed trigger (instance {{ $labels.instance }})
+        summary: Systemd timer missed trigger{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Systemd timer {{ $labels.name }} has not triggered for over 24 hours. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

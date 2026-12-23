@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nomad job failed (instance {{ $labels.instance }})
+        summary: Nomad job failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new failed allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadJobLost
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nomad job lost (instance {{ $labels.instance }})
+        summary: Nomad job lost{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new lost allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadJobQueued
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nomad job queued (instance {{ $labels.instance }})
+        summary: Nomad job queued{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nomad job {{ $labels.job }} has {{ $value }} queued allocations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadBlockedEvaluation
@@ -39,5 +39,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Nomad blocked evaluation (instance {{ $labels.instance }})
+        summary: Nomad blocked evaluation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nomad has {{ $value }} blocked evaluations. The cluster may lack resources to place allocations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

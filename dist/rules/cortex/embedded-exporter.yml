@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex not connected to Alertmanager (instance {{ $labels.instance }})
+        summary: Cortex not connected to Alertmanager{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex not connected to Alertmanager (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex Alertmanager state replication failing (instance {{ $labels.instance }})
+        summary: Cortex Alertmanager state replication failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex Alertmanager {{ $labels.instance }} is failing to replicate its state to replicas, risking loss of silence/notification state on failover.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexRulerMissedEvaluations
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cortex ruler missed evaluations (instance {{ $labels.instance }})
+        summary: Cortex ruler missed evaluations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ruler {{ $labels.instance }} is missing {{ printf \"%.2f\" $value }}% of evaluation iterations for rule group {{ $labels.rule_group }}, meaning alerting/recording rules are not evaluated on schedule.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex compactor has not uploaded blocks (instance {{ $labels.instance }})
+        summary: Cortex compactor has not uploaded blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex compactor {{ $labels.instance }} has not uploaded any compacted block to storage in the last 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex notifications are being dropped (instance {{ $labels.instance }})
+        summary: Cortex notifications are being dropped{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex notifications are being dropped due to errors (instance {{ $labels.instance }}, {{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex notification errors (instance {{ $labels.instance }})
+        summary: Cortex notification errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex is failing when sending alert notifications (instance {{ $labels.instance }}, {{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # for: 5m tolerates transient ring-membership flapping during rolling restarts and deploys.
@@ -70,7 +70,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ingester unhealthy (instance {{ $labels.instance }})
+        summary: Cortex ingester unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex has an unhealthy ingester\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is > 1 rather than > 0: a single momentarily queued query for 5 minutes
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex frontend queries stuck (instance {{ $labels.instance }})
+        summary: Cortex frontend queries stuck{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are queued up queries in query-frontend.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexRequestErrors
@@ -90,7 +90,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex request errors (instance {{ $labels.instance }})
+        summary: Cortex request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexKvStoreFailure
@@ -99,7 +99,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex KV store failure (instance {{ $labels.instance }})
+        summary: Cortex KV store failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex {{ $labels.pod }} is failing to talk to the ring KV store {{ $labels.kv_name }} (etcd/consul/memberlist), which ring-based components rely on to coordinate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexQuery-schedulerQueriesStuck
@@ -108,7 +108,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex query-scheduler queries stuck (instance {{ $labels.instance }})
+        summary: Cortex query-scheduler queries stuck{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are {{ $value }} queued up queries in Cortex query-scheduler {{ $labels.job }}, indicating queriers are not keeping up or are unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The job regex matches the official cortex Helm chart and <namespace>/<component> jobs. Adjust it if you deploy otherwise.
@@ -118,7 +118,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ingester has not shipped blocks (instance {{ $labels.instance }})
+        summary: Cortex ingester has not shipped blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ingester {{ $labels.instance }} has not shipped any TSDB block to long-term storage in the last 4 hours despite ingesting samples, risking data loss if it crashes before flushing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexIngesterTsdbWalCorrupted
@@ -127,7 +127,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ingester TSDB WAL corrupted (instance {{ $labels.instance }})
+        summary: Cortex ingester TSDB WAL corrupted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ingester {{ $labels.instance }} detected a corrupted TSDB WAL or checkpoint, which can lead to loss of unflushed samples.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -137,7 +137,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ingester TSDB WAL writes failing (instance {{ $labels.instance }})
+        summary: Cortex ingester TSDB WAL writes failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ingester {{ $labels.instance }} is failing to write samples to the TSDB WAL, which protects against data loss on crash/restart.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -147,7 +147,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ingester TSDB head compaction failing (instance {{ $labels.instance }})
+        summary: Cortex ingester TSDB head compaction failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ingester {{ $labels.instance }} is failing to compact its TSDB head into a block, which should never happen repeatedly and may lead to unbounded memory growth.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 30 minutes. Adjust based on your sync interval.
@@ -157,7 +157,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex store-gateway bucket sync failure (instance {{ $labels.instance }})
+        summary: Cortex store-gateway bucket sync failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex store-gateway {{ $labels.instance }} has not successfully synced the storage bucket in the last 30 minutes, meaning it may serve stale or incomplete results for historical block queries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 24-hour threshold is a rough default; depends on your ingestion volume and configured compaction schedule — adjust based on your workload.
@@ -167,7 +167,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex compactor has not run compaction (instance {{ $labels.instance }})
+        summary: Cortex compactor has not run compaction{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex compactor {{ $labels.instance }} has not successfully run a compaction in the last 24 hours, meaning TSDB blocks are not being merged and deduplicated.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -177,7 +177,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex Alertmanager ring check failing (instance {{ $labels.instance }})
+        summary: Cortex Alertmanager ring check failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex Alertmanager {{ $labels.instance }} is unable to check tenant ownership via the ring, which can cause misrouted or dropped alert notifications.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexRulerTooManyFailedPushes
@@ -186,7 +186,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex ruler too many failed pushes (instance {{ $labels.instance }})
+        summary: Cortex ruler too many failed pushes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ruler {{ $labels.instance }} is failing to push {{ printf \"%.2f\" $value }}% of write requests when writing rule evaluation results back to Cortex.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -196,7 +196,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex Alertmanager state persist failing (instance {{ $labels.instance }})
+        summary: Cortex Alertmanager state persist failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex Alertmanager {{ $labels.instance }} is unable to persist full state snapshots to remote storage, risking loss of silences and notification state on restart.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexRuntimeConfigReloadFailure
@@ -205,7 +205,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex runtime config reload failure (instance {{ $labels.instance }})
+        summary: Cortex runtime config reload failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex {{ $labels.job }} failed to reload its runtime configuration (limits overrides, etc.). This is distinct from ruler-specific rule group reloads.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
@@ -215,7 +215,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cortex Alertmanager config sync failing (instance {{ $labels.instance }})
+        summary: Cortex Alertmanager config sync failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex Alertmanager {{ $labels.instance }} is failing to read tenant configurations from storage.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexRulerConfigurationReloadFailure
@@ -224,5 +224,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cortex ruler configuration reload failure (instance {{ $labels.instance }})
+        summary: Cortex ruler configuration reload failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cortex ruler configuration reload failure (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

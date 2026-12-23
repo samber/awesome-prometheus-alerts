@@ -13,7 +13,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go GC CPU fraction high (instance {{ $labels.instance }})
+        summary: Go GC CPU fraction high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go GC is consuming too much CPU (> 5%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # go_memstats_sys_bytes is the total memory obtained from the OS by the Go runtime, not total host memory.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go memory usage high (instance {{ $labels.instance }})
+        summary: Go memory usage high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go heap allocation is using most of the runtime's reserved memory (> 90%), indicating the process may need more memory or has a leak\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. Adjust based on your application's normal object count.
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go heap objects count high (instance {{ $labels.instance }})
+        summary: Go heap objects count high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go heap has too many live objects (> 10M), high GC pressure\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Alerts when heap in-use grows by more than 10MB/s sustained over 10 minutes.
@@ -45,7 +45,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go heap in-use growing (instance {{ $labels.instance }})
+        summary: Go heap in-use growing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go heap in-use memory is growing steadily, potential memory leak or under-sized heap\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1GB/s allocation rate is a rough default; depends on your app's allocation-heavy code paths — adjust based on your baseline.
@@ -55,7 +55,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go memory leak (instance {{ $labels.instance }})
+        summary: Go memory leak{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go application has sustained high allocation rate (> 1GB/s), potential memory leak\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1GB is a rough default; stack memory scales with your goroutine count and recursion depth — adjust based on your workload.
@@ -65,7 +65,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go stack memory high (instance {{ $labels.instance }})
+        summary: Go stack memory high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go stack memory usage is high (> 1GB), likely excessive goroutines or deep recursion\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. High-concurrency servers may legitimately run thousands of goroutines. Adjust to match your baseline.
@@ -75,7 +75,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go goroutine count high (instance {{ $labels.instance }})
+        summary: Go goroutine count high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go application has too many goroutines (> 1000), potential goroutine leak\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # quantile="1" is the maximum observed GC pause in the current summary window, not p99.
@@ -86,7 +86,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go GC duration high (instance {{ $labels.instance }})
+        summary: Go GC duration high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go GC pause duration is too high (max > 1s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is workload-dependent. Applications with heavy CGo or blocking I/O may legitimately use more OS threads. Adjust to match your baseline.
@@ -96,7 +96,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go thread count high (instance {{ $labels.instance }})
+        summary: Go thread count high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go OS thread count is high (> 500), potential blocking syscall or CGo leak\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A threshold of 100/s only catches catastrophic leaks (30k goroutines in 5m). 10/s catches gradual leaks (~3k in 5m).
@@ -107,5 +107,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Go goroutine spike (instance {{ $labels.instance }})
+        summary: Go goroutine spike{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go goroutine count is growing rapidly ({{ $value | printf \"%.0f\" }} goroutines/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

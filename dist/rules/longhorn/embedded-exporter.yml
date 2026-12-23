@@ -15,7 +15,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Longhorn volume faulted (instance {{ $labels.instance }})
+        summary: Longhorn volume faulted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is faulted. No healthy replica is left and the data is unavailable until a replica is salvaged.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LonghornVolumeRead-only
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Longhorn volume read-only (instance {{ $labels.instance }})
+        summary: Longhorn volume read-only{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The filesystem of Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) was remounted read-only, usually after an I/O error. Writes from the workload fail until it is remounted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A node that is down has no longhorn-manager to report it, so the rule compares the node count with the nodes that report ready.
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Longhorn node down (instance {{ $labels.instance }})
+        summary: Longhorn node down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} Longhorn node(s) are not ready. Replicas on them are unavailable and volumes with replicas there run degraded.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10m covers a normal replica rebuild. Raise it for large volumes.
@@ -44,7 +44,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn volume degraded (instance {{ $labels.instance }})
+        summary: Longhorn volume degraded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is degraded. At least one replica is missing or rebuilding.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LonghornDiskNotReady
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn disk not ready (instance {{ $labels.instance }})
+        summary: Longhorn disk not ready{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn disk {{ $labels.disk }} on node {{ $labels.node }} is not ready ({{ $labels.condition_reason }}). No replica can be scheduled on it.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 85% is arbitrary. Adjust it to the storage over-provisioning and minimal available settings.
@@ -63,7 +63,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn disk almost full (instance {{ $labels.instance }})
+        summary: Longhorn disk almost full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn disk {{ $labels.disk }} on node {{ $labels.node }} is {{ $value | humanizePercentage }} full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # longhorn_disk_health exists since Longhorn v1.11 and only for disks with SMART data.
@@ -73,7 +73,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn disk unhealthy (instance {{ $labels.instance }})
+        summary: Longhorn disk unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn disk {{ $labels.disk }} on node {{ $labels.node }} failed its SMART health check. Move the replicas off it and replace the disk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LonghornBackupFailed
@@ -82,7 +82,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn backup failed (instance {{ $labels.instance }})
+        summary: Longhorn backup failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn backup {{ $labels.backup }} of volume {{ $labels.volume }} is in error state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # longhorn_volume_last_backup_at exists since Longhorn v1.11. It is 0 for a volume that was never backed up, which this rule ignores.
@@ -93,5 +93,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Longhorn volume backup too old (instance {{ $labels.instance }})
+        summary: Longhorn volume backup too old{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The last successful backup of Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is {{ $value | humanizeDuration }} old.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

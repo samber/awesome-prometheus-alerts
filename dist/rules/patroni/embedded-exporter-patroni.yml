@@ -12,5 +12,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Patroni has no Leader (instance {{ $labels.instance }})
+        summary: Patroni has no Leader{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A leader node (neither primary nor standby) cannot be found inside the cluster {{ $labels.scope }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

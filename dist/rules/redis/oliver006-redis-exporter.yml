@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis down (instance {{ $labels.instance }})
+        summary: Redis down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis instance is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis flapping (instance {{ $labels.instance }})
+        summary: Redis flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisMissingMaster
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis missing master (instance {{ $labels.instance }})
+        summary: Redis missing master{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis cluster has no node marked as master.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1m delay allows a restart without triggering an alert.
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis too many masters (instance {{ $labels.instance }})
+        summary: Redis too many masters{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis cluster has too many nodes marked as master.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisDisconnectedSlaves
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis disconnected slaves (instance {{ $labels.instance }})
+        summary: Redis disconnected slaves{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis not replicating for all slaves. Consider reviewing the redis replication status.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisReplicationBroken
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis replication broken (instance {{ $labels.instance }})
+        summary: Redis replication broken{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis instance lost a slave\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisClusterStateNotOk
@@ -69,7 +69,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis cluster state not ok (instance {{ $labels.instance }})
+        summary: Redis cluster state not ok{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Redis Cluster reports a non-ok state, meaning it is unable to serve queries, typically because hash slots are unassigned or too many nodes are down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisMasterLinkDown
@@ -78,7 +78,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis master link down (instance {{ $labels.instance }})
+        summary: Redis master link down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis replica {{ $labels.instance }} has lost its connection to master {{ $labels.master_host }}:{{ $labels.master_port }} and is no longer receiving updates.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisClusterSlotFail
@@ -87,7 +87,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis cluster slot fail (instance {{ $labels.instance }})
+        summary: Redis cluster slot fail{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some hash slots of the Redis Cluster are marked as FAIL, meaning part of the keyspace is unreachable and requires manual intervention or a failover.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The exporter must be started with --include-system-metrics flag or REDIS_EXPORTER_INCL_SYSTEM_METRICS=true environment variable.
@@ -97,7 +97,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis out of system memory (instance {{ $labels.instance }})
+        summary: Redis out of system memory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis is running out of system memory (> 90%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisOutOfConfiguredMaxmemory
@@ -106,7 +106,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis out of configured maxmemory (instance {{ $labels.instance }})
+        summary: Redis out of configured maxmemory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis is running out of configured maxmemory (> 90%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisClusterFlapping
@@ -115,7 +115,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis cluster flapping (instance {{ $labels.instance }})
+        summary: Redis cluster flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Changes have been detected in Redis replica connection. This can occur when replica nodes lose connection to the master and reconnect (a.k.a flapping).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisTooManyConnections
@@ -124,7 +124,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis too many connections (instance {{ $labels.instance }})
+        summary: Redis too many connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis is running out of connections (> 90% used)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 connections is a rough default; the expected minimum depends heavily on your application's usage pattern — adjust based on your baseline. Non-application connections (monitoring, admin/CLI sessions, replication) also keep a baseline count above zero even when the app itself is idle.
@@ -134,7 +134,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis not enough connections (instance {{ $labels.instance }})
+        summary: Redis not enough connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis instance should have more connections (> 5)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 rejected connections in 1m is a rough default; rejection volume correlates with your traffic load relative to the configured maxclients limit — adjust based on your workload.
@@ -144,7 +144,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis rejected connections (instance {{ $labels.instance }})
+        summary: Redis rejected connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some connections to Redis has been rejected\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisClusterSlotPfail
@@ -153,7 +153,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Redis cluster slot pfail (instance {{ $labels.instance }})
+        summary: Redis cluster slot pfail{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some hash slots of the Redis Cluster are tentatively marked as PFAIL (possibly failing), an early warning sign of node problems before they escalate to a hard FAIL state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 48 hours is a rough default; how often a backup is needed depends on your backup/retention policy and data-loss tolerance — adjust based on your workflow.
@@ -163,5 +163,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Redis missing backup (instance {{ $labels.instance }})
+        summary: Redis missing backup{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis has not been backed up for 48 hours\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

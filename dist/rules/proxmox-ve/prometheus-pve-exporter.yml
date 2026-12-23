@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PVE node down (instance {{ $labels.instance }})
+        summary: PVE node down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE node {{ $labels.id }} is down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Loss of quorum means the cluster cannot make decisions about VM placement
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PVE cluster not quorate (instance {{ $labels.instance }})
+        summary: PVE cluster not quorate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE cluster has lost quorum.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This alert triggers for all VMs and containers that are not running.
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE VM/CT down (instance {{ $labels.instance }})
+        summary: PVE VM/CT down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE guest {{ $labels.id }} is not running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # prometheus-pve-exporter answers HTTP 500 when the Proxmox API call fails, so up drops to 0.
@@ -45,7 +45,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PVE API down (instance {{ $labels.instance }})
+        summary: PVE API down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE API is unreachable from the exporter for target {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PVE API flapping (instance {{ $labels.instance }})
+        summary: PVE API flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PVE API on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveHighCpuUsage
@@ -66,7 +66,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE high CPU usage (instance {{ $labels.instance }})
+        summary: PVE high CPU usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE CPU usage is above 90% on {{ $labels.id }}. Current value: {{ $value | printf \"%.2f\" }}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveHighMemoryUsage
@@ -75,7 +75,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE high memory usage (instance {{ $labels.instance }})
+        summary: PVE high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE memory usage is above 90% on {{ $labels.id }}. Current value: {{ $value | printf \"%.2f\" }}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveStorageAlmostFull
@@ -84,7 +84,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PVE storage almost full (instance {{ $labels.instance }})
+        summary: PVE storage almost full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE storage {{ $labels.id }} is above 95% used. Current value: {{ $value | printf \"%.2f\" }}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveStorageFillingUp
@@ -93,7 +93,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE storage filling up (instance {{ $labels.instance }})
+        summary: PVE storage filling up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE storage {{ $labels.id }} is above 80% used. Current value: {{ $value | printf \"%.2f\" }}%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveReplicationFailed
@@ -102,7 +102,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE replication failed (instance {{ $labels.instance }})
+        summary: PVE replication failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE replication for {{ $labels.id }} has {{ $value }} failed sync(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PveGuestNotBackedUp
@@ -111,5 +111,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PVE guest not backed up (instance {{ $labels.instance }})
+        summary: PVE guest not backed up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} Proxmox VE guest(s) are not covered by any backup job.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

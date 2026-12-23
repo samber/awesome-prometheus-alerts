@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Traefik service down (instance {{ $labels.instance }})
+        summary: Traefik service down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "All servers of Traefik service {{ $labels.service }} are down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by service (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Traefik high HTTP 4xx error rate service (instance {{ $labels.instance }})
+        summary: Traefik high HTTP 4xx error rate service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Traefik service 4xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TraefikHighHttp5xxErrorRateService
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Traefik high HTTP 5xx error rate service (instance {{ $labels.instance }})
+        summary: Traefik high HTTP 5xx error rate service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Traefik service 5xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TraefikCertificateExpiringImminently
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Traefik certificate expiring imminently (instance {{ $labels.instance }})
+        summary: Traefik certificate expiring imminently{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 7 days and must be renewed urgently.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Traefik v3 removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Traefik config reload failure (instance {{ $labels.instance }})
+        summary: Traefik config reload failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Traefik dynamic configuration reload is failing on {{ $labels.job }}, so recent routing and provider configuration changes may not be applied.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TraefikCertificateExpiringSoon
@@ -60,5 +60,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Traefik certificate expiring soon (instance {{ $labels.instance }})
+        summary: Traefik certificate expiring soon{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 14 days.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

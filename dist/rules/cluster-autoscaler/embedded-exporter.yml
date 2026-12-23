@@ -13,7 +13,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cluster Autoscaler main loop stalled (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler main loop stalled{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Cluster Autoscaler main loop has not run for {{ $value | humanizeDuration }}. No scale-up or scale-down happens while it is stuck.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerClusterNotSafeToAutoscale
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Cluster Autoscaler cluster not safe to autoscale (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler cluster not safe to autoscale{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cluster Autoscaler considers the cluster unhealthy (too many unready nodes) and stopped scaling it.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerNodeCountNearMaximum(>80%)
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler node count near maximum (> 80%) (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler node count near maximum (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The cluster has {{ $value | printf \"%.0f\" }}% of the nodes its node groups allow. Cluster Autoscaler cannot add nodes past the maximum.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerNodeGroupAtMaximumSize
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler node group at maximum size (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler node group at maximum size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Node group {{ $labels.node_group }} is at its maximum size, so Cluster Autoscaler cannot scale it up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerNodeGroupUnhealthy
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler node group unhealthy (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler node group unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cluster Autoscaler considers node group {{ $labels.node_group }} unhealthy (too many unready or unregistered nodes) and does not scale it.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerUnschedulablePods
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler unschedulable pods (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler unschedulable pods{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | printf \"%.0f\" }} pod(s) have stayed unschedulable for 15 minutes. Check the pod constraints, the node group limits and the failed scale-ups.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerFailedScale-up
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler failed scale-up (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler failed scale-up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cluster Autoscaler failed to scale up {{ $value | printf \"%.0f\" }} time(s) in the last 15 minutes ({{ $labels.reason }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerErrors
@@ -76,5 +76,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Cluster Autoscaler errors (instance {{ $labels.instance }})
+        summary: Cluster Autoscaler errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | printf \"%.0f\" }} Cluster Autoscaler loops failed with {{ $labels.type }} errors in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

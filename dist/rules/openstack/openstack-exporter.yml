@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenStack exporter down (instance {{ $labels.instance }})
+        summary: OpenStack exporter down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The OpenStack exporter is down. OpenStack cloud metrics are no longer being collected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenStack exporter flapping (instance {{ $labels.instance }})
+        summary: OpenStack exporter flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenStack exporter on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaAgentDown
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenStack Nova agent down (instance {{ $labels.instance }})
+        summary: OpenStack Nova agent down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nova agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNeutronAgentDown
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenStack Neutron agent down (instance {{ $labels.instance }})
+        summary: OpenStack Neutron agent down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Neutron agent {{ $labels.hostname }} ({{ $labels.service }}) is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackCinderAgentDown
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: OpenStack Cinder agent down (instance {{ $labels.instance }})
+        summary: OpenStack Cinder agent down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cinder agent {{ $labels.hostname }} ({{ $labels.service }}) is down in zone {{ $labels.zone }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The threshold of 90% is a rough default. Adjust based on your overcommit ratio and workload patterns.
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack hypervisor high vCPU usage (instance {{ $labels.instance }})
+        summary: OpenStack hypervisor high vCPU usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Hypervisor {{ $labels.hostname }} vCPU usage is above 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The threshold of 90% is a rough default. Adjust based on your overcommit ratio and workload patterns.
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack hypervisor high memory usage (instance {{ $labels.instance }})
+        summary: OpenStack hypervisor high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Hypervisor {{ $labels.hostname }} memory usage is above 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackHypervisorHighDiskUsage
@@ -80,7 +80,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack hypervisor high disk usage (instance {{ $labels.instance }})
+        summary: OpenStack hypervisor high disk usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Hypervisor {{ $labels.hostname }} local disk usage is above 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackCinderPoolLowFreeCapacity
@@ -89,7 +89,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Cinder pool low free capacity (instance {{ $labels.instance }})
+        summary: OpenStack Cinder pool low free capacity{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cinder storage pool {{ $labels.name }} has less than 10% free capacity\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNeutronSubnetIpPoolExhaustion
@@ -98,7 +98,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Neutron subnet IP pool exhaustion (instance {{ $labels.instance }})
+        summary: OpenStack Neutron subnet IP pool exhaustion{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Subnet {{ $labels.subnet_name }} on network {{ $labels.network_name }} has used over 90% of its IP pool\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNeutronFloatingIpsAssociatedButNotActive
@@ -107,7 +107,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Neutron floating IPs associated but not active (instance {{ $labels.instance }})
+        summary: OpenStack Neutron floating IPs associated but not active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} floating IPs are associated to a private IP but are not in ACTIVE state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNeutronRoutersNotActive
@@ -116,7 +116,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Neutron routers not active (instance {{ $labels.instance }})
+        summary: OpenStack Neutron routers not active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} Neutron routers are not in ACTIVE state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNeutronPortsWithoutIps
@@ -125,7 +125,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Neutron ports without IPs (instance {{ $labels.instance }})
+        summary: OpenStack Neutron ports without IPs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} active ports have no IP addresses assigned\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackLoadBalancerNotOnline
@@ -134,7 +134,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack load balancer not online (instance {{ $labels.instance }})
+        summary: OpenStack load balancer not online{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Load balancer {{ $labels.name }} ({{ $labels.id }}) operating status is {{ $labels.operating_status }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaInstancesInErrorState
@@ -143,7 +143,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Nova instances in ERROR state (instance {{ $labels.instance }})
+        summary: OpenStack Nova instances in ERROR state{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} Nova instances are in ERROR state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackCinderVolumesInErrorState
@@ -152,7 +152,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Cinder volumes in error state (instance {{ $labels.instance }})
+        summary: OpenStack Cinder volumes in error state{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} Cinder volumes are in an error state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This alert factors in the allocation ratio to compute effective capacity.
@@ -163,7 +163,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack placement resource high usage (instance {{ $labels.instance }})
+        summary: OpenStack placement resource high usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Resource {{ $labels.resourcetype }} on host {{ $labels.hostname }} usage exceeds 90% of its allocation\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A value of -1 for limits_vcpus_max means unlimited quota (no limit set).
@@ -173,7 +173,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Nova tenant vCPU quota nearly exhausted (instance {{ $labels.instance }})
+        summary: OpenStack Nova tenant vCPU quota nearly exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tenant {{ $labels.tenant }} has used over 90% of its vCPU quota\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaTenantMemoryQuotaNearlyExhausted
@@ -182,7 +182,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Nova tenant memory quota nearly exhausted (instance {{ $labels.instance }})
+        summary: OpenStack Nova tenant memory quota nearly exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tenant {{ $labels.tenant }} has used over 90% of its memory quota\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaTenantInstanceQuotaNearlyExhausted
@@ -191,7 +191,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Nova tenant instance quota nearly exhausted (instance {{ $labels.instance }})
+        summary: OpenStack Nova tenant instance quota nearly exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tenant {{ $labels.tenant }} has used over 90% of its instance quota\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackCinderTenantVolumeQuotaNearlyExhausted
@@ -200,5 +200,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: OpenStack Cinder tenant volume quota nearly exhausted (instance {{ $labels.instance }})
+        summary: OpenStack Cinder tenant volume quota nearly exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tenant {{ $labels.tenant }} has used over 90% of its volume storage quota\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Windows Server CPU Usage (instance {{ $labels.instance }})
+        summary: Windows Server CPU Usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU Usage is more than 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerMemoryUsage
@@ -20,7 +20,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Windows Server memory Usage (instance {{ $labels.instance }})
+        summary: Windows Server memory Usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memory usage is more than 90%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerDiskSpaceUsage
@@ -29,7 +29,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Windows Server disk Space Usage (instance {{ $labels.instance }})
+        summary: Windows Server disk Space Usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk usage is more than 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerDiskDriveStatus
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Windows Server disk drive Status (instance {{ $labels.instance }})
+        summary: Windows Server disk drive Status{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Physical disk {{ $labels.name }} on {{ $labels.instance }} is reporting a status other than OK, which can indicate an imminent physical disk failure or a degraded array member.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1s threshold is a rough default; acceptable round-trip time depends on your network topology (local NTP server vs internet-based) — adjust based on your baseline.
@@ -48,7 +48,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Windows Server NTP client delay (instance {{ $labels.instance }})
+        summary: Windows Server NTP client delay{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "NTP round-trip delay between {{ $labels.instance }} and its time source exceeds 1 second, which reduces time synchronization accuracy and may point to network issues.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerCollectorError
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Windows Server collector Error (instance {{ $labels.instance }})
+        summary: Windows Server collector Error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Collector {{ $labels.collector }} was not successful\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerServiceStatus
@@ -66,7 +66,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Windows Server service Status (instance {{ $labels.instance }})
+        summary: Windows Server service Status{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Windows Service state is not OK\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WindowsServerClockOffset
@@ -75,5 +75,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Windows Server clock offset (instance {{ $labels.instance }})
+        summary: Windows Server clock offset{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "System clock on {{ $labels.instance }} is offset from its configured time source by more than 1 second, which can break Kerberos authentication, Active Directory replication and log correlation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

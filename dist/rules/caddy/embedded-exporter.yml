@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Caddy Reverse Proxy Down (instance {{ $labels.instance }})
+        summary: Caddy Reverse Proxy Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Caddy reverse proxy upstream {{ $labels.upstream }} is unhealthy\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Caddy high HTTP 4xx error rate service (instance {{ $labels.instance }})
+        summary: Caddy high HTTP 4xx error rate service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Caddy service 4xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CaddyHighHttp5xxErrorRateService
@@ -30,5 +30,5 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Caddy high HTTP 5xx error rate service (instance {{ $labels.instance }})
+        summary: Caddy high HTTP 5xx error rate service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Caddy service 5xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

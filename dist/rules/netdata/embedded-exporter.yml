@@ -12,7 +12,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata high cpu usage (instance {{ $labels.instance }})
+        summary: Netdata high cpu usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata high CPU usage (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataCpuStealNoisyNeighbor
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata CPU steal noisy neighbor (instance {{ $labels.instance }})
+        summary: Netdata CPU steal noisy neighbor{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU steal is > 10%. A noisy neighbor is killing VM performances or a spot instance may be out of credit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataHighMemoryUsage
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata high memory usage (instance {{ $labels.instance }})
+        summary: Netdata high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata high memory usage (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataLowDiskSpace
@@ -39,7 +39,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata low disk space (instance {{ $labels.instance }})
+        summary: Netdata low disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata low disk space (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataPredictedDiskFull
@@ -48,7 +48,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata predicted disk full (instance {{ $labels.instance }})
+        summary: Netdata predicted disk full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata predicted disk full in 24 hours\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataReportedUncorrectableDiskSectors
@@ -57,7 +57,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata reported uncorrectable disk sectors (instance {{ $labels.instance }})
+        summary: Netdata reported uncorrectable disk sectors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Reported uncorrectable disk sectors ({{ $value }} sectors)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataDiskReallocatedSectors
@@ -66,7 +66,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Netdata disk reallocated sectors (instance {{ $labels.instance }})
+        summary: Netdata disk reallocated sectors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk reallocated sectors detected ({{ $value }} sectors)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1024 blocks is a rough default; the expected mismatch count during a RAID scrub scales with array size — adjust based on your array's total capacity.
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata MD mismatch cnt unsynchronized blocks (instance {{ $labels.instance }})
+        summary: Netdata MD mismatch cnt unsynchronized blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RAID Array have unsynchronized blocks\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NetdataDiskCurrentPendingSector
@@ -85,5 +85,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Netdata disk current pending sector (instance {{ $labels.instance }})
+        summary: Netdata disk current pending sector{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk current pending sector\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

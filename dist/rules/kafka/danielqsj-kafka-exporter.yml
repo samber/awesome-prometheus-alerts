@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Kafka topics replicas (instance {{ $labels.instance }})
+        summary: Kafka topics replicas{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Kafka consumer group lag (instance {{ $labels.instance }})
+        summary: Kafka consumer group lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KafkaConsumerGroupLagIncreasing
@@ -31,5 +31,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Kafka consumer group lag increasing (instance {{ $labels.instance }})
+        summary: Kafka consumer group lag increasing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka consumer group {{ $labels.consumergroup }} lag on topic {{ $labels.topic }} is continuously increasing over the last 15 minutes, meaning the consumer is falling further behind even though the absolute lag threshold hasn't been crossed yet.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

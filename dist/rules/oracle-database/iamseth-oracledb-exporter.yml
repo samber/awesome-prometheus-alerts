@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Oracle DB down (instance {{ $labels.instance }})
+        summary: Oracle DB down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Oracle DB flapping (instance {{ $labels.instance }})
+        summary: Oracle DB flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle DB on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OracleDbTablespaceFull(>95%)
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Oracle DB tablespace full (> 95%) (instance {{ $labels.instance }})
+        summary: Oracle DB tablespace full (> 95%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database tablespace {{ $labels.tablespace }} is critically full on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OracleDbTablespaceReachingCapacity(>85%)
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB tablespace reaching capacity (> 85%) (instance {{ $labels.instance }})
+        summary: Oracle DB tablespace reaching capacity (> 85%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database tablespace {{ $labels.tablespace }} is above 85% usage on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is workload-dependent. Adjust 85% to suit your environment.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB sessions reaching limit (> 85%) (instance {{ $labels.instance }})
+        summary: Oracle DB sessions reaching limit (> 85%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database session utilization is above 85% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is workload-dependent. Adjust 85% to suit your environment.
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB processes reaching limit (> 85%) (instance {{ $labels.instance }})
+        summary: Oracle DB processes reaching limit (> 85%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database process utilization is above 85% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A high rollback rate (>20%) often indicates application-level issues such as deadlocks, constraint violations, or poorly designed transactions.
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB high user rollbacks (instance {{ $labels.instance }})
+        summary: Oracle DB high user rollbacks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database on {{ $labels.instance }} has a high rollback rate ({{ $value }}% of transactions are rolled back)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is highly workload-dependent. Adjust 200 to suit your environment.
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB too many active sessions (instance {{ $labels.instance }})
+        summary: Oracle DB too many active sessions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database on {{ $labels.instance }} has too many active user sessions (current value: {{ $value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The metric from v$waitclassmetric is already a normalized rate (centiseconds per second). Threshold 300 means 3 seconds of I/O wait per second of wall time.
@@ -91,5 +91,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Oracle DB high wait time (user I/O) (instance {{ $labels.instance }})
+        summary: Oracle DB high wait time (user I/O){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database on {{ $labels.instance }} is experiencing high user I/O wait time\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

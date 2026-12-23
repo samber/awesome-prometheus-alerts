@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SQL Server down (instance {{ $labels.instance }})
+        summary: SQL Server down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQL server instance is down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SQL Server flapping (instance {{ $labels.instance }})
+        summary: SQL Server flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQL Server on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SqlServerDeadlock
@@ -32,5 +32,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SQL Server deadlock (instance {{ $labels.instance }})
+        summary: SQL Server deadlock{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQL Server {{ $labels.instance }} is experiencing deadlocks ({{ $value }}/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

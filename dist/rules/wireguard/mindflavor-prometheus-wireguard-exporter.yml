@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: WireGuard peer handshake never established (instance {{ $labels.instance }})
+        summary: WireGuard peer handshake never established{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has never completed a handshake. Check peer configuration and network connectivity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The threshold of 300 seconds (5 minutes) is a rough default. WireGuard peers that are idle but reachable
@@ -24,7 +24,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: WireGuard peer handshake too old (instance {{ $labels.instance }})
+        summary: WireGuard peer handshake too old{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has not had a handshake for over 5 minutes. The tunnel may be down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This alert fires when a peer has a recent handshake but zero traffic flow.
@@ -36,5 +36,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: WireGuard no traffic on peer (instance {{ $labels.instance }})
+        summary: WireGuard no traffic on peer{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has had no traffic for 15 minutes despite an active handshake.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

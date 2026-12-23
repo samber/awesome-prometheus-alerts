@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Memcached down (instance {{ $labels.instance }})
+        summary: Memcached down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Memcached flapping (instance {{ $labels.instance }})
+        summary: Memcached flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # High memory usage is expected if the cache is well-utilized. This alert fires when it approaches the configured limit, which may cause evictions.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached memory usage high (> 90%) (instance {{ $labels.instance }})
+        summary: Memcached memory usage high (> 90%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached memory usage is above 90% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MemcachedConnectionLimitApproaching(>95%)
@@ -42,7 +42,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Memcached connection limit approaching (> 95%) (instance {{ $labels.instance }})
+        summary: Memcached connection limit approaching (> 95%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached connection usage is above 95% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MemcachedConnectionLimitApproaching(>80%)
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached connection limit approaching (> 80%) (instance {{ $labels.instance }})
+        summary: Memcached connection limit approaching (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached connection usage is above 80% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.05 errors/s is a rough default; OOM error rate depends on your configured memory limit (-m) relative to your working set size and write traffic — adjust based on your workload.
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached out of memory errors (instance {{ $labels.instance }})
+        summary: Memcached out of memory errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached is returning out-of-memory errors on {{ $labels.instance }} ({{ $value }} errors/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A sustained eviction rate indicates memory pressure. Consider increasing memcached memory limit or reducing cache usage. Threshold of 10 evictions/s is a rough default — adjust based on your workload.
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached high eviction rate (instance {{ $labels.instance }})
+        summary: Memcached high eviction rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached is evicting items at a high rate on {{ $labels.instance }} ({{ $value }} evictions/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # A low hit rate may indicate poor cache utilization, incorrect cache keys, or TTLs that are too short. Threshold of 80% is a rough default — adjust based on your workload and access patterns.
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached low cache hit rate (< 80%) (instance {{ $labels.instance }})
+        summary: Memcached low cache hit rate (< 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached cache hit rate is below 80% on {{ $labels.instance }} (current value: {{ $value }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 rejections in 5m is a rough default; rejection volume correlates with your traffic load relative to the configured maxconns limit — adjust based on your workload.
@@ -91,7 +91,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Memcached connections rejected (instance {{ $labels.instance }})
+        summary: Memcached connections rejected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached is rejecting connections on {{ $labels.instance }} ({{ $value }} rejections in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 rejections in 5m is a rough default; depends on how often your application attempts to cache items exceeding your configured max-item-size — adjust based on your workload and item sizing.
@@ -101,5 +101,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Memcached items too large (instance {{ $labels.instance }})
+        summary: Memcached items too large{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memcached is rejecting items exceeding max-item-size on {{ $labels.instance }} ({{ $value }} rejections in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

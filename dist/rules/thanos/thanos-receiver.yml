@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Receive No Upload (instance {{ $labels.instance }})
+        summary: Thanos Receive No Upload{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.instance}} has not uploaded latest data to object storage.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveHttpRequestErrorRateHigh
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Receive Http Request Error Rate High (instance {{ $labels.instance }})
+        summary: Thanos Receive Http Request Error Rate High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to handle {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10s threshold is a rough default; ingestion latency scales with your sample throughput — adjust based on your baseline.
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Thanos Receive Http Request Latency High (instance {{ $labels.instance }})
+        summary: Thanos Receive Http Request Latency High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} has a 99th percentile latency of {{ $value }} seconds for requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveHighReplicationFailures
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive High Replication Failures (instance {{ $labels.instance }})
+        summary: Thanos Receive High Replication Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to replicate {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveHighHashringFileRefreshFailures
@@ -49,7 +49,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive High Hashring File Refresh Failures (instance {{ $labels.instance }})
+        summary: Thanos Receive High Hashring File Refresh Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to refresh hashring file, {{$value | humanize}} of attempts failed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveLimitsHighMetaMonitoringQueriesFailureRate
@@ -58,7 +58,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive Limits High Meta Monitoring Queries Failure Rate (instance {{ $labels.instance }})
+        summary: Thanos Receive Limits High Meta Monitoring Queries Failure Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to execute {{ $value | humanize }}% of its meta-monitoring queries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveTenantLimitedByHeadSeries
@@ -67,7 +67,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive Tenant Limited By Head Series (instance {{ $labels.instance }})
+        summary: Thanos Receive Tenant Limited By Head Series{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is rejecting write requests from tenant {{$labels.tenant}} because it has exceeded its configured head series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveHighForwardRequestFailures
@@ -76,7 +76,7 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Thanos Receive High Forward Request Failures (instance {{ $labels.instance }})
+        summary: Thanos Receive High Forward Request Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to forward {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveConfigReloadFailure
@@ -85,7 +85,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive Config Reload Failure (instance {{ $labels.instance }})
+        summary: Thanos Receive Config Reload Failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} has not been able to reload hashring configurations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveLimitsConfigReloadFailure
@@ -94,5 +94,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Thanos Receive Limits Config Reload Failure (instance {{ $labels.instance }})
+        summary: Thanos Receive Limits Config Reload Failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} has not been able to reload the per-tenant limits configuration file.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

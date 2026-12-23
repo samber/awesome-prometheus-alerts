@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB down (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB down (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB flapping (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB flapping (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicationStatus8
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication Status 8 (instance {{ $labels.instance }})
+        summary: MongoDB replication Status 8{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB Replication set member as seen from another member of the set, is unreachable\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbTooManyConnections(dcu)
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MongoDB too many connections (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB too many connections (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many connections (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication lag (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB replication lag (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mongodb replication lag is more than 10s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicationStatus3
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication Status 3 (instance {{ $labels.instance }})
+        summary: MongoDB replication Status 3{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB Replication set member either perform startup self-checks, or transition from completing a rollback or resync\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicationStatus6
@@ -69,7 +69,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication Status 6 (instance {{ $labels.instance }})
+        summary: MongoDB replication Status 6{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB Replication set member as seen from another member of the set, is not yet known\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicationStatus9
@@ -78,7 +78,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication Status 9 (instance {{ $labels.instance }})
+        summary: MongoDB replication Status 9{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB Replication set member is actively performing a rollback. Data is not available for reads\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicationStatus10
@@ -87,7 +87,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: MongoDB replication Status 10 (instance {{ $labels.instance }})
+        summary: MongoDB replication Status 10{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB Replication set member was once in a replica set but was subsequently removed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10k cursors is a rough default; cursor count scales with your concurrent client and query load — adjust based on your workload.
@@ -97,7 +97,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MongoDB number cursors open (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB number cursors open (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many cursors opened by MongoDB for clients (> 10k)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 timeouts/min is a rough default; scales with your query volume and concurrency — adjust based on your workload.
@@ -107,5 +107,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: MongoDB cursors timeouts (DCU) (instance {{ $labels.instance }})
+        summary: MongoDB cursors timeouts (DCU){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many cursors are timing out ({{ $value }} in the last minute)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

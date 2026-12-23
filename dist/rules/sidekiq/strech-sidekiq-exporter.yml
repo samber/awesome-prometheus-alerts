@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Sidekiq scheduling latency too high (instance {{ $labels.instance }})
+        summary: Sidekiq scheduling latency too high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Sidekiq jobs are taking more than 1min to be picked up. Users may be seeing delays in background processing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 is a rough default; queue depth depends on the balance between job production rate and worker capacity — adjust based on your workload.
@@ -22,5 +22,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Sidekiq queue size (instance {{ $labels.instance }})
+        summary: Sidekiq queue size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Sidekiq queue {{ $labels.name }} is growing ({{ $value }} enqueued jobs)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

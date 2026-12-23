@@ -11,7 +11,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Meilisearch index is empty (instance {{ $labels.instance }})
+        summary: Meilisearch index is empty{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Meilisearch index {{ $labels.index }} has zero documents\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
@@ -21,5 +21,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Meilisearch http response time (instance {{ $labels.instance }})
+        summary: Meilisearch http response time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

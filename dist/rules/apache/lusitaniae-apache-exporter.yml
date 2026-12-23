@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Apache down (instance {{ $labels.instance }})
+        summary: Apache down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Apache down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Apache flapping (instance {{ $labels.instance }})
+        summary: Apache flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Apache on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApacheWorkersLoad
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Apache workers load (instance {{ $labels.instance }})
+        summary: Apache workers load{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Apache workers in busy state approach the max workers count 80% workers busy on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5000ms threshold is a rough default; acceptable response time varies by route and your SLO — adjust based on your baseline.
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Apache response time too high (instance {{ $labels.instance }})
+        summary: Apache response time too high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Apache average response time on {{ $labels.instance }} is {{ $value }}ms over the last 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ApacheRestart
@@ -50,5 +50,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: Apache restart (instance {{ $labels.instance }})
+        summary: Apache restart{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Apache has just been restarted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

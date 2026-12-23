@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PHP-FPM down (instance {{ $labels.instance }})
+        summary: PHP-FPM down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PHP-FPM instance is down on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: PHP-FPM flapping (instance {{ $labels.instance }})
+        summary: PHP-FPM flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PHP-FPM on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Php-fpmMax-childrenReached
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PHP-FPM max-children reached (instance {{ $labels.instance }})
+        summary: PHP-FPM max-children reached{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PHP-FPM reached max children on {{ $labels.instance }} ({{ $value }} times in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Php-fpmListenQueueSaturation
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PHP-FPM listen queue saturation (instance {{ $labels.instance }})
+        summary: PHP-FPM listen queue saturation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PHP-FPM listen queue on {{ $labels.instance }} is at {{ $value | humanizePercentage }} of the socket backlog length, new connections may soon be queued or dropped.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Php-fpmBusyProcessRatioHigh
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PHP-FPM busy process ratio high (instance {{ $labels.instance }})
+        summary: PHP-FPM busy process ratio high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }}% of PHP-FPM processes are active (busy) on {{ $labels.instance }}, the pool is approaching its max_children capacity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # If this fires too often or too rarely, tune your PHP-FPM request_slowlog_timeout setting (which defines what counts as "slow") rather than this 10% ratio threshold.
@@ -60,5 +60,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: PHP-FPM slow requests ratio (instance {{ $labels.instance }})
+        summary: PHP-FPM slow requests ratio{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | humanizePercentage }} of accepted connections on {{ $labels.instance }} exceed request_slowlog_timeout, indicating degraded PHP-FPM response times.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

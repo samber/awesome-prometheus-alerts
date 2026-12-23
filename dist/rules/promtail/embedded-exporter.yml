@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Promtail request errors (instance {{ $labels.instance }})
+        summary: Promtail request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1s p99 latency threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Promtail request latency (instance {{ $labels.instance }})
+        summary: Promtail request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}s 99th percentile latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PromtailFileNotBeingTailed
@@ -30,5 +30,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Promtail file not being tailed (instance {{ $labels.instance }})
+        summary: Promtail file not being tailed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Promtail matched a log file with its configured glob pattern but is not reading any bytes from it, which may indicate a permissions issue or a file watcher problem (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

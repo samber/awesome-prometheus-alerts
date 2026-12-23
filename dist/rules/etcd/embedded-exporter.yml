@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd no Leader (instance {{ $labels.instance }})
+        summary: Etcd no Leader{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd cluster have no leader\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # job=~".*etcd.*" matches the official kube-prometheus-stack Helm chart (kube-etcd job). Adjust it if you deploy otherwise.
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd insufficient members for quorum (instance {{ $labels.instance }})
+        summary: Etcd insufficient members for quorum{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Only {{ $value }} etcd members are reachable, fewer than required for quorum; the cluster will reject writes until quorum is restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1s threshold is a rough default; fsync duration depends on your disk hardware (NVMe vs spinning disk vs network storage) — adjust based on your baseline.
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd high fsync durations critical (instance {{ $labels.instance }})
+        summary: Etcd high fsync durations critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd WAL fsync duration is critically high, 99th percentile is over 1s, which can cause request timeouts and trigger leader elections.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.5s threshold is a rough default; fsync duration depends on your disk hardware (NVMe vs spinning disk vs network storage) — adjust based on your baseline.
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high fsync durations (instance {{ $labels.instance }})
+        summary: Etcd high fsync durations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd WAL fsync duration increasing, 99th percentile is over 0.5s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.25s threshold is a rough default; commit duration depends on your disk hardware and write workload — adjust based on your baseline.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high commit durations (instance {{ $labels.instance }})
+        summary: Etcd high commit durations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd commit duration increasing, 99th percentile is over 0.25s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdDatabaseHighFragmentationRatio
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd database high fragmentation ratio (instance {{ $labels.instance }})
+        summary: Etcd database high fragmentation ratio{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd database in-use size is below 50% of its allocated size ({{ $value | humanizePercentage }}), indicating fragmentation; run 'etcdctl defrag' to reclaim disk space.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdInsufficientMembers
@@ -69,7 +69,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd insufficient Members (instance {{ $labels.instance }})
+        summary: Etcd insufficient Members{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd cluster should have an odd number of members\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
@@ -80,7 +80,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd high number of failed GRPC requests critical (instance {{ $labels.instance }})
+        summary: Etcd high number of failed GRPC requests critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% GRPC request failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x.
@@ -90,7 +90,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd high number of failed HTTP requests critical (instance {{ $labels.instance }})
+        summary: Etcd high number of failed HTTP requests critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% HTTP failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdHighNumberOfLeaderChanges
@@ -99,7 +99,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high number of leader changes (instance {{ $labels.instance }})
+        summary: Etcd high number of leader changes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd leader changed {{ $value }} times during 10 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
@@ -110,7 +110,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high number of failed GRPC requests warning (instance {{ $labels.instance }})
+        summary: Etcd high number of failed GRPC requests warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 1% GRPC request failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Excludes the Defragment method, which is inherently slow and would otherwise trigger
@@ -121,7 +121,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd GRPC requests slow (instance {{ $labels.instance }})
+        summary: Etcd GRPC requests slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GRPC requests slowing down, 99th percentile is over 0.15s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x.
@@ -131,7 +131,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high number of failed HTTP requests warning (instance {{ $labels.instance }})
+        summary: Etcd high number of failed HTTP requests warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 1% HTTP failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This etcd_http_* metric is from the etcd v2 API and does not exist in etcd 3.x. Remove this rule if running etcd 3.x.
@@ -141,7 +141,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd HTTP requests slow (instance {{ $labels.instance }})
+        summary: Etcd HTTP requests slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HTTP requests slowing down, 99th percentile is over 0.15s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.15s threshold is a rough default; round-trip time depends on your network topology between etcd members — adjust based on your baseline.
@@ -151,7 +151,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd member communication slow (instance {{ $labels.instance }})
+        summary: Etcd member communication slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd member communication slowing down, 99th percentile is over 0.15s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdHighNumberOfFailedProposals
@@ -160,7 +160,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd high number of failed proposals (instance {{ $labels.instance }})
+        summary: Etcd high number of failed proposals{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd server got {{ $value }} failed proposals in the past hour\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdPeerCommunicationFailures
@@ -169,7 +169,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd peer communication failures (instance {{ $labels.instance }})
+        summary: Etcd peer communication failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd member is experiencing more than 0.01 failed peer sends per second to peer {{ $labels.To }}, which usually indicates the member is unreachable or network-partitioned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdDatabaseQuotaLowSpace
@@ -178,7 +178,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Etcd database quota low space (instance {{ $labels.instance }})
+        summary: Etcd database quota low space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd database size is above 95% of the configured storage quota ({{ $value }}%); once the quota is reached, etcd stops accepting writes cluster-wide.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdExcessiveDatabaseGrowth
@@ -187,5 +187,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Etcd excessive database growth (instance {{ $labels.instance }})
+        summary: Etcd excessive database growth{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Based on the current write rate over the past 4 hours, the etcd database is predicted to exceed the configured storage quota within the next 4 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Keycloak no successful logins (instance {{ $labels.instance }})
+        summary: Keycloak no successful logins{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "No successful logins in realm {{ $labels.realm }} for the last 15 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 5% is a rough default. Adjust based on your user base and expected error rates.
@@ -23,7 +23,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Keycloak high login failure rate (instance {{ $labels.instance }})
+        summary: Keycloak high login failure rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of login attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default. High refresh token errors may indicate expired sessions or token store issues.
@@ -33,7 +33,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Keycloak high token refresh error rate (instance {{ $labels.instance }})
+        summary: Keycloak high token refresh error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 10% of token refresh attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default. Code-to-token failures may indicate misconfigured OAuth clients or replay attacks.
@@ -43,7 +43,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Keycloak high code-to-token exchange error rate (instance {{ $labels.instance }})
+        summary: Keycloak high code-to-token exchange error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 10% of code-to-token exchanges are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default.
@@ -53,7 +53,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Keycloak high registration failure rate (instance {{ $labels.instance }})
+        summary: Keycloak high registration failure rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 10% of registration attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # keycloak_request_duration is in milliseconds. Threshold of 2000ms (2 seconds) is a rough default.
@@ -63,5 +63,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Keycloak slow request response time (instance {{ $labels.instance }})
+        summary: Keycloak slow request response time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Keycloak {{ $labels.method }} requests are taking more than 2 seconds on average.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

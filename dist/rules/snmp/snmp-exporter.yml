@@ -14,7 +14,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SNMP target down (instance {{ $labels.instance }})
+        summary: SNMP target down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SNMP device {{ $labels.instance }} is unreachable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -25,7 +25,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SNMP target flapping (instance {{ $labels.instance }})
+        summary: SNMP target flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SNMP target on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SnmpInterfaceDown
@@ -34,7 +34,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: SNMP interface down (instance {{ $labels.instance }})
+        summary: SNMP interface down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
@@ -44,7 +44,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SNMP interface high bandwidth usage inbound (instance {{ $labels.instance }})
+        summary: SNMP interface high bandwidth usage inbound{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} inbound utilization is above 80%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
@@ -54,7 +54,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SNMP interface high bandwidth usage outbound (instance {{ $labels.instance }})
+        summary: SNMP interface high bandwidth usage outbound{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} outbound utilization is above 80%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. Adjust based on your network environment.
@@ -64,7 +64,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SNMP interface high inbound error rate (instance {{ $labels.instance }})
+        summary: SNMP interface high inbound error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an inbound error rate above 5%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is a rough default. Adjust based on your network environment.
@@ -74,7 +74,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: SNMP interface high outbound error rate (instance {{ $labels.instance }})
+        summary: SNMP interface high outbound error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} has an outbound error rate above 5%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # sysUpTime is in centiseconds (hundredths of a second).
@@ -84,5 +84,5 @@ groups:
       labels:
         severity: info
       annotations:
-        summary: SNMP device restarted (instance {{ $labels.instance }})
+        summary: SNMP device restarted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SNMP device {{ $labels.instance }} has restarted (uptime < 5 minutes).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

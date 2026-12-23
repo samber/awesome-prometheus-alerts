@@ -14,7 +14,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop Name Node Down (instance {{ $labels.instance }})
+        summary: Hadoop Name Node Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop NameNode service is unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -26,7 +26,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop Name Node flapping (instance {{ $labels.instance }})
+        summary: Hadoop Name Node flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Hadoop Name Node on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # When targets are managed via service discovery, a disappeared target goes stale rather than reporting up==0,
@@ -38,7 +38,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop Resource Manager Down (instance {{ $labels.instance }})
+        summary: Hadoop Resource Manager Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop ResourceManager service is unavailable.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop Resource Manager flapping (instance {{ $labels.instance }})
+        summary: Hadoop Resource Manager flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Hadoop Resource Manager on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopHdfsMissingBlocks
@@ -59,7 +59,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop HDFS Missing Blocks (instance {{ $labels.instance }})
+        summary: Hadoop HDFS Missing Blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HDFS has one or more blocks with no surviving replica, meaning permanent data loss has occurred.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopNodeManagerCpuHigh
@@ -68,7 +68,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop Node Manager CPU High (instance {{ $labels.instance }})
+        summary: Hadoop Node Manager CPU High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "YARN NodeManager CPU utilization is above 80%, which can degrade container scheduling and task execution on this node.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopResourceManagerVcoreUsageHigh
@@ -77,7 +77,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop Resource Manager vCore Usage High (instance {{ $labels.instance }})
+        summary: Hadoop Resource Manager vCore Usage High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "YARN ResourceManager has allocated more than 80% of cluster vCores, indicating the cluster is nearly out of CPU scheduling capacity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopResourceManagerMemoryHigh
@@ -86,7 +86,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop Resource Manager Memory High (instance {{ $labels.instance }})
+        summary: Hadoop Resource Manager Memory High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop ResourceManager is approaching its memory limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopHbaseRegionServerHeapLow
@@ -95,7 +95,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop HBase Region Server Heap Low (instance {{ $labels.instance }})
+        summary: Hadoop HBase Region Server Heap Low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HBase Region Servers are running low on heap space.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopNodeManagerMemoryHigh
@@ -104,7 +104,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop Node Manager Memory High (instance {{ $labels.instance }})
+        summary: Hadoop Node Manager Memory High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "YARN NodeManager has allocated more than 80% of its available memory, risking container scheduling failures on this node.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopHdfsDiskSpaceLow
@@ -113,7 +113,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop HDFS Disk Space Low (instance {{ $labels.instance }})
+        summary: Hadoop HDFS Disk Space Low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Available HDFS disk space is running low.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopMapReduceTaskFailures
@@ -122,7 +122,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Hadoop Map Reduce Task Failures (instance {{ $labels.instance }})
+        summary: Hadoop Map Reduce Task Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There is an unusually high number of MapReduce task failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Decommissioned dead DataNodes are subtracted, so a planned decommission does not fire forever.
@@ -133,7 +133,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop Data Node Out Of Service (instance {{ $labels.instance }})
+        summary: Hadoop Data Node Out Of Service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop DataNode is not sending heartbeats.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopYarnContainerAllocationFailures
@@ -142,7 +142,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop YARN Container Allocation Failures (instance {{ $labels.instance }})
+        summary: Hadoop YARN Container Allocation Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There is a significant number of YARN container allocation failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5000 is a rough default; region count scales with your cluster size and data volume — adjust based on your workload.
@@ -152,7 +152,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop HBase Region Count High (instance {{ $labels.instance }})
+        summary: Hadoop HBase Region Count High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The HBase cluster has an unusually high number of regions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.5s threshold is a rough default; acceptable write latency depends on your storage backend and write workload — adjust based on your baseline.
@@ -162,7 +162,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop HBase Write Requests Latency High (instance {{ $labels.instance }})
+        summary: Hadoop HBase Write Requests Latency High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "HBase Write Requests are experiencing high latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HadoopHdfsVolumeFailures
@@ -171,5 +171,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Hadoop HDFS Volume Failures (instance {{ $labels.instance }})
+        summary: Hadoop HDFS Volume Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more HDFS DataNode storage volumes have failed since the DataNode last started, which is an early sign of failing disks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

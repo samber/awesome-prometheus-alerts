@@ -11,7 +11,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB node down (instance {{ $labels.instance }})
+        summary: CouchDB node down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CouchDB node is not responding (node_up metric is 0) for more than 2 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
@@ -22,7 +22,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB node flapping (instance {{ $labels.instance }})
+        summary: CouchDB node flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CouchDB node on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbAtomMemoryUsageCritical
@@ -31,7 +31,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB atom memory usage critical (instance {{ $labels.instance }})
+        summary: CouchDB atom memory usage critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Atom memory usage is above 90% of limit\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Adjust 65535 to match your system's file descriptor limit (ulimit -n).
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB open OS files critical (instance {{ $labels.instance }})
+        summary: CouchDB open OS files critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CouchDB is using more than 90% of allowed OS file descriptors, may fail to open new files\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbFileDescriptorsHigh
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB file descriptors high (instance {{ $labels.instance }})
+        summary: CouchDB file descriptors high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Process is using more than 85% of allowed file descriptors\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The default max_dbs_open is 500. Adjust the threshold (currently 0.9 * 1000) to match your max_dbs_open setting.
@@ -60,7 +60,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB open databases critical (instance {{ $labels.instance }})
+        summary: CouchDB open databases critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Number of open databases exceeds 90% of node capacity\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Couchdb5xxErrorRatioHigh
@@ -69,7 +69,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB 5xx error ratio high (instance {{ $labels.instance }})
+        summary: CouchDB 5xx error ratio high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of HTTP requests are returning 5xx errors\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100 reads/s is a rough default; depends on your application's query patterns — adjust based on your workload. Note temporary views are inherently inefficient in CouchDB regardless of rate; consider replacing them with permanent views.
@@ -79,7 +79,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB temporary view read rate critical (instance {{ $labels.instance }})
+        summary: CouchDB temporary view read rate critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Temporary view read rate exceeds 100 reads/sec, high risk of performance degradation\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorManagerDied
@@ -88,7 +88,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator manager died (instance {{ $labels.instance }})
+        summary: CouchDB Replicator manager died{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replication manager process has crashed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorQueueProcessDied
@@ -97,7 +97,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator queue process died (instance {{ $labels.instance }})
+        summary: CouchDB Replicator queue process died{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replication queue process has crashed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorReaderProcessDied
@@ -106,7 +106,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator reader process died (instance {{ $labels.instance }})
+        summary: CouchDB Replicator reader process died{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replication reader process has crashed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorFailedToStart
@@ -115,7 +115,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator failed to start (instance {{ $labels.instance }})
+        summary: CouchDB Replicator failed to start{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more replication tasks failed to start\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicationClusterUnstable
@@ -124,7 +124,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB replication cluster unstable (instance {{ $labels.instance }})
+        summary: CouchDB replication cluster unstable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The replication cluster is unstable, replication may be interrupted\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbCriticalLogEntries
@@ -133,7 +133,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB critical log entries (instance {{ $labels.instance }})
+        summary: CouchDB critical log entries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Critical or error log entries detected in the last 5 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorJobsCrashing
@@ -142,7 +142,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator jobs crashing (instance {{ $labels.instance }})
+        summary: CouchDB Replicator jobs crashing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replicator jobs are crashing, indicating replication tasks are failing unexpectedly.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorConnectionOwnerCrashing
@@ -151,7 +151,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator connection owner crashing (instance {{ $labels.instance }})
+        summary: CouchDB Replicator connection owner crashing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replicator HTTP connection owner processes are crashing, which can disrupt replication.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicatorConnectionWorkerCrashing
@@ -160,7 +160,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB Replicator connection worker crashing (instance {{ $labels.instance }})
+        summary: CouchDB Replicator connection worker crashing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replicator HTTP connection worker processes are crashing, which can disrupt replication.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000ms threshold is a rough default; normal request latency depends on your query complexity and dataset size — adjust based on your baseline.
@@ -170,7 +170,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: CouchDB request latency critical (instance {{ $labels.instance }})
+        summary: CouchDB request latency critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Average CouchDB request time is above 1000ms, indicating severe performance degradation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50/s is a rough default; depends on your query patterns and dataset size — adjust based on your workload, or add indexes to reduce full scans.
@@ -180,7 +180,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB Mango queries scanning too many docs (instance {{ $labels.instance }})
+        summary: CouchDB Mango queries scanning too many docs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Mango queries are scanning too many documents, consider adding indexes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbMangoQueriesFailedDueToInvalidIndex
@@ -189,7 +189,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB Mango queries failed due to invalid index (instance {{ $labels.instance }})
+        summary: CouchDB Mango queries failed due to invalid index{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some Mango queries failed to execute because the index was missing or invalid\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000/s is a rough default; depends on your query patterns and dataset size — adjust based on your workload, or add indexes.
@@ -199,7 +199,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB Mango docs examined high (instance {{ $labels.instance }})
+        summary: CouchDB Mango docs examined high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High number of documents examined per Mango queries, consider indexing\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CouchdbReplicationReadFailures
@@ -208,7 +208,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB replication read failures (instance {{ $labels.instance }})
+        summary: CouchDB replication read failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Replication changes feed has failed reads more than 5 times in 5 minutes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Couchdb4xxErrorRateHigh
@@ -217,7 +217,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB 4xx error rate high (instance {{ $labels.instance }})
+        summary: CouchDB 4xx error rate high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CouchDB returned more than 5 4xx HTTP responses in the last 5 minutes, which may indicate client-side issues such as bad requests, authentication failures, or document conflicts.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; replication backlog scales with your replication workload and network — adjust based on your baseline.
@@ -227,7 +227,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB Replicator jobs pending (instance {{ $labels.instance }})
+        summary: CouchDB Replicator jobs pending{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 10 replicator jobs are pending, which may mean replication is falling behind.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 500ms threshold is a rough default; normal request latency depends on your query complexity and dataset size — adjust based on your baseline.
@@ -237,5 +237,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: CouchDB request latency high (instance {{ $labels.instance }})
+        summary: CouchDB request latency high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Average CouchDB request time is above 500ms, indicating degraded performance.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

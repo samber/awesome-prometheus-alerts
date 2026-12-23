@@ -13,8 +13,8 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: GitLab Workhorse high error rate (instance {{ $labels.instance }})
-        description: "GitLab Workhorse on {{ $labels.instance }} is returning more than 10% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab Workhorse high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab Workhorse is returning more than 10% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10s threshold is a rough default; depends on your request mix (large file uploads/downloads vs typical Git operations) — adjust based on your baseline.
     - alert: GitlabWorkhorseHighLatency
@@ -23,8 +23,8 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Workhorse high latency (instance {{ $labels.instance }})
-        description: "GitLab Workhorse on {{ $labels.instance }} p95 request latency is above 10 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: GitLab Workhorse high latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "GitLab Workhorse p95 request latency is above 10 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 100 may need adjustment based on instance size.
     - alert: GitlabWorkhorseHighIn-flightRequests
@@ -33,5 +33,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: GitLab Workhorse high in-flight requests (instance {{ $labels.instance }})
+        summary: GitLab Workhorse high in-flight requests{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Workhorse on {{ $labels.instance }} has {{ $value }} in-flight requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Istio control plane component down (instance {{ $labels.instance }})
+        summary: Istio control plane component down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Istio control plane component {{ $labels.component }} has stopped reporting, disrupting service discovery, configuration propagation, and traffic management across the mesh.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioPilotDuplicateEntry
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Istio Pilot Duplicate Entry (instance {{ $labels.instance }})
+        summary: Istio Pilot Duplicate Entry{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Istio Pilot has detected {{ $value }} duplicate Envoy cluster(s), indicating misconfigured DestinationRules or ServiceEntries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Compares available pods with the deployment's desired replica count. 5m delay tolerates a rolling update.
@@ -32,7 +32,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio Kubernetes gateway availability drop (instance {{ $labels.instance }})
+        summary: Istio Kubernetes gateway availability drop{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Istio ingress gateway has only {{ $value }} available pod(s), fewer than its desired replica count. Inbound traffic will likely be affected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioPilotHighPushErrorRate
@@ -41,7 +41,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio Pilot high push error rate (instance {{ $labels.instance }})
+        summary: Istio Pilot high push error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+. This alert only applies to Istio < 1.8.
@@ -51,7 +51,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio Mixer Prometheus dispatches low (instance {{ $labels.instance }})
+        summary: Istio Mixer Prometheus dispatches low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Number of Mixer dispatches to Prometheus is too low. Istio metrics might not be being exported properly.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 1000 req/s is a rough default. Adjust to your expected peak traffic.
@@ -61,7 +61,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio high total request rate (instance {{ $labels.instance }})
+        summary: Istio high total request rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Global request rate in the service mesh is unusually high ({{ $value | printf \"%.2f\" }} req/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 100 req/s is a rough default. Adjust to your expected baseline traffic. This alert may fire on startup or low-traffic environments.
@@ -71,7 +71,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio low total request rate (instance {{ $labels.instance }})
+        summary: Istio low total request rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Global request rate in the service mesh is unusually low ({{ $value | printf \"%.2f\" }} req/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
@@ -81,7 +81,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio high 4xx error rate (instance {{ $labels.instance }})
+        summary: Istio high 4xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High percentage of HTTP 4xx responses in Istio ({{ $value | printf \"%.1f\" }}% > 5%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioHigh5xxErrorRate
@@ -90,7 +90,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio high 5xx error rate (instance {{ $labels.instance }})
+        summary: Istio high 5xx error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "High percentage of HTTP 5xx responses in Istio ({{ $value | printf \"%.1f\" }}% > 5%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100ms threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
@@ -100,7 +100,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio high request latency (instance {{ $labels.instance }})
+        summary: Istio high request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Istio average request duration is {{ $value }}ms (> 100ms).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1000ms threshold is a rough default; acceptable latency varies by service and your SLO — adjust based on your baseline.
@@ -110,5 +110,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Istio latency 99 percentile (instance {{ $labels.instance }})
+        summary: Istio latency 99 percentile{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Istio p99 request latency is {{ $value }}ms (threshold: 1000ms).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

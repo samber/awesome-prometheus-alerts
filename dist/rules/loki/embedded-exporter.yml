@@ -12,7 +12,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Loki compactor not running compaction (instance {{ $labels.instance }})
+        summary: Loki compactor not running compaction{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Loki compactor in {{ $labels.namespace }} has not completed a successful compaction in over 3 hours (or never since startup), leaving index growth unbounded and retention unenforced.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LokiRequestErrors
@@ -21,7 +21,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Loki request errors (instance {{ $labels.instance }})
+        summary: Loki request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.job }} and {{ $labels.route }} are experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LokiRequestPanic
@@ -30,7 +30,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Loki request panic (instance {{ $labels.instance }})
+        summary: Loki request panic{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $labels.job }} is experiencing {{ $value | humanize }} panic(s) in the last 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 1s p99 latency threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
@@ -40,7 +40,7 @@ groups:
       labels:
         severity: critical
       annotations:
-        summary: Loki request latency (instance {{ $labels.instance }})
+        summary: Loki request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}s 99th percentile latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # job=~".*loki.*" matches the official loki Helm chart. Adjust it if you deploy otherwise.
@@ -50,7 +50,7 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Loki process too many restarts (instance {{ $labels.instance }})
+        summary: Loki process too many restarts{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A loki process had too many restarts (target {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LokiTooManyCompactorsRunning
@@ -59,5 +59,5 @@ groups:
       labels:
         severity: warning
       annotations:
-        summary: Loki too many compactors running (instance {{ $labels.instance }})
+        summary: Loki too many compactors running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than one Loki compactor is running in cluster {{ $labels.cluster }}; the compactor must run as a singleton, or index compaction and retention can be duplicated or corrupted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
