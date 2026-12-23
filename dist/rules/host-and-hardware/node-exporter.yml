@@ -380,8 +380,11 @@ groups:
         summary: Host EDAC Correctable Errors detected (instance {{ $labels.instance }})
         description: "Host {{ $labels.instance }} has had {{ printf \"%.0f\" $value }} correctable memory errors reported by EDAC in the last 1 minute.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The kernel is carried in the release and version labels, so an upgrade starts a new series and changes() sees nothing.
+    # Counts the kernels seen per host in the last hour. The alert resolves itself once the old kernel leaves the [1h] window.
+    # Widen the window if a reboot can take longer than 1h.
     - alert: HostKernelVersionDeviations
-      expr: 'changes(node_uname_info[1h]) > 0'
+      expr: 'count without (release, version) (present_over_time(node_uname_info[1h])) > 1'
       for: 0m
       labels:
         severity: info
