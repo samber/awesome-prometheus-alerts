@@ -30,7 +30,7 @@ tests:
         worker: a
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high job completion time (instance )
+        summary: GitLab Sidekiq high job completion time
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds (100%).\n  VALUE\
           \ = 100\n  LABELS = map[worker:a]"
   - eval_time: 3m
@@ -42,7 +42,7 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high queue latency (instance )
+        summary: GitLab Sidekiq high queue latency
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds (100%).\n\
           \  VALUE = 100\n  LABELS = map[]"
 - name: healthy
@@ -155,7 +155,7 @@ tests:
         worker: a
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high job completion time (instance )
+        summary: GitLab Sidekiq high job completion time
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds (6%).\n  VALUE =\
           \ 6\n  LABELS = map[worker:a]"
   - eval_time: 3m
@@ -167,7 +167,7 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high queue latency (instance )
+        summary: GitLab Sidekiq high queue latency
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds (6%).\n  VALUE\
           \ = 6\n  LABELS = map[]"
 - name: mixed
@@ -208,7 +208,7 @@ tests:
         worker: a
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high job completion time (instance )
+        summary: GitLab Sidekiq high job completion time
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds (100%).\n  VALUE\
           \ = 100\n  LABELS = map[worker:a]"
   - eval_time: 3m
@@ -220,7 +220,7 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high queue latency (instance )
+        summary: GitLab Sidekiq high queue latency
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds (50%).\n \
           \ VALUE = 50\n  LABELS = map[]"
 - name: missing
@@ -293,7 +293,7 @@ tests:
         worker: a
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high job completion time (instance )
+        summary: GitLab Sidekiq high job completion time
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds (100%).\n  VALUE\
           \ = 100\n  LABELS = map[worker:a]"
   - eval_time: 30m
@@ -308,7 +308,7 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high queue latency (instance )
+        summary: GitLab Sidekiq high queue latency
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds (100%).\n\
           \  VALUE = 100\n  LABELS = map[]"
   - eval_time: 30m
@@ -342,7 +342,7 @@ tests:
         worker: a
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high job completion time (instance )
+        summary: GitLab Sidekiq high job completion time
         description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds (100%).\n  VALUE\
           \ = 100\n  LABELS = map[worker:a]"
   - eval_time: 30m
@@ -357,9 +357,29 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: GitLab Sidekiq high queue latency (instance )
+        summary: GitLab Sidekiq high queue latency
         description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds (100%).\n\
           \  VALUE = 100\n  LABELS = map[]"
   - eval_time: 30m
     alertname: GitlabSidekiqHighQueueLatency
     exp_alerts: []
+- name: Sidekiq near its concurrency limit across instances
+  interval: 1m
+  input_series:
+  - series: sidekiq_running_jobs{instance="a",job="sidekiq"}
+    values: '10x15'
+  - series: sidekiq_running_jobs{instance="b",job="sidekiq"}
+    values: '9x15'
+  - series: sidekiq_concurrency{instance="a",job="sidekiq"}
+    values: '10x15'
+  - series: sidekiq_concurrency{instance="b",job="sidekiq"}
+    values: '10x15'
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: GitlabSidekiqQueueTooLarge
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: GitLab Sidekiq queue too large
+        description: "GitLab Sidekiq has 19 running jobs, approaching concurrency limit.\n  VALUE = 19\n  LABELS = map[]"

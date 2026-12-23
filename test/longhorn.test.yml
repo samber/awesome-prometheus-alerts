@@ -59,7 +59,7 @@ tests:
     - exp_labels:
         severity: critical
       exp_annotations:
-        summary: Longhorn node down (instance )
+        summary: Longhorn node down
         description: "1 Longhorn node(s) are not ready. Replicas on them are unavailable and volumes with replicas there run degraded.\n  VALUE = 1\n  LABELS = map[]"
 - name: all nodes ready
   interval: 1m

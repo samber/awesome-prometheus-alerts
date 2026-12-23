@@ -1133,7 +1133,7 @@ groups:
               # Availability
               #
               - name: eBPF exporter no enabled configs
-                description: "eBPF exporter has no enabled configurations. No eBPF programs are being run. (instance {{ $labels.instance }})"
+                description: "eBPF exporter has no enabled configurations. No eBPF programs are being run."
                 query: 'ebpf_exporter_enabled_configs == 0 or absent(ebpf_exporter_enabled_configs)'
                 severity: warning
                 for: 5m
@@ -5133,7 +5133,7 @@ groups:
                 for: 2m
               - name: Kubernetes HPA underutilized
                 description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} is constantly at minimum replicas for 50% of the time. Potential cost saving here.
-                query: "max(quantile_over_time(0.5, kube_horizontalpodautoscaler_status_desired_replicas[1d]) == kube_horizontalpodautoscaler_spec_min_replicas) by (horizontalpodautoscaler) > 3" # allow minimum 3 replicas running
+                query: "max(quantile_over_time(0.5, kube_horizontalpodautoscaler_status_desired_replicas[1d]) == kube_horizontalpodautoscaler_spec_min_replicas) by (namespace, horizontalpodautoscaler) > 3" # allow minimum 3 replicas running
                 severity: info
                 comments: |
                   The 50% time-at-minimum and 3-replica floor are rough defaults; some workloads are intentionally always at minimum — adjust based on your deployment's expected scaling behavior.
@@ -5908,7 +5908,7 @@ groups:
                 for: 5m
               # HTTP request handling
               - name: GitLab high HTTP error rate
-                description: "GitLab is returning more than 5% HTTP 5xx errors on {{ $labels.instance }}."
+                description: "GitLab is returning more than 5% HTTP 5xx errors."
                 query: 'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) * 100 > 5 and sum(rate(http_requests_total[5m])) > 0'
                 severity: critical
                 for: 5m
@@ -5917,7 +5917,7 @@ groups:
                   Check GitLab logs at /var/log/gitlab/ for root cause.
               # Puma web server
               - name: GitLab high HTTP request latency
-                description: "GitLab p95 HTTP request latency on {{ $labels.instance }} is above 10 seconds."
+                description: "GitLab p95 HTTP request latency is above 10 seconds."
                 query: "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 10"
                 severity: warning
                 for: 5m
@@ -5933,7 +5933,7 @@ groups:
                   This metric requires the emit_sidekiq_histogram_metrics feature flag to be enabled.
                   A sustained failure rate indicates background processing issues.
               - name: GitLab Sidekiq queue too large
-                description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit on {{ $labels.instance }}."
+                description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit."
                 query: "sum(sidekiq_running_jobs) >= sum(sidekiq_concurrency) * 0.9"
                 severity: warning
                 for: 10m
@@ -5961,7 +5961,7 @@ groups:
                   This rule measures the percentage of observed waits above that boundary, not an interpolated p95.
               # Database connection pool
               - name: GitLab CI pipeline creation slow
-                description: "GitLab CI pipeline creation p95 latency on {{ $labels.instance }} is above 30 seconds."
+                description: "GitLab CI pipeline creation p95 latency is above 30 seconds."
                 query: "histogram_quantile(0.95, sum(rate(gitlab_ci_pipeline_creation_duration_seconds_bucket[5m])) by (le)) > 30"
                 severity: warning
                 for: 5m
@@ -6017,7 +6017,7 @@ groups:
               # Performance and errors (RED)
               #
               - name: GitLab Workhorse high error rate
-                description: "GitLab Workhorse on {{ $labels.instance }} is returning more than 10% HTTP 5xx errors."
+                description: "GitLab Workhorse is returning more than 10% HTTP 5xx errors."
                 query: 'sum(rate(gitlab_workhorse_http_request_duration_seconds_count{code=~"5.."}[5m])) / sum(rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) * 100 > 10 and sum(rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) > 0'
                 severity: critical
                 for: 5m
@@ -6025,7 +6025,7 @@ groups:
                   Workhorse sits in front of Puma and handles Git HTTP, file uploads, and proxying.
                   Threshold from GitLab Omnibus default rules: 10% for high-traffic instances.
               - name: GitLab Workhorse high latency
-                description: "GitLab Workhorse on {{ $labels.instance }} p95 request latency is above 10 seconds."
+                description: "GitLab Workhorse p95 request latency is above 10 seconds."
                 query: "histogram_quantile(0.95, sum(rate(gitlab_workhorse_http_request_duration_seconds_bucket[5m])) by (le)) > 10"
                 severity: warning
                 for: 5m
@@ -6057,7 +6057,7 @@ groups:
               # Performance and errors (RED)
               #
               - name: GitLab Gitaly resource exhausted
-                description: "Gitaly on {{ $labels.instance }} is returning ResourceExhausted errors, indicating overload ({{ $value }}%)."
+                description: "Gitaly is returning ResourceExhausted errors, indicating overload ({{ $value }}%)."
                 query: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
                 severity: critical
                 for: 5m
@@ -6073,7 +6073,7 @@ groups:
                   When the circuit breaker trips to "open" state, Git operations (push, pull, clone) will fail.
                   Check Gitaly service health and logs.
               - name: GitLab Gitaly high gRPC error rate
-                description: "Gitaly on {{ $labels.instance }} is returning more than 5% gRPC errors."
+                description: "Gitaly is returning more than 5% gRPC errors."
                 query: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
                 severity: warning
                 for: 5m
@@ -6082,7 +6082,7 @@ groups:
                   responses and are deliberately excluded from the error rate.
                   job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
               - name: GitLab Gitaly high RPC latency
-                description: "Gitaly on {{ $labels.instance }} p95 unary RPC latency exceeds 1 second ({{ $value }}s)."
+                description: "Gitaly p95 unary RPC latency exceeds 1 second ({{ $value }}s)."
                 query: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (le)) > 1'
                 severity: warning
                 for: 5m
