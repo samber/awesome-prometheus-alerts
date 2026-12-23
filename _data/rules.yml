@@ -1953,6 +1953,13 @@ groups:
                 query: "redis_memory_used_bytes / redis_memory_max_bytes * 100 > 90 and on(instance) redis_memory_max_bytes > 0"
                 severity: warning
                 for: 2m
+              - name: Redis evicted keys
+                description: Redis is evicting keys because maxmemory has been reached. Check whether maxmemory is sized appropriately, review the eviction policy, or investigate unexpected key growth or missing TTLs.
+                query: "increase(redis_evicted_keys_total[5m]) > 0"
+                severity: warning
+                for: 1m
+                comments: |
+                  Any unexpected eviction can cause cache thrashing or dropped keys. Tune the threshold based on whether your workload expects LRU or LFU eviction under normal operation.
               - name: Redis cluster flapping
                 description: Changes have been detected in Redis replica connection. This can occur when replica nodes lose connection to the master and reconnect (a.k.a flapping).
                 query: "changes(redis_connected_slaves[1m]) > 1"
