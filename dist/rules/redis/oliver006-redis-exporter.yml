@@ -109,6 +109,16 @@ groups:
         summary: Redis out of configured maxmemory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Redis is running out of configured maxmemory (> 90%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Any unexpected eviction can cause cache thrashing or dropped keys. Tune the threshold based on whether your workload expects LRU or LFU eviction under normal operation.
+    - alert: RedisEvictedKeys
+      expr: 'increase(redis_evicted_keys_total[5m]) > 0'
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: Redis evicted keys{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Redis is evicting keys because maxmemory has been reached. Check whether maxmemory is sized appropriately, review the eviction policy, or investigate unexpected key growth or missing TTLs.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: RedisClusterFlapping
       expr: 'changes(redis_connected_slaves[1m]) > 1'
       for: 2m
