@@ -38,7 +38,7 @@ tests:
     - exp_labels:
         severity: critical
       exp_annotations:
-        summary: "NVIDIA DCGM exporter job missing (instance )"
+        summary: "NVIDIA DCGM exporter job missing"
         description: "Prometheus has no dcgm-exporter target. The exporter DaemonSet or its scrape config may be gone, so no GPU telemetry is collected and the other GPU alerts cannot fire.\n  VALUE = 1\n  LABELS = map[]"
 - name: target up but no GPU series
   interval: 1m

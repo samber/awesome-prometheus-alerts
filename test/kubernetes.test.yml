@@ -362,7 +362,7 @@ tests:
     - exp_labels:
         severity: warning
       exp_annotations:
-        summary: Kubernetes version mismatch (instance )
+        summary: Kubernetes version mismatch
         description: "There are 2 different semantic versions of Kubernetes components running simultaneously, which\
           \ may indicate a partial or stalled cluster upgrade.\n  VALUE = 2\n  LABELS = map[]"
 - name: a job running for 2h while another job has completed
@@ -382,7 +382,7 @@ tests:
     exp_alerts:
     - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
       exp_annotations:
-        summary: Kubernetes CronJob too long (instance )
+        summary: Kubernetes CronJob too long
         description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 7140\n  LABELS = map[job_name:long-1 namespace:ns]"
 - name: a job running for 2h and no job has completed
   interval: 1m
@@ -397,7 +397,7 @@ tests:
     exp_alerts:
     - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
       exp_annotations:
-        summary: Kubernetes CronJob too long (instance )
+        summary: Kubernetes CronJob too long
         description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 7140\n  LABELS = map[job_name:long-1 namespace:ns]"
 - name: quiet for completed, failed and short jobs
   interval: 1m
@@ -438,5 +438,28 @@ tests:
     exp_alerts:
     - exp_labels: {severity: warning, namespace: ns, job_name: long-1}
       exp_annotations:
-        summary: Kubernetes CronJob too long (instance )
+        summary: Kubernetes CronJob too long
         description: "Job ns/long-1 has been running for more than 1h.\n  VALUE = 3660\n  LABELS = map[job_name:long-1 namespace:ns]"
+- name: HPAs sharing a name alert once per namespace
+  interval: 1m
+  input_series:
+  - series: kube_horizontalpodautoscaler_status_desired_replicas{namespace="prod",horizontalpodautoscaler="web"}
+    values: '5x10'
+  - series: kube_horizontalpodautoscaler_spec_min_replicas{namespace="prod",horizontalpodautoscaler="web"}
+    values: '5x10'
+  - series: kube_horizontalpodautoscaler_status_desired_replicas{namespace="staging",horizontalpodautoscaler="web"}
+    values: '4x10'
+  - series: kube_horizontalpodautoscaler_spec_min_replicas{namespace="staging",horizontalpodautoscaler="web"}
+    values: '4x10'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: KubernetesHpaUnderutilized
+    exp_alerts:
+    - exp_labels: {severity: info, namespace: prod, horizontalpodautoscaler: web}
+      exp_annotations:
+        summary: Kubernetes HPA underutilized
+        description: "HPA prod/web is constantly at minimum replicas for 50% of the time. Potential cost saving here.\n  VALUE = 5\n  LABELS = map[horizontalpodautoscaler:web namespace:prod]"
+    - exp_labels: {severity: info, namespace: staging, horizontalpodautoscaler: web}
+      exp_annotations:
+        summary: Kubernetes HPA underutilized
+        description: "HPA staging/web is constantly at minimum replicas for 50% of the time. Potential cost saving here.\n  VALUE = 4\n  LABELS = map[horizontalpodautoscaler:web namespace:staging]"

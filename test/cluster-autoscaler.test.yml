@@ -123,7 +123,7 @@ tests:
         severity: warning
         reason: cloudProviderError
       exp_annotations:
-        summary: Cluster Autoscaler failed scale-up (instance )
+        summary: Cluster Autoscaler failed scale-up
         description: "Cluster Autoscaler failed to scale up 1 time(s) in the last 15 minutes (cloudProviderError).\n  VALUE = 1\n  LABELS = map[reason:cloudProviderError]"
   - eval_time: 10m
     alertname: ClusterAutoscalerErrors
@@ -132,5 +132,5 @@ tests:
         severity: warning
         type: cloudProviderError
       exp_annotations:
-        summary: Cluster Autoscaler errors (instance )
+        summary: Cluster Autoscaler errors
         description: "10 Cluster Autoscaler loops failed with cloudProviderError errors in the last 10 minutes.\n  VALUE = 10\n  LABELS = map[type:cloudProviderError]"

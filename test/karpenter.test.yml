@@ -117,7 +117,7 @@ tests:
         error: unknown
         nodepool: default
       exp_annotations:
-        summary: Karpenter cloud provider errors (instance )
+        summary: Karpenter cloud provider errors
         description: "Karpenter nodeclaim.lifecycle keeps getting unknown errors from aws Create calls for NodePool default.\n  VALUE = 10\n  LABELS = map[controller:nodeclaim.lifecycle error:unknown method:Create nodepool:default provider:aws]"
 - name: NodeClaim stuck terminating
   interval: 1m

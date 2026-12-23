@@ -15,6 +15,6 @@ groups:
       labels:
         severity: {{ rule.severity }}
       annotations:
-        summary: {% if rule.summary %}{{ rule.summary }}{% else %}{{ rule.name }} (instance {% raw %}{{ $labels.instance }}{% endraw %}){% endif %}
+        summary: {% if rule.summary %}{{ rule.summary }}{% else %}{{ rule.name }}{% raw %}{{ with $labels.instance }} (instance {{ . }}){{ end }}{% endraw %}{% endif %}
         description: "{{ rule.description | replace: '"', '\"' }}\n  VALUE = {% raw %}{{ $value }}{% endraw %}\n  LABELS = {% raw %}{{ $labels }}{% endraw %}"
 {% endfor %}

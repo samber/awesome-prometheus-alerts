@@ -421,7 +421,7 @@ export function formatRuleAsYaml(rule: Rule): string {
   labels:
     severity: ${rule.severity}
   annotations:
-    summary: ${rule.name} (instance {{ $labels.instance }})
+    summary: ${rule.name}{{ with $labels.instance }} (instance {{ . }}){{ end }}
     description: "${description}\\n  VALUE = {{ $value }}\\n  LABELS = {{ $labels }}"`;
 }
 
