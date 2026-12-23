@@ -75,6 +75,9 @@ pending periods. Their synthetic samples follow these producer contracts:
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [node_exporter v1.13.1 uname.go, lines 24–75](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/uname.go#L24-L75):
+  `node_uname_info` is always 1 and carries the kernel in its `release` and `version` labels,
+  so a kernel upgrade ends one series and starts another. A reboot on the same kernel stays quiet.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.

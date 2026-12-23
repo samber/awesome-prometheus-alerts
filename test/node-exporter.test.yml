@@ -1,0 +1,85 @@
+# node_exporter uname.go: node_uname_info is always 1 and carries the kernel in its
+# release and version labels, so a kernel upgrade ends one series and starts another.
+rule_files:
+- rules/host-and-hardware/node-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: kernel upgrade with a 5 minute reboot
+  interval: 1m
+  input_series:
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",domainname="(none)",machine="x86_64",sysname="Linux",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.76-1"}
+    values: 1x29 stale
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",domainname="(none)",machine="x86_64",sysname="Linux",release="6.1.0-21-amd64",version="#1 SMP Debian 6.1.90-1"}
+    values: _x35 1x100
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: HostKernelVersionDeviations
+    exp_alerts: []
+  - eval_time: 40m
+    alertname: HostKernelVersionDeviations
+    exp_alerts:
+    - exp_labels:
+        severity: info
+        instance: 10.0.0.1:9100
+        job: node
+        nodename: web-1
+        domainname: (none)
+        machine: x86_64
+        sysname: Linux
+      exp_annotations:
+        summary: Host kernel version deviations (instance 10.0.0.1:9100)
+        description: "Kernel version for 10.0.0.1:9100 has changed.\n  VALUE = 2\n  LABELS = map[domainname:(none) instance:10.0.0.1:9100 job:node machine:x86_64 nodename:web-1 sysname:Linux]"
+  # The old kernel has left the 1h window.
+  - eval_time: 100m
+    alertname: HostKernelVersionDeviations
+    exp_alerts: []
+- name: kernel rebuilt under the same release
+  interval: 1m
+  input_series:
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.76-1"}
+    values: 1x29 stale
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.82-1"}
+    values: _x35 1x30
+  alert_rule_test:
+  - eval_time: 40m
+    alertname: HostKernelVersionDeviations
+    exp_alerts:
+    - exp_labels:
+        severity: info
+        instance: 10.0.0.1:9100
+        job: node
+        nodename: web-1
+      exp_annotations:
+        summary: Host kernel version deviations (instance 10.0.0.1:9100)
+        description: "Kernel version for 10.0.0.1:9100 has changed.\n  VALUE = 2\n  LABELS = map[instance:10.0.0.1:9100 job:node nodename:web-1]"
+- name: reboot on the same kernel
+  interval: 1m
+  input_series:
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.76-1"}
+    values: 1x29 stale _x5 1x30
+  alert_rule_test:
+  - eval_time: 40m
+    alertname: HostKernelVersionDeviations
+    exp_alerts: []
+- name: two hosts on different kernels, neither changing
+  interval: 1m
+  input_series:
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.76-1"}
+    values: 1x60
+  - series: node_uname_info{instance="10.0.0.2:9100",job="node",nodename="web-2",release="6.1.0-21-amd64",version="#1 SMP Debian 6.1.90-1"}
+    values: 1x60
+  alert_rule_test:
+  - eval_time: 40m
+    alertname: HostKernelVersionDeviations
+    exp_alerts: []
+- name: address reused by another host on another kernel
+  interval: 1m
+  input_series:
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-1",release="6.1.0-18-amd64",version="#1 SMP Debian 6.1.76-1"}
+    values: 1x29 stale
+  - series: node_uname_info{instance="10.0.0.1:9100",job="node",nodename="web-9",release="6.1.0-21-amd64",version="#1 SMP Debian 6.1.90-1"}
+    values: _x35 1x30
+  alert_rule_test:
+  - eval_time: 40m
+    alertname: HostKernelVersionDeviations
+    exp_alerts: []
