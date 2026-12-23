@@ -4,6 +4,9 @@ name: Publish CLI to npm
 # cli/package.json. It fails when npm already has that version: every merge
 # touching cli/ must bump "version" in cli/package.json.
 #
+# Dependabot merges are skipped: they never bump the version, and dependency
+# updates ship with the next human release instead.
+#
 # It can also be started by hand (Actions > Publish CLI to npm > Run workflow),
 # e.g. to retry a failed publish. Manual runs publish from master only.
 #
@@ -35,8 +38,12 @@ jobs:
   publish:
     name: Publish
     # The manual trigger lets anyone with write access pick a branch: only
-    # master may reach npm.
-    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
+    # master may reach npm. Dependabot PRs are squash-merged with Dependabot as
+    # the commit author; head_commit is null on manual runs, so they still pass.
+    if: >-
+      github.repository_owner == 'samber'
+      && github.ref == 'refs/heads/master'
+      && github.event.head_commit.author.name != 'dependabot[bot]'
     runs-on: ubuntu-latest
     defaults:
       run:
