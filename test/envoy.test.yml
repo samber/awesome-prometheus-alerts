@@ -1,0 +1,68 @@
+# Envoy v1.40.2: the code class of upstream_rq_<*xx> is extracted into the envoy_response_code_class label;
+# upstream_rq_completed has no such label.
+rule_files:
+- rules/envoy/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one cluster returns 10% 5xx and another 10% 4xx
+  interval: 1m
+  input_series:
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments",envoy_response_code_class="2"}
+    values: '0+540x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments",envoy_response_code_class="5"}
+    values: '0+60x20'
+  - series: envoy_cluster_upstream_rq_completed{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments"}
+    values: '0+600x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="search",envoy_response_code_class="2"}
+    values: '0+540x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="search",envoy_response_code_class="4"}
+    values: '0+60x20'
+  - series: envoy_cluster_upstream_rq_completed{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="search"}
+    values: '0+600x20'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: EnvoyHighClusterUpstream5xxErrorRate
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.9:9901
+        job: envoy
+        envoy_cluster_name: payments
+      exp_annotations:
+        summary: Envoy high cluster upstream 5xx error rate (instance 10.0.0.9:9901)
+        description: "More than 5% of upstream requests return 5xx in cluster payments on 10.0.0.9:9901\n  VALUE = 10\n  LABELS = map[envoy_cluster_name:payments instance:10.0.0.9:9901 job:envoy]"
+  - eval_time: 10m
+    alertname: EnvoyHighClusterUpstream4xxErrorRate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: 10.0.0.9:9901
+        job: envoy
+        envoy_cluster_name: search
+      exp_annotations:
+        summary: Envoy high cluster upstream 4xx error rate (instance 10.0.0.9:9901)
+        description: "More than 5% of upstream requests return 4xx in cluster search on 10.0.0.9:9901\n  VALUE = 10\n  LABELS = map[envoy_cluster_name:search instance:10.0.0.9:9901 job:envoy]"
+- name: quiet at 2% errors and without traffic
+  interval: 1m
+  input_series:
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments",envoy_response_code_class="2"}
+    values: '0+576x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments",envoy_response_code_class="4"}
+    values: '0+12x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments",envoy_response_code_class="5"}
+    values: '0+12x20'
+  - series: envoy_cluster_upstream_rq_completed{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="payments"}
+    values: '0+600x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="idle",envoy_response_code_class="4"}
+    values: '30x20'
+  - series: envoy_cluster_upstream_rq_xx{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="idle",envoy_response_code_class="5"}
+    values: '30x20'
+  - series: envoy_cluster_upstream_rq_completed{instance="10.0.0.9:9901",job="envoy",envoy_cluster_name="idle"}
+    values: '60x20'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: EnvoyHighClusterUpstream5xxErrorRate
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: EnvoyHighClusterUpstream4xxErrorRate
+    exp_alerts: []
