@@ -1596,11 +1596,12 @@ groups:
                   5s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
               - name: Postgresql too many checkpoints requested
                 description: More than half of the checkpoints on {{ $labels.instance }} are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.
-                query: "rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) / (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) < 0.5 and (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) > 0"
+                query: "(rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) / (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) < 0.5 and (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) > 0) or (rate(pg_stat_checkpointer_num_timed_total[5m]) / (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) < 0.5 and (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) > 0)"
                 severity: warning
                 for: 5m
                 comments: |
                   50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
+                  PostgreSQL 17 moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
               #
               # Info, security, and config
               #

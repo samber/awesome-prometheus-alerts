@@ -1,0 +1,56 @@
+# PostgreSQL 17 moved the checkpoint counters from pg_stat_bgwriter to pg_stat_checkpointer.
+# One server only exposes one set.
+rule_files:
+- rules/postgresql/postgres-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: PostgreSQL 17 with more requested than timed checkpoints
+  interval: 1m
+  input_series:
+  - series: pg_stat_checkpointer_num_timed_total{instance="db-17:9187"}
+    values: 0+1x20
+  - series: pg_stat_checkpointer_num_requested_total{instance="db-17:9187"}
+    values: 0+3x20
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: PostgresqlTooManyCheckpointsRequested
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: PostgresqlTooManyCheckpointsRequested
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: db-17:9187
+      exp_annotations:
+        summary: Postgresql too many checkpoints requested (instance db-17:9187)
+        description: "More than half of the checkpoints on db-17:9187 are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = 0.25\n  LABELS = map[instance:db-17:9187]"
+
+- name: PostgreSQL 17 with mostly timed checkpoints
+  interval: 1m
+  input_series:
+  - series: pg_stat_checkpointer_num_timed_total{instance="db-17:9187"}
+    values: 0+3x20
+  - series: pg_stat_checkpointer_num_requested_total{instance="db-17:9187"}
+    values: 0+1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: PostgresqlTooManyCheckpointsRequested
+    exp_alerts: []
+
+- name: PostgreSQL 16 with more requested than timed checkpoints
+  interval: 1m
+  input_series:
+  - series: pg_stat_bgwriter_checkpoints_timed_total{instance="db-16:9187"}
+    values: 0+1x20
+  - series: pg_stat_bgwriter_checkpoints_req_total{instance="db-16:9187"}
+    values: 0+3x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: PostgresqlTooManyCheckpointsRequested
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: db-16:9187
+      exp_annotations:
+        summary: Postgresql too many checkpoints requested (instance db-16:9187)
+        description: "More than half of the checkpoints on db-16:9187 are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = 0.25\n  LABELS = map[instance:db-16:9187]"

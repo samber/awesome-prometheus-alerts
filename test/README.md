@@ -83,6 +83,11 @@ in the order of their exporters in `_data/rules.yml`:
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
   failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [postgres_exporter v0.21.1 pg_stat_checkpointer.go, lines 28–50](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_checkpointer.go#L28-L50):
+  PostgreSQL 17 moved the checkpoint counters to `pg_stat_checkpointer`, so `pg_stat_bgwriter`
+  no longer has them. The collector for the new view is disabled by default.
+- [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
+  both duration metrics are in seconds. The existing lifetime ratio is retained.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.
