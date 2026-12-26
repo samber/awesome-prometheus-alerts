@@ -1,0 +1,35 @@
+rule_files:
+  - rules/probectl/embedded-exporter.yml
+
+evaluation_interval: 1m
+tests:
+  - name: A healthy deployment must not mask another that stops reporting
+    interval: 1m
+    input_series:
+      - series: 'probectl_build_info{cluster="east",namespace="ops",job="probectl",instance="a",version="v0.7.10",commit="1c0cf01e"}'
+        values: '1 stale _x5 1'
+      - series: 'probectl_build_info{cluster="west",namespace="ops",job="probectl",instance="b",version="v0.7.9",commit="aaa"}'
+        values: '1 stale'
+      - series: 'probectl_build_info{cluster="west",namespace="ops",job="probectl",instance="c",version="v0.7.10",commit="1c0cf01e"}'
+        values: '_ 1x8'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ProbectlMetricsMissing
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ProbectlMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              cluster: east
+              namespace: ops
+              job: probectl
+              severity: warning
+            exp_annotations:
+              summary: probectl metrics missing
+              description: "probectl stopped reporting metrics for job probectl. Check the scrape target and access to /metrics.\n  VALUE = 1\n  LABELS = map[cluster:east job:probectl namespace:ops]"
+      - eval_time: 8m
+        alertname: ProbectlMetricsMissing
+        exp_alerts: []
+      - eval_time: 24h10m
+        alertname: ProbectlMetricsMissing
+        exp_alerts: []

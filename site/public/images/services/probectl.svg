@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="probectl">
+  <!-- The probectl mark on the ctlplne family rule: filled plate in the brand's
+       action colour, glyph in the ground colour, same 32-unit grid and stroke
+       weight as the sibling products. The glyph is the original vantage-point
+       target: an outer ring, an inner ring, and the observer at the centre. -->
+  <circle cx="16" cy="16" r="16" fill="#8e480b"/>
+  <circle cx="16" cy="16" r="10" fill="none" stroke="#fffefa" stroke-width="2.2"/>
+  <circle cx="16" cy="16" r="4.2" fill="none" stroke="#fffefa" stroke-width="1.8"/>
+  <circle cx="16" cy="16" r="1.8" fill="#fffefa"/>
+</svg>

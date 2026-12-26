@@ -83,6 +83,10 @@ in the order of their exporters in `_data/rules.yml`:
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
   failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [probectl v0.7.10 metrics.go, lines 157–165](https://github.com/ctlplne/probectl/blob/v0.7.10/internal/metrics/metrics.go#L157-L165)
+  emits `probectl_build_info` with value 1 and labels `version` and `commit` on every scrape.
+  The fixture supplies scrape labels separately. Changing the instance or build during
+  a rollout must not hide a different deployment that has stopped reporting.
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.

@@ -9170,6 +9170,25 @@ groups:
                 query: "100 * sum(rate(jaeger_cassandra_read_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 0"
                 severity: warning
                 for: 15m
+      - name: probectl
+        logo: /images/services/probectl.svg
+        exporters:
+          - name: Embedded exporter
+            slug: embedded-exporter
+            doc_url: https://github.com/ctlplne/probectl/blob/v0.7.10/internal/metrics/metrics.go#L157-L165
+            rules:
+              #
+              # Availability
+              #
+              - name: probectl metrics missing
+                description: "probectl stopped reporting metrics for job {{ $labels.job }}. Check the scrape target and access to /metrics."
+                query: "group by (cluster, namespace, job) (present_over_time(probectl_build_info[1d])) unless on (cluster, namespace, job) group by (cluster, namespace, job) (probectl_build_info)"
+                severity: warning
+                for: 5m
+                comments: |
+                  Group replicas by deployment so a rolling upgrade does not page for a retired instance.
+                  Use distinct job labels when scraping multiple deployments without cluster or namespace labels.
+                  This alert resolves itself once the outage outlasts the 1d lookback window.
 
   - name: Other
     services:
