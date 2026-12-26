@@ -281,7 +281,7 @@ All rule changes go in `_data/rules.yml`, following the field order and patterns
 
 When a rule change adds a `test/<service>.test.yml` fixture, document its producer contract in `test/README.md`:
 
-- Insert the entry in alphabetical order by link text, case-insensitive (e.g. `mysqld_exporter` between `Longhorn` and `node_exporter`).
+- Insert the entry at the position of its exporter in `_data/rules.yml` (category, then service, then exporter order). Example: `mysqld_exporter` (MySQL) goes between `dcgm-exporter` (NVIDIA GPU, an earlier category) and `CloudNativePG` (same category, listed after MySQL).
 - Never append to the end of the list: concurrent PRs then edit the same lines and conflict on every rebase.
 
 ## Query Validation
