@@ -59,6 +59,9 @@ in the order of their exporters in `_data/rules.yml`:
   the largest finite completion and queue-duration buckets are 300 and 60 seconds.
   The rules use a strict greater-than-5% tail-event policy above those boundaries, not
   an interpolated p95. Exactly 5% and observations exactly at the time boundary stay quiet.
+- [CoreDNS 1.15.0 pkg/proxy/metrics.go, lines 11–26](https://github.com/coredns/coredns/blob/v1.15.0/plugin/pkg/proxy/metrics.go#L11-L26):
+  the forward plugin reports each upstream with `proxy_name="forward"` and `to`. The request histogram
+  also has `rcode`, so its `_count` replaces the old `coredns_forward_responses_total`.
 - [External Secrets Operator v2.15.0 esmetrics.go, lines 127–172](https://github.com/external-secrets/external-secrets/blob/v2.15.0/pkg/controllers/externalsecret/esmetrics/esmetrics.go#L127-L172)
   and [runtime/metrics/metrics.go, lines 34–52](https://github.com/external-secrets/external-secrets/blob/v2.15.0/runtime/metrics/metrics.go#L34-L52):
   the Ready condition keeps one series per status, 1 for the current one and 0 for the
