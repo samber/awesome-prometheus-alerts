@@ -1,0 +1,92 @@
+# CoreDNS 1.11.0 replaced coredns_forward_* with coredns_proxy_*{proxy_name="forward"} for all metrics
+# about one upstream. The request histogram carries rcode, so its _count counts answers per rcode.
+rule_files:
+- rules/coredns/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: an upstream that is slow, answers SERVFAIL and fails its health checks
+  interval: 1m
+  input_series:
+  - series: coredns_proxy_request_duration_seconds_count{instance="10.0.0.9:9153",proxy_name="forward",rcode="NOERROR",to="192.0.2.1:53"}
+    values: 0+75x20
+  - series: coredns_proxy_request_duration_seconds_count{instance="10.0.0.9:9153",proxy_name="forward",rcode="SERVFAIL",to="192.0.2.1:53"}
+    values: 0+25x20
+  - series: coredns_proxy_request_duration_seconds_bucket{instance="10.0.0.9:9153",le="4.096",proxy_name="forward",rcode="NOERROR",to="192.0.2.1:53"}
+    values: 0+0x20
+  - series: coredns_proxy_request_duration_seconds_bucket{instance="10.0.0.9:9153",le="8.192",proxy_name="forward",rcode="NOERROR",to="192.0.2.1:53"}
+    values: 0+75x20
+  - series: coredns_proxy_request_duration_seconds_bucket{instance="10.0.0.9:9153",le="+Inf",proxy_name="forward",rcode="NOERROR",to="192.0.2.1:53"}
+    values: 0+75x20
+  - series: coredns_proxy_healthcheck_failures_total{instance="10.0.0.9:9153",proxy_name="forward",to="192.0.2.1:53"}
+    values: 0+60x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: CorednsForwardPluginServfailRateCritical
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: CorednsForwardPluginServfailRateCritical
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        proxy_name: forward
+        to: 192.0.2.1:53
+      exp_annotations:
+        summary: CoreDNS Forward Plugin SERVFAIL Rate Critical
+        description: "CoreDNS is returning SERVFAIL for 25% of requests forwarded to upstream 192.0.2.1:53, indicating the upstream resolver is largely unreachable or broken.\n  VALUE = 0.25\n  LABELS = map[proxy_name:forward to:192.0.2.1:53]"
+  - eval_time: 15m
+    alertname: CorednsForwardPluginServfailRateHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        proxy_name: forward
+        to: 192.0.2.1:53
+      exp_annotations:
+        summary: CoreDNS Forward Plugin SERVFAIL Rate High
+        description: "CoreDNS is returning SERVFAIL for 25% of requests forwarded to upstream 192.0.2.1:53, indicating the upstream resolver is unhealthy.\n  VALUE = 0.25\n  LABELS = map[proxy_name:forward to:192.0.2.1:53]"
+  - eval_time: 15m
+    alertname: CorednsForwardPluginHighLatency
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        proxy_name: forward
+        to: 192.0.2.1:53
+      exp_annotations:
+        summary: CoreDNS Forward Plugin High Latency
+        description: "CoreDNS 99th percentile latency forwarding requests to upstream 192.0.2.1:53 is 8.15104s, indicating the upstream resolver is slow or overloaded.\n  VALUE = 8.15104\n  LABELS = map[proxy_name:forward to:192.0.2.1:53]"
+  - eval_time: 15m
+    alertname: CorednsForwardUpstreamHealthcheckFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        proxy_name: forward
+        to: 192.0.2.1:53
+      exp_annotations:
+        summary: CoreDNS Forward Upstream Healthcheck Failing
+        description: "CoreDNS health checks are failing for upstream server 192.0.2.1:53, which may be removed from the forwarding rotation if it stays unhealthy.\n  VALUE = 1\n  LABELS = map[proxy_name:forward to:192.0.2.1:53]"
+
+- name: a healthy upstream
+  interval: 1m
+  input_series:
+  - series: coredns_proxy_request_duration_seconds_count{instance="10.0.0.9:9153",proxy_name="forward",rcode="NOERROR",to="192.0.2.2:53"}
+    values: 0+995x20
+  - series: coredns_proxy_request_duration_seconds_count{instance="10.0.0.9:9153",proxy_name="forward",rcode="SERVFAIL",to="192.0.2.2:53"}
+    values: 0+5x20
+  - series: coredns_proxy_request_duration_seconds_bucket{instance="10.0.0.9:9153",le="0.032",proxy_name="forward",rcode="NOERROR",to="192.0.2.2:53"}
+    values: 0+995x20
+  - series: coredns_proxy_request_duration_seconds_bucket{instance="10.0.0.9:9153",le="+Inf",proxy_name="forward",rcode="NOERROR",to="192.0.2.2:53"}
+    values: 0+995x20
+  - series: coredns_proxy_healthcheck_failures_total{instance="10.0.0.9:9153",proxy_name="forward",to="192.0.2.2:53"}
+    values: 3+0x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: CorednsForwardPluginServfailRateCritical
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: CorednsForwardPluginServfailRateHigh
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: CorednsForwardPluginHighLatency
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: CorednsForwardUpstreamHealthcheckFailing
+    exp_alerts: []
