@@ -264,13 +264,14 @@ empty on both sides, so the join still matches.
 
 - Most rules of the block break: create a new exporter block with its own `slug` and the version in its `name`,
   e.g. `Embedded exporter (HAProxy >= v2)`, `Embedded exporter (legacy, <v2)` (Jaeger).
-- State the cut-off release date in each split block's `comments:`, never a later minor's, and none on unsplit blocks:
+- State the cut-off release date in the exporter-level `comments:` of split blocks only, never a later minor's date:
   `Traefik 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-09-16.`
 - Few rules break (series name, label name or label value): keep one block, then pick one per rule:
   - Label value: match both with a regex, e.g. `{state=~"<old>|<new>"}`.
   - Series or label name: join both with `or`, e.g. `rate(<old>[5m]) > N or rate(<new>[5m]) > N`.
   - Query too long or `or` unsuitable: duplicate the rule and suffix the name with the version, e.g. `(v1)`.
-- State in `comments:` which version uses which name or value, on the `or` rule and on each duplicate.
+- State in the rule-level `comments:` which version uses which name or value, and the cut-off release date
+  (YYYY-MM-DD), on each regex, `or` or duplicated rule.
 - Put the full expression and its comparison inside each `or` operand, ratios included. Otherwise the old series
   can mask the new one (see "Query design" below).
 - Never write `absent(<old>) or absent(<new>)`: it always fires when only one name exists. Use `absent(<old> or <new>)`.
@@ -302,7 +303,7 @@ When a rule change adds a `test/<service>.test.yml` fixture, document its produc
 ## Query Validation
 
 - When adding or updating an alert, verify that the PromQL query references metric series that actually exist in the related exporter. Check the exporter's documentation or source code to confirm series names.
-- If a newer exporter version deprecates or removes a metric series, support both the old and new names per "Version differences" above. Drop the old name only once upstream no longer supports any version that emits it. Remove the rule only if no replacement exists and no supported version emits the series. Known examples: `kube_hpa_*` renamed to `kube_horizontalpodautoscaler_*` in kube-state-metrics 2.x; `node_hwmon_temp_alarm` does not exist (correct: `node_hwmon_temp_crit_alarm_celsius`); node-exporter CLI flags get renamed across versions.
+- If a newer exporter version deprecates or removes a metric series, support both the old and new names per "Version differences" above. Keep the old name for users on older releases, and state the version and its cut-off release date (YYYY-MM-DD) in `comments:`. Remove the rule only if no replacement exists and no release, old or new, emits the series. Known examples: `kube_hpa_*` renamed to `kube_horizontalpodautoscaler_*` in kube-state-metrics 2.x; `node_hwmon_temp_alarm` does not exist (correct: `node_hwmon_temp_crit_alarm_celsius`); node-exporter CLI flags get renamed across versions.
 - When writing or reviewing a query, search the internet (exporter docs, GitHub issues, changelogs) to validate correctness and catch outdated series names. When you are not sure about a metric name, always search the internet to confirm it exists and is spelled correctly before using it.
 - Pay special attention to metric naming conventions: many exporters add `_total` suffixes for counters and `_seconds_total` for time-based counters. Verify the exact name from source code, not just docs. Known examples: Spark's PrometheusResource adds `_total` and `_seconds_total` suffixes (e.g., `metrics_executor_failedTasks_total`, not `metrics_executor_failedTasks`); Oracle's `oracledb_sessions_value` not `oracledb_sessions_activity`.
 - Verify that label names used in `{{ $labels.xxx }}` template variables actually exist on the metric. Check the exporter source code for the exact label names. Known examples: cloudflare/ebpf_exporter uses `id` not `name` for programs, and `config` not `name` for decoder errors.
