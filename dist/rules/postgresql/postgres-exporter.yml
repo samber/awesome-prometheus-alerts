@@ -85,7 +85,7 @@ groups:
         description: "PostgreSQL instance should have more connections (> 5)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyLocksAcquired
-      expr: '((sum by (instance) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
+      expr: '((sum by (instance, job) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
       for: 2m
       labels:
         severity: critical
@@ -187,8 +187,9 @@ groups:
         summary: Postgresql low XID consumption{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql seems to be consuming transaction IDs very slowly\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (instance, job).
     - alert: PostgresqlUnusedReplicationSlot
-      expr: '(pg_replication_slots_active == 0) and (pg_replication_is_replica == 0)'
+      expr: '(pg_replication_slots_active == 0) and on (instance, job) (pg_replication_is_replica == 0)'
       for: 10m
       labels:
         severity: warning

@@ -64,7 +64,7 @@ groups:
         description: "Number of open databases exceeds 90% of node capacity\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Couchdb5xxErrorRatioHigh
-      expr: 'rate(couchdb_httpd_status_codes{code=~"5.."}[5m]) / rate(couchdb_httpd_requests[5m]) > 0.05 and rate(couchdb_httpd_requests[5m]) > 0'
+      expr: 'sum without (code) (rate(couchdb_httpd_status_codes{code=~"5.."}[5m])) / rate(couchdb_httpd_requests[5m]) > 0.05 and rate(couchdb_httpd_requests[5m]) > 0'
       for: 5m
       labels:
         severity: critical
