@@ -34,9 +34,9 @@ groups:
         summary: Netdata high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata high memory usage (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
+    # GB is the name before Netdata 1.12, and with the oldunits=yes scrape option.
     - alert: NetdataLowDiskSpace
-      expr: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0'
+      expr: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0 or sum without (dimension) (netdata_disk_space_GB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GB_average) > 0'
       for: 5m
       labels:
         severity: warning
@@ -44,9 +44,9 @@ groups:
         summary: Netdata low disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata low disk space (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
+    # GB is the name before Netdata 1.12, and with the oldunits=yes scrape option.
     - alert: NetdataPredictedDiskFull
-      expr: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+      expr: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
       for: 0m
       labels:
         severity: warning
