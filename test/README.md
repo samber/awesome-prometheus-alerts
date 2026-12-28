@@ -18,6 +18,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [node_exporter v1.13.1 uname.go, lines 24–75](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/uname.go#L24-L75):
   `node_uname_info` is always 1 and carries the kernel in its `release` and `version` labels,
   so a kernel upgrade ends one series and starts another. A reboot on the same kernel stays quiet.
+- [node_exporter v1.13.1 hwmon_linux.go, lines 265–292](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/hwmon_linux.go#L265-L292):
+  `temp*_alarm` becomes `node_hwmon_temp_alarm`, exported raw as 0 or 1. `temp*_crit_alarm` becomes
+  `node_hwmon_temp_crit_alarm_celsius`, multiplied by 0.001 like a temperature, so a raised alarm reads 0.001.
 - [dcgm-exporter 4.9.0 default-counters.csv, line 47](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/etc/default-counters.csv#L47)
   and [server.go, lines 616-642](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/internal/pkg/server/server.go#L616-L642):
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
