@@ -25,7 +25,8 @@ in the order of their exporters in `_data/rules.yml`:
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
 - [Netdata v2.13.1 plugin_diskspace.c, lines 301–325](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/diskspace.plugin/plugin_diskspace.c#L301-L325):
   each dimension of a chart (`avail`, `used`, `reserved for root`) is its own series with a `dimension` label,
-  and the unit of the chart is part of the metric name. Disk space has been in `GiB` since Netdata 1.12.
+  and the unit of the chart is part of the metric name. Disk space has been in `GiB` since Netdata 1.12,
+  and the scrape option `oldunits=yes` [brings the `GB` name back](https://github.com/netdata/netdata/blob/v2.13.1/src/exporting/prometheus/prometheus.c#L243-L255).
 - [Netdata v2.13.1 system-ram.h, lines 53–56](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/common-contexts/system-ram.h#L53-L56),
   [freebsd_sysctl.c, lines 979–987](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/freebsd.plugin/freebsd_sysctl.c#L979-L987)
   and [macos_mach_smi.c, lines 124–133](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/macos.plugin/macos_mach_smi.c#L124-L133):

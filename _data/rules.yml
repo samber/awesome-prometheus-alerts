@@ -1105,10 +1105,10 @@ groups:
                   Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
               - name: Netdata predicted disk full
                 description: Netdata predicted disk full in 24 hours
-                query: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+                query: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
                 severity: warning
                 comments: |
-                  Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
+                  GB is the name before Netdata 1.12, and with the oldunits=yes scrape option.
               - name: Netdata reported uncorrectable disk sectors
                 description: "Reported uncorrectable disk sectors ({{ $value }} sectors)"
                 query: "increase(netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average[2m]) > 0"

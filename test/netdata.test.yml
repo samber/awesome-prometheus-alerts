@@ -45,6 +45,19 @@ tests:
     exp_samples:
     - labels: '{mount_point="/"}'
       value: 1
+- name: one disk fills up, under the GB name of oldunits=yes
+  interval: 1m
+  input_series:
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="avail"}
+    values: 120-0.25x240
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="avail"}
+    values: 80x240
+  promql_expr_test:
+  - expr: count by (mount_point) (ALERTS{alertname="NetdataPredictedDiskFull",alertstate="firing"})
+    eval_time: 4h
+    exp_samples:
+    - labels: '{mount_point="/"}'
+      value: 1
 - name: one server with 10% of its memory free or cached and one with 20%
   interval: 1m
   input_series:
