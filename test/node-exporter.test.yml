@@ -83,3 +83,43 @@ tests:
   - eval_time: 40m
     alertname: HostKernelVersionDeviations
     exp_alerts: []
+# node_exporter hwmon_linux.go: temp*_alarm is exported raw (0 or 1), temp*_crit_alarm
+# is scaled like a temperature, so a raised one reads 0.001.
+- name: raised crit_alarm and plain alarm both fire
+  interval: 1m
+  input_series:
+  - series: node_hwmon_temp_crit_alarm_celsius{instance="10.0.0.1:9100",chip="platform_coretemp_0",sensor="temp1"}
+    values: 0.001x5
+  - series: node_hwmon_temp_alarm{instance="10.0.0.2:9100",chip="nvme_nvme0",sensor="temp1"}
+    values: 1x5
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: HostNodeOvertemperatureAlarm
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.1:9100
+        chip: platform_coretemp_0
+        sensor: temp1
+      exp_annotations:
+        summary: Host node overtemperature alarm (instance 10.0.0.1:9100)
+        description: "Physical node temperature alarm triggered\n  VALUE = 0.001\n  LABELS = map[__name__:node_hwmon_temp_crit_alarm_celsius chip:platform_coretemp_0 instance:10.0.0.1:9100 sensor:temp1]"
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.2:9100
+        chip: nvme_nvme0
+        sensor: temp1
+      exp_annotations:
+        summary: Host node overtemperature alarm (instance 10.0.0.2:9100)
+        description: "Physical node temperature alarm triggered\n  VALUE = 1\n  LABELS = map[__name__:node_hwmon_temp_alarm chip:nvme_nvme0 instance:10.0.0.2:9100 sensor:temp1]"
+- name: quiet alarms
+  interval: 1m
+  input_series:
+  - series: node_hwmon_temp_crit_alarm_celsius{instance="10.0.0.1:9100",chip="platform_coretemp_0",sensor="temp1"}
+    values: 0x5
+  - series: node_hwmon_temp_alarm{instance="10.0.0.2:9100",chip="nvme_nvme0",sensor="temp1"}
+    values: 0x5
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: HostNodeOvertemperatureAlarm
+    exp_alerts: []

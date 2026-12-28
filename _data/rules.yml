@@ -341,8 +341,11 @@ groups:
                 for: 5m
               - name: Host node overtemperature alarm
                 description: "Physical node temperature alarm triggered"
-                query: "((node_hwmon_temp_crit_alarm_celsius == 1) or (node_hwmon_temp_alarm == 1))"
+                query: "((node_hwmon_temp_crit_alarm_celsius > 0) or (node_hwmon_temp_alarm > 0))"
                 severity: critical
+                comments: |
+                  Chips expose temp*_crit_alarm, temp*_alarm or both, so keep the two series.
+                  node_exporter scales crit_alarm like a temperature: a raised alarm reads 0.001, not 1.
               - name: Host software RAID insufficient drives
                 description: "MD RAID array {{ $labels.device }} on {{ $labels.instance }} has insufficient drives remaining."
                 query: '((node_md_disks_required - ignoring(state) node_md_disks{state="active"}) > 0)'
