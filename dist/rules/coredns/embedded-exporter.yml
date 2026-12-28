@@ -2,11 +2,12 @@ groups:
 
 - name: EmbeddedExporter
 
+  # The rules that read coredns_proxy_* need CoreDNS 1.11.0 or later. Older versions name these metrics coredns_forward_*.
   
   rules:
 
     - alert: CorednsForwardPluginServfailRateCritical
-      expr: 'sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
+      expr: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03'
       for: 10m
       labels:
         severity: critical
@@ -44,7 +45,7 @@ groups:
 
     # 4s threshold is a rough default; depends on your upstream resolver's performance and network path — adjust based on your baseline.
     - alert: CorednsForwardPluginHighLatency
-      expr: 'histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (pod, instance, rcode)) > 4'
+      expr: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (pod, instance, rcode)) > 4'
       for: 10m
       labels:
         severity: critical
@@ -71,7 +72,7 @@ groups:
         description: "CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of DNS responses, meaning client queries are failing to resolve.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CorednsForwardPluginServfailRateHigh
-      expr: 'sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
+      expr: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01'
       for: 10m
       labels:
         severity: warning
@@ -80,7 +81,7 @@ groups:
         description: "CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests forwarded to upstream {{ $labels.to }}, indicating the upstream resolver is unhealthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CorednsForwardUpstreamHealthcheckFailing
-      expr: 'sum without (pod, instance) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
+      expr: 'sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0'
       for: 10m
       labels:
         severity: warning
