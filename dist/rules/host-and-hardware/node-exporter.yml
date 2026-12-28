@@ -199,8 +199,10 @@ groups:
         summary: Host file descriptors limit warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kernel file descriptor usage on {{ $labels.instance }} is above 70% of the configured maximum, risking failures for daemons or the kernel when they can no longer open new files.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Chips expose temp*_crit_alarm, temp*_alarm or both, so keep the two series.
+    # node_exporter scales crit_alarm like a temperature: a raised alarm reads 0.001, not 1.
     - alert: HostNodeOvertemperatureAlarm
-      expr: '((node_hwmon_temp_crit_alarm_celsius == 1) or (node_hwmon_temp_alarm == 1))'
+      expr: '((node_hwmon_temp_crit_alarm_celsius > 0) or (node_hwmon_temp_alarm > 0))'
       for: 0m
       labels:
         severity: critical
