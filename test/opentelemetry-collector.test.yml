@@ -31,3 +31,72 @@ tests:
   - eval_time: 9m
     alertname: OpentelemetryCollectorExporterEnqueueFailedLogRecords
     exp_alerts: []
+- name: trace queue at 90% and log queue at 50% of one exporter
+  interval: 1m
+  input_series:
+  - series: otelcol_exporter_queue_size{instance="otelcol:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 900x10
+  - series: otelcol_exporter_queue_size{instance="otelcol:8888",job="otel-collector",exporter="otlp_grpc",data_type="logs"}
+    values: 500x10
+  - series: otelcol_exporter_queue_capacity{instance="otelcol:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 1000x10
+  - series: otelcol_exporter_queue_capacity{instance="otelcol:8888",job="otel-collector",exporter="otlp_grpc",data_type="logs"}
+    values: 1000x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: OpentelemetryCollectorExporterQueueNearlyFull
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: otelcol:8888
+        job: otel-collector
+        exporter: otlp_grpc
+        data_type: traces
+      exp_annotations:
+        summary: OpenTelemetry Collector exporter queue nearly full (instance otelcol:8888)
+        description: "OpenTelemetry Collector exporter otlp_grpc queue is over 80% full\n  VALUE = 0.9\n  LABELS = map[data_type:traces exporter:otlp_grpc instance:otelcol:8888 job:otel-collector]"
+- name: queue at 90%, collector before v0.119 with data_type only on the queue size
+  interval: 1m
+  input_series:
+  - series: otelcol_exporter_queue_size{instance="otelcol:8888",job="otel-collector",exporter="otlp",data_type="traces"}
+    values: 900x10
+  - series: otelcol_exporter_queue_capacity{instance="otelcol:8888",job="otel-collector",exporter="otlp"}
+    values: 1000x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: OpentelemetryCollectorExporterQueueNearlyFull
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: otelcol:8888
+        job: otel-collector
+        exporter: otlp
+        data_type: traces
+      exp_annotations:
+        summary: OpenTelemetry Collector exporter queue nearly full (instance otelcol:8888)
+        description: "OpenTelemetry Collector exporter otlp queue is over 80% full\n  VALUE = 0.9\n  LABELS = map[data_type:traces exporter:otlp instance:otelcol:8888 job:otel-collector]"
+- name: two clusters share instance and job, the small queue is at 90% and the large one at 9%
+  interval: 1m
+  input_series:
+  - series: otelcol_exporter_queue_size{cluster="a",instance="localhost:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 90x10
+  - series: otelcol_exporter_queue_capacity{cluster="a",instance="localhost:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 100x10
+  - series: otelcol_exporter_queue_size{cluster="b",instance="localhost:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 90x10
+  - series: otelcol_exporter_queue_capacity{cluster="b",instance="localhost:8888",job="otel-collector",exporter="otlp_grpc",data_type="traces"}
+    values: 1000x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: OpentelemetryCollectorExporterQueueNearlyFull
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        cluster: a
+        instance: localhost:8888
+        job: otel-collector
+        exporter: otlp_grpc
+        data_type: traces
+      exp_annotations:
+        summary: OpenTelemetry Collector exporter queue nearly full (instance localhost:8888)
+        description: "OpenTelemetry Collector exporter otlp_grpc queue is over 80% full\n  VALUE = 0.9\n  LABELS = map[cluster:a data_type:traces exporter:otlp_grpc instance:localhost:8888 job:otel-collector]"

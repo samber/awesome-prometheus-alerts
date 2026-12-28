@@ -1091,18 +1091,24 @@ groups:
                 for: 5m
               - name: Netdata high memory usage
                 description: Netdata high memory usage (> 80%)
-                query: '100 / netdata_system_ram_MiB_average * netdata_system_ram_MiB_average{dimension=~"free|cached"} < 20 and netdata_system_ram_MiB_average > 0'
+                query: 'sum without (dimension) (netdata_system_ram_MiB_average{dimension=~"free|cached|inactive|cache"}) / sum without (dimension) (netdata_system_ram_MiB_average) * 100 < 20 and sum without (dimension) (netdata_system_ram_MiB_average) > 0'
                 severity: warning
                 for: 5m
+                comments: |
+                  Linux reports reclaimable memory as "cached", FreeBSD as "inactive" and "cache", macOS as "inactive".
               - name: Netdata low disk space
                 description: Netdata low disk space (> 80%)
-                query: '100 / netdata_disk_space_GB_average * netdata_disk_space_GB_average{dimension=~"avail|cached"} < 20 and netdata_disk_space_GB_average > 0'
+                query: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0'
                 severity: warning
                 for: 5m
+                comments: |
+                  Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
               - name: Netdata predicted disk full
                 description: Netdata predicted disk full in 24 hours
-                query: 'predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+                query: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
                 severity: warning
+                comments: |
+                  Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
               - name: Netdata reported uncorrectable disk sectors
                 description: "Reported uncorrectable disk sectors ({{ $value }} sectors)"
                 query: "increase(netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average[2m]) > 0"
@@ -2075,7 +2081,7 @@ groups:
                   A sustained eviction rate indicates memory pressure. Consider increasing memcached memory limit or reducing cache usage. Threshold of 10 evictions/s is a rough default — adjust based on your workload.
               - name: Memcached low cache hit rate (< 80%)
                 description: "Memcached cache hit rate is below 80% on {{ $labels.instance }} (current value: {{ $value }}%)"
-                query: '(rate(memcached_commands_total{command="get", status="hit"}[5m]) / (rate(memcached_commands_total{command="get", status="hit"}[5m]) + rate(memcached_commands_total{command="get", status="miss"}[5m])) * 100) < 80 and (rate(memcached_commands_total{command="get", status="hit"}[5m]) + rate(memcached_commands_total{command="get", status="miss"}[5m])) > 0'
+                query: 'sum without (status) (rate(memcached_commands_total{command="get", status="hit"}[5m])) / sum without (status) (rate(memcached_commands_total{command="get", status=~"hit|miss"}[5m])) * 100 < 80 and sum without (status) (rate(memcached_commands_total{command="get", status=~"hit|miss"}[5m])) > 0'
                 severity: warning
                 for: 10m
                 comments: |
@@ -2145,7 +2151,7 @@ groups:
               #
               - name: MongoDB too many connections (Percona)
                 description: Too many connections (> 80%)
-                query: 'mongodb_ss_connections{conn_type="current"} / (mongodb_ss_connections{conn_type="current"} + mongodb_ss_connections{conn_type="available"}) * 100 > 80 and (mongodb_ss_connections{conn_type="current"} + mongodb_ss_connections{conn_type="available"}) > 0'
+                query: 'sum without (conn_type) (mongodb_ss_connections{conn_type="current"}) / sum without (conn_type) (mongodb_ss_connections{conn_type=~"current|available"}) * 100 > 80 and sum without (conn_type) (mongodb_ss_connections{conn_type=~"current|available"}) > 0'
                 severity: warning
                 for: 2m
               #
@@ -2230,7 +2236,7 @@ groups:
               #
               - name: MongoDB too many connections (DCU)
                 description: Too many connections (> 80%)
-                query: 'mongodb_connections{state="current"} / (mongodb_connections{state="current"} + mongodb_connections{state="available"}) * 100 > 80 and (mongodb_connections{state="current"} + mongodb_connections{state="available"}) > 0'
+                query: 'sum without (state) (mongodb_connections{state="current"}) / sum without (state) (mongodb_connections{state=~"current|available"}) * 100 > 80 and sum without (state) (mongodb_connections{state=~"current|available"}) > 0'
                 severity: warning
                 for: 2m
               #
@@ -2503,7 +2509,7 @@ groups:
                 for: 5m
               - name: OpenSearch high bulk rejection rate
                 description: The ratio of rejected to completed bulk indexing requests on OpenSearch node {{ $labels.node }} is {{ $value }}%, meaning the node cannot keep up with bulk indexing throughput.
-                query: 'round((rate(opensearch_threadpool_threads_count{name="bulk",type="rejected"}[5m]) / rate(opensearch_threadpool_threads_count{name="bulk",type="completed"}[5m])) * 100, 0.001) > 5'
+                query: 'round((rate(opensearch_threadpool_threads_count{name="write",type="rejected"}[5m]) / ignoring(type) rate(opensearch_threadpool_threads_count{name="write",type="completed"}[5m])) * 100, 0.001) > 5'
                 severity: warning
                 for: 5m
                 comments: |
@@ -7651,7 +7657,7 @@ groups:
               #
               - name: DigitalOcean droplet limit approaching
                 description: "DigitalOcean account is using {{ $value }}% of its droplet quota."
-                query: "(count(digitalocean_droplet_up) / digitalocean_account_droplet_limit) * 100 > 80 and digitalocean_account_droplet_limit > 0"
+                query: "(count without (id, name, region) (digitalocean_droplet_up) / digitalocean_account_droplet_limit) * 100 > 80 and digitalocean_account_droplet_limit > 0"
                 severity: warning
                 comments: Fires when more than 80% of the account's droplet limit is in use.
               - name: DigitalOcean monthly spend high
@@ -8979,8 +8985,10 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: OpenTelemetry Collector exporter queue nearly full
                 description: "OpenTelemetry Collector exporter {{ $labels.exporter }} queue is over 80% full"
-                query: '(otelcol_exporter_queue_size / on(instance, job, exporter) otelcol_exporter_queue_capacity) > 0.8 and otelcol_exporter_queue_capacity > 0'
+                query: 'otelcol_exporter_queue_size / ignoring(data_type) group_left() (max without (data_type) (otelcol_exporter_queue_capacity) > 0) > 0.8'
                 severity: warning
+                comments: |
+                  Since collector v0.119.0, the capacity has a data_type label like the queue size. The query supports both.
               - name: OpenTelemetry Collector processor refused spans
                 description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing spans ({{ $value | humanize }}/s), likely due to backpressure."
                 query: 'rate(otelcol_processor_refused_spans[5m]) > 0.05'

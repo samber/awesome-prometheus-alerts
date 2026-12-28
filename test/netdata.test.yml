@@ -1,0 +1,123 @@
+# Netdata exports each dimension of a chart as its own series and puts the unit of the chart in the metric name.
+rule_files:
+- rules/netdata/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one disk at 95% and one at 80%
+  interval: 1m
+  input_series:
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="avail"}
+    values: 5x10
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="used"}
+    values: 90x10
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="reserved for root"}
+    values: 5x10
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="avail"}
+    values: 20x10
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="used"}
+    values: 80x10
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: NetdataLowDiskSpace
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: web-1:19999
+        job: netdata
+        chart: disk_space./
+        family: /
+        mount_root: /
+        filesystem: ext4
+        mount_point: /
+      exp_annotations:
+        summary: Netdata low disk space (instance web-1:19999)
+        description: "Netdata low disk space (> 80%)\n  VALUE = 5\n  LABELS = map[chart:disk_space./ family:/ filesystem:ext4 instance:web-1:19999 job:netdata mount_point:/ mount_root:/]"
+- name: one disk loses 10 GiB per hour with 80 GiB left, the other does not change
+  interval: 1m
+  input_series:
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="avail"}
+    values: 120-0.25x240
+  - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="avail"}
+    values: 80x240
+  promql_expr_test:
+  - expr: count by (mount_point) (ALERTS{alertname="NetdataPredictedDiskFull",alertstate="firing"})
+    eval_time: 4h
+    exp_samples:
+    - labels: '{mount_point="/"}'
+      value: 1
+- name: one server with 10% of its memory free or cached and one with 20%
+  interval: 1m
+  input_series:
+  - series: netdata_system_ram_MiB_average{instance="web-1:19999",job="netdata",chart="system.ram",family="ram",dimension="free"}
+    values: 400x10
+  - series: netdata_system_ram_MiB_average{instance="web-1:19999",job="netdata",chart="system.ram",family="ram",dimension="cached"}
+    values: 600x10
+  - series: netdata_system_ram_MiB_average{instance="web-1:19999",job="netdata",chart="system.ram",family="ram",dimension="used"}
+    values: 8900x10
+  - series: netdata_system_ram_MiB_average{instance="web-1:19999",job="netdata",chart="system.ram",family="ram",dimension="buffers"}
+    values: 100x10
+  - series: netdata_system_ram_MiB_average{instance="web-2:19999",job="netdata",chart="system.ram",family="ram",dimension="free"}
+    values: 1000x10
+  - series: netdata_system_ram_MiB_average{instance="web-2:19999",job="netdata",chart="system.ram",family="ram",dimension="cached"}
+    values: 1000x10
+  - series: netdata_system_ram_MiB_average{instance="web-2:19999",job="netdata",chart="system.ram",family="ram",dimension="used"}
+    values: 7900x10
+  - series: netdata_system_ram_MiB_average{instance="web-2:19999",job="netdata",chart="system.ram",family="ram",dimension="buffers"}
+    values: 100x10
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: NetdataHighMemoryUsage
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: web-1:19999
+        job: netdata
+        chart: system.ram
+        family: ram
+      exp_annotations:
+        summary: Netdata high memory usage (instance web-1:19999)
+        description: "Netdata high memory usage (> 80%)\n  VALUE = 10\n  LABELS = map[chart:system.ram family:ram instance:web-1:19999 job:netdata]"
+- name: FreeBSD, one server with 10% of its memory free, inactive or cache and one with 81% but little free memory
+  interval: 1m
+  input_series:
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="free"}
+    values: 300x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="inactive"}
+    values: 400x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="cache"}
+    values: 300x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="active"}
+    values: 6000x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="wired"}
+    values: 2500x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="laundry"}
+    values: 400x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-1:19999",job="netdata",chart="system.ram",family="ram",dimension="buffers"}
+    values: 100x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="free"}
+    values: 600x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="inactive"}
+    values: 7000x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="cache"}
+    values: 500x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="active"}
+    values: 500x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="wired"}
+    values: 1000x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="laundry"}
+    values: 300x10
+  - series: netdata_system_ram_MiB_average{instance="bsd-2:19999",job="netdata",chart="system.ram",family="ram",dimension="buffers"}
+    values: 100x10
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: NetdataHighMemoryUsage
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: bsd-1:19999
+        job: netdata
+        chart: system.ram
+        family: ram
+      exp_annotations:
+        summary: Netdata high memory usage (instance bsd-1:19999)
+        description: "Netdata high memory usage (> 80%)\n  VALUE = 10\n  LABELS = map[chart:system.ram family:ram instance:bsd-1:19999 job:netdata]"

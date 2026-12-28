@@ -1,0 +1,34 @@
+# memcached_exporter counts hits and misses as two series of one metric.
+rule_files:
+- rules/memcached/memcached-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one server at a 50% hit rate, one at 80% and one without traffic
+  interval: 1m
+  input_series:
+  - series: memcached_commands_total{instance="cache-a:9150",job="memcached",command="get",status="hit"}
+    values: 0+600x20
+  - series: memcached_commands_total{instance="cache-a:9150",job="memcached",command="get",status="miss"}
+    values: 0+600x20
+  - series: memcached_commands_total{instance="cache-a:9150",job="memcached",command="set",status="hit"}
+    values: 0+6000x20
+  - series: memcached_commands_total{instance="cache-b:9150",job="memcached",command="get",status="hit"}
+    values: 0+960x20
+  - series: memcached_commands_total{instance="cache-b:9150",job="memcached",command="get",status="miss"}
+    values: 0+240x20
+  - series: memcached_commands_total{instance="cache-c:9150",job="memcached",command="get",status="hit"}
+    values: 0x20
+  - series: memcached_commands_total{instance="cache-c:9150",job="memcached",command="get",status="miss"}
+    values: 0x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MemcachedLowCacheHitRate(<80%)
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: cache-a:9150
+        job: memcached
+        command: get
+      exp_annotations:
+        summary: Memcached low cache hit rate (< 80%) (instance cache-a:9150)
+        description: "Memcached cache hit rate is below 80% on cache-a:9150 (current value: 50%)\n  VALUE = 50\n  LABELS = map[command:get instance:cache-a:9150 job:memcached]"
