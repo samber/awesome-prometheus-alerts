@@ -2,6 +2,7 @@ groups:
 
 - name: EmbeddedExporterV1
 
+  # Traefik 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-09-16.
   
   rules:
 

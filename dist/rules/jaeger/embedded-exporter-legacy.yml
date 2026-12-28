@@ -6,6 +6,7 @@ groups:
   # Jaeger v1 reached end-of-life on December 31, 2025.
   # For Jaeger v2+, use the "Embedded exporter (v2+)" rules instead.
   # Note: jaeger-agent was deprecated in v1.35 and removed in v2.0.
+  # Jaeger 2.0.0, the cut-off between the legacy and v2+ rules, was released on 2024-11-10.
   
   rules:
 

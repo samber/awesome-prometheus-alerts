@@ -6,6 +6,7 @@ groups:
   # It emits standard otelcol_* pipeline metrics alongside Jaeger-specific storage and query metrics.
   # For span ingestion pipeline alerts (refused spans, export failures, queue saturation),
   # use the OpenTelemetry Collector rules instead.
+  # Jaeger 2.0.0, the cut-off between the legacy and v2+ rules, was released on 2024-11-10.
   
   rules:
 
