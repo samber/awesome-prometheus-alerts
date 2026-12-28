@@ -1,0 +1,49 @@
+# digitalocean_exporter reports one digitalocean_droplet_up series per droplet and one limit per account.
+rule_files:
+- rules/digitalocean/digitalocean-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one account at 9 of 10 droplets and one at 4 of 5
+  interval: 1m
+  input_series:
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="1",name="web-1",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="2",name="web-2",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="3",name="web-3",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="4",name="web-4",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="5",name="web-5",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="6",name="web-6",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="7",name="web-7",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="8",name="web-8",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-a:9212",job="digitalocean",id="9",name="web-9",region="ams3"}
+    values: 1x10
+  - series: digitalocean_account_droplet_limit{instance="do-a:9212",job="digitalocean"}
+    values: 10x10
+  - series: digitalocean_droplet_up{instance="do-b:9212",job="digitalocean",id="1",name="web-1",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-b:9212",job="digitalocean",id="2",name="web-2",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-b:9212",job="digitalocean",id="3",name="web-3",region="ams3"}
+    values: 1x10
+  - series: digitalocean_droplet_up{instance="do-b:9212",job="digitalocean",id="4",name="web-4",region="ams3"}
+    values: 1x10
+  - series: digitalocean_account_droplet_limit{instance="do-b:9212",job="digitalocean"}
+    values: 5x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: DigitaloceanDropletLimitApproaching
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: do-a:9212
+        job: digitalocean
+      exp_annotations:
+        summary: DigitalOcean droplet limit approaching (instance do-a:9212)
+        description: "DigitalOcean account is using 90% of its droplet quota.\n  VALUE = 90\n  LABELS = map[instance:do-a:9212 job:digitalocean]"

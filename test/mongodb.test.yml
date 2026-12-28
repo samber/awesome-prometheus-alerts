@@ -1,0 +1,52 @@
+# mongodb_exporter reports the open and the free connections as two series of one metric.
+rule_files:
+- rules/mongodb/percona-mongodb-exporter.yml
+- rules/mongodb/dcu-mongodb-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: percona exporter, one server at 90% of its connection limit and one at 80%
+  interval: 1m
+  input_series:
+  - series: mongodb_ss_connections{instance="mongo-a:9216",job="mongodb",cl_id="",cl_role="",conn_type="current"}
+    values: 90x10
+  - series: mongodb_ss_connections{instance="mongo-a:9216",job="mongodb",cl_id="",cl_role="",conn_type="available"}
+    values: 10x10
+  - series: mongodb_ss_connections{instance="mongo-a:9216",job="mongodb",cl_id="",cl_role="",conn_type="totalCreated"}
+    values: 5000x10
+  - series: mongodb_ss_connections{instance="mongo-b:9216",job="mongodb",cl_id="",cl_role="",conn_type="current"}
+    values: 80x10
+  - series: mongodb_ss_connections{instance="mongo-b:9216",job="mongodb",cl_id="",cl_role="",conn_type="available"}
+    values: 20x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: MongodbTooManyConnections(percona)
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: mongo-a:9216
+        job: mongodb
+      exp_annotations:
+        summary: MongoDB too many connections (Percona) (instance mongo-a:9216)
+        description: "Too many connections (> 80%)\n  VALUE = 90\n  LABELS = map[instance:mongo-a:9216 job:mongodb]"
+- name: dcu exporter, one server at 90% of its connection limit and one at 80%
+  interval: 1m
+  input_series:
+  - series: mongodb_connections{instance="mongo-a:9001",job="mongodb",state="current"}
+    values: 90x10
+  - series: mongodb_connections{instance="mongo-a:9001",job="mongodb",state="available"}
+    values: 10x10
+  - series: mongodb_connections{instance="mongo-b:9001",job="mongodb",state="current"}
+    values: 80x10
+  - series: mongodb_connections{instance="mongo-b:9001",job="mongodb",state="available"}
+    values: 20x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: MongodbTooManyConnections(dcu)
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: mongo-a:9001
+        job: mongodb
+      exp_annotations:
+        summary: MongoDB too many connections (DCU) (instance mongo-a:9001)
+        description: "Too many connections (> 80%)\n  VALUE = 90\n  LABELS = map[instance:mongo-a:9001 job:mongodb]"

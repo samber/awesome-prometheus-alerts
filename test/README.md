@@ -23,6 +23,13 @@ in the order of their exporters in `_data/rules.yml`:
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [Netdata v2.13.1 plugin_diskspace.c, lines 301–325](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/diskspace.plugin/plugin_diskspace.c#L301-L325):
+  each dimension of a chart (`avail`, `used`, `reserved for root`) is its own series with a `dimension` label,
+  and the unit of the chart is part of the metric name. Disk space has been in `GiB` since Netdata 1.12.
+- [Netdata v2.13.1 system-ram.h, lines 53–56](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/common-contexts/system-ram.h#L53-L56),
+  [freebsd_sysctl.c, lines 979–987](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/freebsd.plugin/freebsd_sysctl.c#L979-L987)
+  and [macos_mach_smi.c, lines 124–133](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/macos.plugin/macos_mach_smi.c#L124-L133):
+  Linux splits memory into `free`, `used`, `cached` and `buffers`. FreeBSD has `inactive` and `cache`, macOS `inactive`, and neither has `cached`.
 - [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
   and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
@@ -40,6 +47,14 @@ in the order of their exporters in `_data/rules.yml`:
   `cnpg_collector_up` carries `cluster`, the WAL archive gauge has `value="ready"|"done"`,
   `pg_stat_archiver` runs only on the primary and reports -1 for a time that was never set,
   and the replication lag query reports 0 once everything received has been replayed.
+- [memcached_exporter v0.18.0 exporter.go, lines 1027–1028](https://github.com/prometheus/memcached_exporter/blob/v0.18.0/pkg/exporter/exporter.go#L1027-L1028):
+  hits and misses are two series of `memcached_commands_total`, told apart by `status`.
+- [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
+  and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
+  open and free connections are two series of one metric, told apart by `conn_type` or `state`.
+- [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
+  and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
+  completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
   `status_codes` has `code` and `node_name`, `requests` only `node_name`.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
@@ -89,6 +104,9 @@ in the order of their exporters in `_data/rules.yml`:
   robustness is one series per `state` label, 1 for the current state and 0 for the others.
   Each longhorn-manager reports only its own node, so a node that is down has no status
   series and is found by comparing with `longhorn_node_count_total`.
+- [digitalocean_exporter 0.6.1 droplet.go, lines 33–44](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/droplet.go#L33-L44)
+  and [account.go, lines 36–40](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/account.go#L36-L40):
+  `digitalocean_droplet_up` has `id`, `name` and `region`, the droplet limit has only the target labels.
 - [Azure metrics exporter 25.12.0 main.go, lines 190–201](https://github.com/webdevops/azure-metrics-exporter/blob/25.12.0/main.go#L190-L201)
   and [probe_metrics_resource.go, lines 81–88](https://github.com/webdevops/azure-metrics-exporter/blob/25.12.0/probe_metrics_resource.go#L81-L88):
   the Summary observes completed collections. A 15-minute average is not an in-flight
@@ -98,6 +116,8 @@ in the order of their exporters in `_data/rules.yml`:
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
   failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
+- [OpenTelemetry Collector v0.167.0 exporter_obs_metrics.go, lines 32–40](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.167.0/exporter/exporterhelper/internal/queue/exporter_obs_metrics.go#L32-L40):
+  the queue size and capacity have `data_type` and `exporter`. Before v0.119.0 the capacity had no `data_type`.
 - [postgres_exporter v0.21.1 pg_stat_checkpointer.go, lines 28–50](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_checkpointer.go#L28-L50):
   PostgreSQL 17 moved the checkpoint counters to `pg_stat_checkpointer`, so `pg_stat_bgwriter`
   no longer has them. The collector for the new view is disabled by default.

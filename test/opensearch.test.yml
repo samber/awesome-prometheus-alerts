@@ -1,0 +1,31 @@
+# opensearch-prometheus-exporter reports rejected and completed requests as two series of one metric.
+rule_files:
+- rules/opensearch/opensearch-project-opensearch-prometheus-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one node rejects 10% as many writes as it completes, the other 5%
+  interval: 1m
+  input_series:
+  - series: opensearch_threadpool_threads_count{instance="os-a:9200",job="opensearch",cluster="logs",node="os-a",nodeid="a1",name="write",type="completed"}
+    values: 0+600x20
+  - series: opensearch_threadpool_threads_count{instance="os-a:9200",job="opensearch",cluster="logs",node="os-a",nodeid="a1",name="write",type="rejected"}
+    values: 0+60x20
+  - series: opensearch_threadpool_threads_count{instance="os-b:9200",job="opensearch",cluster="logs",node="os-b",nodeid="b1",name="write",type="completed"}
+    values: 0+600x20
+  - series: opensearch_threadpool_threads_count{instance="os-b:9200",job="opensearch",cluster="logs",node="os-b",nodeid="b1",name="write",type="rejected"}
+    values: 0+30x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: OpensearchHighBulkRejectionRate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: os-a:9200
+        job: opensearch
+        cluster: logs
+        node: os-a
+        nodeid: a1
+        name: write
+      exp_annotations:
+        summary: OpenSearch high bulk rejection rate (instance os-a:9200)
+        description: "The ratio of rejected to completed bulk indexing requests on OpenSearch node os-a is 10%, meaning the node cannot keep up with bulk indexing throughput.\n  VALUE = 10\n  LABELS = map[cluster:logs instance:os-a:9200 job:opensearch name:write node:os-a nodeid:a1]"
