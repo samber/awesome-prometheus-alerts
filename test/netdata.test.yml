@@ -32,12 +32,42 @@ tests:
       exp_annotations:
         summary: Netdata low disk space (instance web-1:19999)
         description: "Netdata low disk space (> 80%)\n  VALUE = 5\n  LABELS = map[chart:disk_space./ family:/ filesystem:ext4 instance:web-1:19999 job:netdata mount_point:/ mount_root:/]"
+- name: one disk at 95% and one at 80%, under the GB name of oldunits=yes
+  interval: 1m
+  input_series:
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",mount_point="/",dimension="avail"}
+    values: 5x10
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",mount_point="/",dimension="used"}
+    values: 95x10
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",mount_point="/data",dimension="avail"}
+    values: 20x10
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",mount_point="/data",dimension="used"}
+    values: 80x10
+  promql_expr_test:
+  - expr: count by (mount_point) (ALERTS{alertname="NetdataLowDiskSpace",alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{mount_point="/"}'
+      value: 1
 - name: one disk loses 10 GiB per hour with 80 GiB left, the other does not change
   interval: 1m
   input_series:
   - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="avail"}
     values: 120-0.25x240
   - series: netdata_disk_space_GiB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="avail"}
+    values: 80x240
+  promql_expr_test:
+  - expr: count by (mount_point) (ALERTS{alertname="NetdataPredictedDiskFull",alertstate="firing"})
+    eval_time: 4h
+    exp_samples:
+    - labels: '{mount_point="/"}'
+      value: 1
+- name: one disk fills up, under the GB name of oldunits=yes
+  interval: 1m
+  input_series:
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",chart="disk_space./",family="/",mount_root="/",filesystem="ext4",mount_point="/",dimension="avail"}
+    values: 120-0.25x240
+  - series: netdata_disk_space_GB_average{instance="web-1:19999",job="netdata",chart="disk_space./data",family="/data",mount_root="/",filesystem="ext4",mount_point="/data",dimension="avail"}
     values: 80x240
   promql_expr_test:
   - expr: count by (mount_point) (ALERTS{alertname="NetdataPredictedDiskFull",alertstate="firing"})
