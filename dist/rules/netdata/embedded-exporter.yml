@@ -24,8 +24,9 @@ groups:
         summary: Netdata CPU steal noisy neighbor{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU steal is > 10%. A noisy neighbor is killing VM performances or a spot instance may be out of credit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Linux reports reclaimable memory as "cached", FreeBSD as "inactive" and "cache", macOS as "inactive".
     - alert: NetdataHighMemoryUsage
-      expr: '100 / netdata_system_ram_MiB_average * netdata_system_ram_MiB_average{dimension=~"free|cached"} < 20 and netdata_system_ram_MiB_average > 0'
+      expr: 'sum without (dimension) (netdata_system_ram_MiB_average{dimension=~"free|cached|inactive|cache"}) / sum without (dimension) (netdata_system_ram_MiB_average) * 100 < 20 and sum without (dimension) (netdata_system_ram_MiB_average) > 0'
       for: 5m
       labels:
         severity: warning
@@ -33,8 +34,9 @@ groups:
         summary: Netdata high memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata high memory usage (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
     - alert: NetdataLowDiskSpace
-      expr: '100 / netdata_disk_space_GB_average * netdata_disk_space_GB_average{dimension=~"avail|cached"} < 20 and netdata_disk_space_GB_average > 0'
+      expr: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0'
       for: 5m
       labels:
         severity: warning
@@ -42,8 +44,9 @@ groups:
         summary: Netdata low disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata low disk space (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Requires Netdata 1.12 or later. Older versions use netdata_disk_space_GB_average.
     - alert: NetdataPredictedDiskFull
-      expr: 'predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+      expr: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
       for: 0m
       labels:
         severity: warning

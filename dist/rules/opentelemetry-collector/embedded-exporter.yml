@@ -109,8 +109,9 @@ groups:
         summary: OpenTelemetry Collector exporter failed log records{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenTelemetry Collector failing to send {{ $value | humanize }}/s log records via {{ $labels.exporter }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Since collector v0.119.0, the capacity has a data_type label like the queue size. The query supports both.
     - alert: OpentelemetryCollectorExporterQueueNearlyFull
-      expr: '(otelcol_exporter_queue_size / on(instance, job, exporter) otelcol_exporter_queue_capacity) > 0.8 and otelcol_exporter_queue_capacity > 0'
+      expr: 'otelcol_exporter_queue_size / ignoring(data_type) group_left() (max without (data_type) (otelcol_exporter_queue_capacity) > 0) > 0.8'
       for: 0m
       labels:
         severity: warning

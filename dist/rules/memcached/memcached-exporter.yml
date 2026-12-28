@@ -76,7 +76,7 @@ groups:
 
     # A low hit rate may indicate poor cache utilization, incorrect cache keys, or TTLs that are too short. Threshold of 80% is a rough default — adjust based on your workload and access patterns.
     - alert: MemcachedLowCacheHitRate(<80%)
-      expr: '(rate(memcached_commands_total{command="get", status="hit"}[5m]) / (rate(memcached_commands_total{command="get", status="hit"}[5m]) + rate(memcached_commands_total{command="get", status="miss"}[5m])) * 100) < 80 and (rate(memcached_commands_total{command="get", status="hit"}[5m]) + rate(memcached_commands_total{command="get", status="miss"}[5m])) > 0'
+      expr: 'sum without (status) (rate(memcached_commands_total{command="get", status="hit"}[5m])) / sum without (status) (rate(memcached_commands_total{command="get", status=~"hit|miss"}[5m])) * 100 < 80 and sum without (status) (rate(memcached_commands_total{command="get", status=~"hit|miss"}[5m])) > 0'
       for: 10m
       labels:
         severity: warning

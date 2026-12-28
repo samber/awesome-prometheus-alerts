@@ -58,7 +58,7 @@ groups:
         description: "MongoDB member {{ $labels.instance }} became the replica set primary in the last 10 minutes, which may indicate an election due to failover or instability.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbTooManyConnections(percona)
-      expr: 'mongodb_ss_connections{conn_type="current"} / (mongodb_ss_connections{conn_type="current"} + mongodb_ss_connections{conn_type="available"}) * 100 > 80 and (mongodb_ss_connections{conn_type="current"} + mongodb_ss_connections{conn_type="available"}) > 0'
+      expr: 'sum without (conn_type) (mongodb_ss_connections{conn_type="current"}) / sum without (conn_type) (mongodb_ss_connections{conn_type=~"current|available"}) * 100 > 80 and sum without (conn_type) (mongodb_ss_connections{conn_type=~"current|available"}) > 0'
       for: 2m
       labels:
         severity: warning

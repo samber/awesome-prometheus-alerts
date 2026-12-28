@@ -106,7 +106,7 @@ groups:
 
     # 5% rejection ratio is a rough default; depends on your indexing throughput relative to the configured bulk thread pool/queue size — adjust based on your workload.
     - alert: OpensearchHighBulkRejectionRate
-      expr: 'round((rate(opensearch_threadpool_threads_count{name="bulk",type="rejected"}[5m]) / rate(opensearch_threadpool_threads_count{name="bulk",type="completed"}[5m])) * 100, 0.001) > 5'
+      expr: 'round((rate(opensearch_threadpool_threads_count{name="write",type="rejected"}[5m]) / ignoring(type) rate(opensearch_threadpool_threads_count{name="write",type="completed"}[5m])) * 100, 0.001) > 5'
       for: 5m
       labels:
         severity: warning

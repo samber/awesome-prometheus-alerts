@@ -36,7 +36,7 @@ groups:
         description: "MongoDB Replication set member as seen from another member of the set, is unreachable\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbTooManyConnections(dcu)
-      expr: 'mongodb_connections{state="current"} / (mongodb_connections{state="current"} + mongodb_connections{state="available"}) * 100 > 80 and (mongodb_connections{state="current"} + mongodb_connections{state="available"}) > 0'
+      expr: 'sum without (state) (mongodb_connections{state="current"}) / sum without (state) (mongodb_connections{state=~"current|available"}) * 100 > 80 and sum without (state) (mongodb_connections{state=~"current|available"}) > 0'
       for: 2m
       labels:
         severity: warning
