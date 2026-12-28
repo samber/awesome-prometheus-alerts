@@ -28,11 +28,23 @@ in the order of their exporters in `_data/rules.yml`:
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
   `SHOW SLAVE STATUS`, so the exporter falls back to `SHOW REPLICA STATUS`, whose columns are named
   `Replica_*` and `Source_*`. `Seconds_Behind_Source` is NULL, so not exported, while a thread is stopped.
+- [postgres_exporter v0.21.1 collector/pg_replication_slots.go, line 35](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_replication_slots.go#L35)
+  and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
+  `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
+  `pg_replication_is_replica` and `pg_settings_*` have only the target labels.
+- [prometheus-pgbouncer-exporter 2.1.2 collector.py](https://github.com/spreaker/prometheus-pgbouncer-exporter/blob/2.1.2/prometheus_pgbouncer_exporter/collector.py):
+  `pgbouncer_pools_*` has one series per `database` and `user`, `pgbouncer_config_max_client_conn`
+  one per PgBouncer without those labels.
 - [CloudNativePG 1.30.1 pg_collector.go, lines 108–215](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/pkg/management/postgres/webserver/metricserver/pg_collector.go#L108-L215)
   and [default-monitoring.yaml, lines 110–200](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.1/config/manager/default-monitoring.yaml#L110-L200):
   `cnpg_collector_up` carries `cluster`, the WAL archive gauge has `value="ready"|"done"`,
   `pg_stat_archiver` runs only on the primary and reports -1 for a time that was never set,
   and the replication lag query reports 0 once everything received has been replayed.
+- [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
+  `status_codes` has `code` and `node_name`, `requests` only `node_name`.
+- [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
+  the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
+  `upstream_rq_completed` does not have.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
 - [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):

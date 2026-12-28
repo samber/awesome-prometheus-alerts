@@ -1,0 +1,52 @@
+# prometheus-pgbouncer-exporter 2.1.2: pool metrics have one series per database and user,
+# pgbouncer_config_max_client_conn has one series per PgBouncer and neither label.
+rule_files:
+- rules/pgbouncer/spreaker-pgbouncer-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: client connections reach max_client_conn across two pools
+  interval: 1m
+  input_series:
+  - series: pgbouncer_pools_client_active_connections{instance="10.0.0.5:9127",job="pgbouncer",database="shop",user="web"}
+    values: '40x5 60x10'
+  - series: pgbouncer_pools_client_waiting_connections{instance="10.0.0.5:9127",job="pgbouncer",database="shop",user="web"}
+    values: '0x5 15x10'
+  - series: pgbouncer_pools_client_active_connections{instance="10.0.0.5:9127",job="pgbouncer",database="billing",user="web"}
+    values: '20x15'
+  - series: pgbouncer_pools_client_waiting_connections{instance="10.0.0.5:9127",job="pgbouncer",database="billing",user="web"}
+    values: '0x5 5x10'
+  - series: pgbouncer_config_max_client_conn{instance="10.0.0.5:9127",job="pgbouncer"}
+    values: '100x15'
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: PgbouncerMaxConnections
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: PgbouncerMaxConnections
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.5:9127
+        job: pgbouncer
+      exp_annotations:
+        summary: PGBouncer max connections (instance 10.0.0.5:9127)
+        description: "The number of PGBouncer client connections has reached max_client_conn.\n  VALUE = 100\n  LABELS = map[instance:10.0.0.5:9127 job:pgbouncer]"
+- name: quiet when two PgBouncers together exceed the limit of one
+  interval: 1m
+  input_series:
+  - series: pgbouncer_pools_client_active_connections{instance="10.0.0.5:9127",job="pgbouncer",database="shop",user="web"}
+    values: '60x15'
+  - series: pgbouncer_pools_client_waiting_connections{instance="10.0.0.5:9127",job="pgbouncer",database="shop",user="web"}
+    values: '0x15'
+  - series: pgbouncer_config_max_client_conn{instance="10.0.0.5:9127",job="pgbouncer"}
+    values: '100x15'
+  - series: pgbouncer_pools_client_active_connections{instance="10.0.0.6:9127",job="pgbouncer",database="shop",user="web"}
+    values: '60x15'
+  - series: pgbouncer_pools_client_waiting_connections{instance="10.0.0.6:9127",job="pgbouncer",database="shop",user="web"}
+    values: '0x15'
+  - series: pgbouncer_config_max_client_conn{instance="10.0.0.6:9127",job="pgbouncer"}
+    values: '100x15'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: PgbouncerMaxConnections
+    exp_alerts: []
