@@ -391,7 +391,8 @@ These are the most frequent issues raised during code review on this repo:
   - Keep the identity labels the exporter sets itself, even outside Kubernetes: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
   - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
-  - Add `instance` when each instance stands alone: databases, proxies, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
+  - Add `instance` when each instance stands alone: databases, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
+  - Sum the replicas of a proxy (HAProxy, Nginx, Traefik): group by `job` and the pool name (`backend`, `proxy`, `service`, `host`), never `instance`.
   - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
   - Put the same labels in every `on()`. Otherwise two replica sets both named `rs0` abort the rule with `many-to-many matching not allowed`.
   - Never use `count(...) or vector(0)` to detect a missing member: `vector(0)` carries no labels, so it cannot name the deployment. Use `group by (<labels>) (x) unless group by (<labels>) (x{role="master"})`.
@@ -405,7 +406,7 @@ These are the most frequent issues raised during code review on this repo:
 - For projection alerts ("resource X exhausted in N days", typically `predict_linear()`), fit the trend over a multi-day range window (e.g. `[3d]`/`[7d]`), not hours — a short window lets a transient spike or a daily cycle dominate the slope and produce wild over/under-estimates. And set the lead time generously: project at least 4 days ahead of the critical point (e.g. `predict_linear(node_filesystem_avail_bytes[3d], 4 * 24 * 3600) < 0`), so a breach forecast landing on a weekend or public holiday still surfaces while the team is around to act.
 - Remove unnecessary label filters (e.g., `job="cassandra"` or `cluster=~".*"`) that add noise without value.
 - Verify comparison operators match the intent — e.g., "high snapshot count" must use `> N`, not `< N`.
-- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (job, instance, service) (traefik_service_server_up) == 0`.
+- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (job, service) (traefik_service_server_up) == 0`.
 - When dividing counters (e.g., error rate = errors / total), guard against division by zero with `and total > 0` or filter appropriately. This is the most common issue in new PRs — check every ratio query.
 - Filter out system/template databases explicitly in DB queries (e.g., PostgreSQL: add `datid!="0"` alongside `datname!~"template.*|postgres"`).
 - Never use `rate()` on a gauge metric — use `deriv()` instead. `rate()` is for monotonically increasing counters only.

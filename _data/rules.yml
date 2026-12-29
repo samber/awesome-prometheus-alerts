@@ -3642,25 +3642,27 @@ groups:
           - name: knyar/nginx-lua-prometheus
             slug: knyar-nginx-exporter
             doc_url: https://github.com/knyar/nginx-lua-prometheus
+            comments: |
+              Rules sum all replicas of a job: use one job per server pool.
             rules:
               #
               # Performance and errors (RED)
               #
               - name: Nginx high HTTP 4xx error rate
                 description: Too many HTTP requests with status 4xx (> 5%)
-                query: 'sum by (job, instance) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, instance) (rate(nginx_http_requests_total[1m])) > 0'
+                query: 'sum by (job, host) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (job, host) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, host) (rate(nginx_http_requests_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
               - name: Nginx high HTTP 5xx error rate
                 description: Too many HTTP requests with status 5xx (> 5%)
-                query: 'sum by (job, instance) (rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum by (job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, instance) (rate(nginx_http_requests_total[1m])) > 0'
+                query: 'sum by (job, host) (rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum by (job, host) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, host) (rate(nginx_http_requests_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: Nginx latency high
                 description: Nginx p99 latency is higher than 3 seconds
-                query: "histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (job, instance, host, node, le)) > 3"
+                query: "histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (job, host, le)) > 3"
                 severity: warning
                 for: 2m
                 comments: |
@@ -3719,6 +3721,7 @@ groups:
             slug: embedded-exporter-v2
             doc_url: https://github.com/haproxy/haproxy/tree/master/contrib/prometheus-exporter
             comments: |
+              Rules sum all replicas of a job: use one job per server pool.
               HAProxy 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-06-16.
             rules:
               #
@@ -3748,43 +3751,43 @@ groups:
               #
               - name: HAProxy high HTTP 4xx error rate backend
                 description: Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.proxy }}
-                query: ((sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, proxy) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate backend
                 description: Too many HTTP requests with status 5xx (> 5%) on backend {{ $labels.proxy }}
-                query: ((sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, proxy) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy high HTTP 4xx error rate server
                 description: Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}
-                query: ((sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, proxy, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate server
                 description: Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}
-                query: ((sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, proxy, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy server response errors
                 description: Too many response errors to {{ $labels.server }} server (> 5%).
-                query: (sum by (job, instance, server) (rate(haproxy_server_response_errors_total[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100 > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: (sum by (job, proxy, server) (rate(haproxy_server_response_errors_total[1m])) / sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m]))) * 100 > 5 and sum by (job, proxy, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy backend connection errors
                 description: Too many connection errors to {{ $labels.proxy }} backend (> 100 req/s). Request throughput may be too high.
-                query: (sum by (job, instance, proxy) (rate(haproxy_backend_connection_errors_total[1m]))) > 100
+                query: (sum by (job, proxy) (rate(haproxy_backend_connection_errors_total[1m]))) > 100
                 severity: critical
                 for: 1m
                 comments: |
                   100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
               - name: HAProxy server connection errors
                 description: Too many connection errors to {{ $labels.proxy }} (> 100 req/s). Request throughput may be too high.
-                query: (sum by (job, instance, proxy) (rate(haproxy_server_connection_errors_total[1m]))) > 100
+                query: (sum by (job, proxy) (rate(haproxy_server_connection_errors_total[1m]))) > 100
                 severity: critical
                 comments: |
                   100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
@@ -3797,12 +3800,12 @@ groups:
               # Compare it directly, never wrap it in rate().
               - name: HAProxy pending requests
                 description: Some HAProxy requests are pending on {{ $labels.proxy }} - {{ $value | printf "%.2f"}}
-                query: sum by (job, instance, proxy) (haproxy_backend_current_queue) > 0
+                query: sum by (job, proxy) (haproxy_backend_current_queue) > 0
                 severity: warning
                 for: 2m
               - name: HAProxy retry high
                 description: High rate of retry on {{ $labels.proxy }} - {{ $value | printf "%.2f"}}
-                query: sum by (job, instance, proxy) (rate(haproxy_backend_retry_warnings_total[1m])) > 10
+                query: sum by (job, proxy) (rate(haproxy_backend_retry_warnings_total[1m])) > 10
                 severity: warning
                 for: 2m
                 comments: |
@@ -3823,7 +3826,7 @@ groups:
               #
               - name: HAProxy frontend security blocked requests
                 description: HAProxy is blocking requests for security reason
-                query: sum by (job, instance, proxy) (rate(haproxy_frontend_denied_connections_total[2m])) > 10
+                query: sum by (job, proxy) (rate(haproxy_frontend_denied_connections_total[2m])) > 10
                 severity: warning
                 for: 2m
                 comments: |
@@ -3832,6 +3835,7 @@ groups:
             slug: haproxy-exporter-v1
             doc_url: https://github.com/prometheus/haproxy_exporter
             comments: |
+              Rules sum all replicas of a job: use one job per server pool.
               HAProxy 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-06-16.
             rules:
               #
@@ -3858,7 +3862,7 @@ groups:
                 severity: critical
               - name: HAProxy HTTP slowing down (v1)
                 description: Average request time is increasing
-                query: "avg by (job, instance, backend) (haproxy_backend_http_total_time_average_seconds) > 1"
+                query: "avg by (job, backend) (haproxy_backend_http_total_time_average_seconds) > 1"
                 severity: warning
                 for: 1m
                 comments: |
@@ -3868,55 +3872,55 @@ groups:
               #
               - name: HAProxy high HTTP 4xx error rate backend (v1)
                 description: Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.backend }}
-                query: 'sum by (job, instance, backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate backend (v1)
                 description: Too many HTTP requests with status 5xx (> 5%) on backend {{ $labels.backend }}
-                query: 'sum by (job, instance, backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: HAProxy high HTTP 4xx error rate server (v1)
                 description: Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}
-                query: 'sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, backend, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate server (v1)
                 description: Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}
-                query: 'sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, backend, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: HAProxy server response errors (v1)
                 description: Too many response errors to {{ $labels.server }} server (> 5%).
-                query: "sum by (job, instance, server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0"
+                query: "sum by (job, backend, server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0"
                 severity: critical
                 for: 1m
               - name: HAProxy backend connection errors (v1)
                 description: Too many connection errors to {{ $labels.backend }} backend (> 100 req/s). Request throughput may be too high.
-                query: "sum by (job, instance, backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100"
+                query: "sum by (job, backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100"
                 severity: critical
                 for: 1m
               - name: HAProxy server connection errors (v1)
                 description: Too many connection errors to {{ $labels.server }} server (> 100 req/s). Request throughput may be too high.
-                query: "sum by (job, instance, server) (rate(haproxy_server_connection_errors_total[1m])) > 100"
+                query: "sum by (job, backend, server) (rate(haproxy_server_connection_errors_total[1m])) > 100"
                 severity: critical
               - name: HAProxy backend max active session
                 description: HAProxy backend {{ $labels.backend }} is reaching session limit (> 80%).
-                query: "((sum by (job, instance, backend) (haproxy_backend_current_sessions * 100) / sum by (job, instance, backend) (haproxy_backend_limit_sessions))) > 80 and sum by (job, instance, backend) (haproxy_backend_limit_sessions) > 0"
+                query: "((sum by (job, backend) (haproxy_backend_current_sessions * 100) / sum by (job, backend) (haproxy_backend_limit_sessions))) > 80 and sum by (job, backend) (haproxy_backend_limit_sessions) > 0"
                 severity: warning
                 for: 2m
               - name: HAProxy pending requests (v1)
                 description: Some HAProxy requests are pending on {{ $labels.backend }} backend
-                query: "sum by (job, instance, backend) (haproxy_backend_current_queue) > 0"
+                query: "sum by (job, backend) (haproxy_backend_current_queue) > 0"
                 severity: warning
                 for: 2m
               - name: HAProxy retry high (v1)
                 description: High rate of retry on {{ $labels.backend }} backend
-                query: "sum by (job, instance, backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10"
+                query: "sum by (job, backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10"
                 severity: warning
                 for: 2m
               - name: HAProxy server healthcheck failure (v1)
@@ -3928,7 +3932,7 @@ groups:
               #
               - name: HAProxy frontend security blocked requests (v1)
                 description: HAProxy is blocking requests for security reason
-                query: "sum by (job, instance, frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10"
+                query: "sum by (job, frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10"
                 severity: warning
                 for: 2m
 
@@ -3939,6 +3943,7 @@ groups:
             slug: embedded-exporter-v2
             doc_url: https://docs.traefik.io/observability/metrics/prometheus/
             comments: |
+              Rules sum all replicas of a job: use one job per server pool.
               Traefik 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-09-16.
             rules:
               #
@@ -3946,7 +3951,7 @@ groups:
               #
               - name: Traefik service down
                 description: "All servers of Traefik service {{ $labels.service }} are down"
-                query: "max by (job, instance, service) (traefik_service_server_up) == 0"
+                query: "max by (job, service) (traefik_service_server_up) == 0"
                 severity: critical
                 comments: |
                   max keeps one series per service and reads 0 once every server is down. count() counts series, not values,
@@ -3956,22 +3961,22 @@ groups:
               #
               - name: Traefik high HTTP 4xx error rate service
                 description: Traefik service 4xx error rate is above 5%
-                query: 'sum(rate(traefik_service_requests_total{code=~"4.*"}[3m])) by (job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) > 0'
+                query: 'sum(rate(traefik_service_requests_total{code=~"4.*"}[3m])) by (job, service) / sum(rate(traefik_service_requests_total[3m])) by (job, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, service) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by service (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
               - name: Traefik high HTTP 5xx error rate service
                 description: Traefik service 5xx error rate is above 5%
-                query: 'sum(rate(traefik_service_requests_total{code=~"5.*"}[3m])) by (job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) > 0'
+                query: 'sum(rate(traefik_service_requests_total{code=~"5.*"}[3m])) by (job, service) / sum(rate(traefik_service_requests_total[3m])) by (job, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, service) > 0'
                 severity: critical
                 for: 1m
               #
               # Info, security, and config
               #
               - name: Traefik certificate expiring imminently
-                description: TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 7 days and must be renewed urgently.
-                query: "min by (instance, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 7"
+                description: TLS certificate for {{ $labels.sans }} served by Traefik job {{ $labels.job }} expires in less than 7 days and must be renewed urgently.
+                query: "min by (job, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 7"
                 severity: critical
               - name: Traefik config reload failure
                 description: Traefik dynamic configuration reload is failing on {{ $labels.job }}, so recent routing and provider configuration changes may not be applied.
@@ -3981,13 +3986,14 @@ groups:
                 comments: |
                   Traefik v3 (3.0.0, released 2024-04-29) removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
               - name: Traefik certificate expiring soon
-                description: TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 14 days.
-                query: "min by (instance, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 14"
+                description: TLS certificate for {{ $labels.sans }} served by Traefik job {{ $labels.job }} expires in less than 14 days.
+                query: "min by (job, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 14"
                 severity: warning
           - name: Embedded exporter v1
             slug: embedded-exporter-v1
             doc_url: https://docs.traefik.io/observability/metrics/prometheus/
             comments: |
+              Rules sum all replicas of a job: use one job per server pool.
               Traefik 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-09-16.
             rules:
               #
@@ -3995,7 +4001,7 @@ groups:
               #
               - name: Traefik backend down
                 description: "All servers of Traefik backend {{ $labels.backend }} are down"
-                query: "max by (job, instance, backend) (traefik_backend_server_up) == 0"
+                query: "max by (job, backend) (traefik_backend_server_up) == 0"
                 severity: critical
                 comments: |
                   max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
@@ -4005,14 +4011,14 @@ groups:
               #
               - name: Traefik high HTTP 4xx error rate backend
                 description: Traefik backend 4xx error rate is above 5%
-                query: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) > 0'
+                query: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (job, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, backend) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: Traefik high HTTP 5xx error rate backend
                 description: Traefik backend 5xx error rate is above 5%
-                query: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) > 0'
+                query: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (job, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, backend) > 0'
                 severity: critical
                 for: 1m
 

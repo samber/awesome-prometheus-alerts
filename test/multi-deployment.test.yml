@@ -1,6 +1,7 @@
 # Two deployments of the same service share every name (scope, set, datname, service...) and differ
 # only by job. A broken one must fire alone, and healthy ones must never add up to an alert.
 rule_files:
+- rules/nginx/knyar-nginx-exporter.yml
 - rules/patroni/embedded-exporter-patroni.yml
 - rules/postgresql/postgres-exporter.yml
 - rules/mongodb/percona-mongodb-exporter.yml
@@ -247,3 +248,23 @@ tests:
   - expr: count by (job) (ALERTS{alertname="PostgresqlBloatIndexHigh(>80%)",alertstate="firing"})
     eval_time: 90m
     exp_samples: []
+# Replicas of one pool are summed: pool a fails on 10% of the requests of two replicas, pool b is healthy.
+- name: Nginx 5xx ratio per pool
+  interval: 15s
+  input_series:
+  - series: 'nginx_http_requests_total{job="a",instance="a1",host="www",status="500"}'
+    values: '0+100x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a1",host="www",status="200"}'
+    values: '0+900x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a2",host="www",status="500"}'
+    values: '0+100x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a2",host="www",status="200"}'
+    values: '0+900x160'
+  - series: 'nginx_http_requests_total{job="b",instance="b1",host="www",status="200"}'
+    values: '0+1000x160'
+  promql_expr_test:
+  - expr: ALERTS{alertname="NginxHighHttp5xxErrorRate",alertstate="firing"}
+    eval_time: 30m
+    exp_samples:
+    - labels: 'ALERTS{alertname="NginxHighHttp5xxErrorRate",alertstate="firing",host="www",job="a",severity="critical"}'
+      value: 1
