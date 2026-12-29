@@ -131,5 +131,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
 
+`multi-deployment.test.yml` covers grouping across exporters: two deployments share every name and
+differ only by `job`, so a broken one must fire alone and healthy ones must stay quiet. Its replica set
+label `rs_nm` comes from [percona/mongodb_exporter topology_info.go](https://github.com/percona/mongodb_exporter/blob/main/exporter/topology_info.go).
+
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.
