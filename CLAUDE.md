@@ -242,7 +242,7 @@ chart, a regex only guesses the job name: it can silently match nothing, or unre
 Nothing reports the loss: a whole embedded cluster is down, a non-clustered embedded service is down, or a
 standalone exporter drops the service series without exposing a reachability metric.
 
-- Alert when a service metric seen recently is gone from a deployment:
+- Alert when a service metric seen recently is gone from a deployment. This variant groups by `job` only:
 
   ```promql
   group by (job) (present_over_time(etcd_server_has_leader[1d]))
@@ -250,8 +250,13 @@ standalone exporter drops the service series without exposing a reachability met
   group by (job) (etcd_server_has_leader)
   ```
 
-- Group by `job`, never by `instance`: pod IPs change on every reschedule, so a per-instance presence check fires
-  on normal cloud churn.
+- Choose the grouping by what `instance` means for the tool, and use the same labels in both `group by` and in `on`:
+  - Stable address naming one deployment (one exporter per cluster or account, several in one job, e.g. multiple
+    Cloudflare exporters): group by `(job, instance)`. Grouped by `job` only, the others hide a vanished one.
+  - Address that changes on reschedule (Kubernetes pods), or one member of a cluster (etcd): group by `job` only.
+    A per-instance presence check fires on normal cloud churn.
+  - State in `comments:` which label to change for the other setup: add `instance` when each instance is its own
+    deployment, or remove it when instances are rescheduled pods.
 - Use the same service metric on both sides, never `up`: a standalone exporter keeps `up == 1` while the
   service series vanish.
 - State in `comments:` that the alert resolves itself once the outage outlasts the `[1d]` window.
@@ -259,8 +264,8 @@ standalone exporter drops the service series without exposing a reachability met
   name as a knob in `comments:`.
 
 Why it works: `present_over_time()` remembers which deployments emitted the metric, so a vanished deployment
-appears in the difference without hard-coding its `job`. Prometheus sets `job` on every scraped series, so the join
-works in any setup.
+appears in the difference without hard-coding its `job` or `instance`. Prometheus sets both labels on every scraped
+series, so the join works with either grouping.
 
 ### Version differences
 
