@@ -1,0 +1,36 @@
+# Pulsar 5.0.2: a bookie does not label its own metrics with a pod name, only the scrape config can.
+# instance is the only label that tells bookies apart in every setup.
+rule_files:
+- rules/pulsar/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: two bookies at 40% of their disk
+  interval: 1m
+  input_series:
+  - series: bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage{instance="bookie-0:8000",job="bookie"}
+    values: 40x90
+  - series: bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage{instance="bookie-1:8000",job="bookie"}
+    values: 40x90
+  promql_expr_test:
+  - expr: ALERTS{alertname="PulsarHighLedgerDiskUsage"}
+    eval_time: 80m
+    exp_samples: []
+- name: one full and read-only bookie out of two
+  interval: 1m
+  input_series:
+  - series: bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage{instance="bookie-0:8000",job="bookie"}
+    values: 96x90
+  - series: bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage{instance="bookie-1:8000",job="bookie"}
+    values: 40x90
+  - series: bookie_SERVER_STATUS{instance="bookie-0:8000",job="bookie"}
+    values: 0x90
+  - series: bookie_SERVER_STATUS{instance="bookie-1:8000",job="bookie"}
+    values: 1x90
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"PulsarHighLedgerDiskUsage|PulsarReadOnlyBookies",alertstate="firing"}
+    eval_time: 80m
+    exp_samples:
+    - labels: ALERTS{alertname="PulsarHighLedgerDiskUsage",alertstate="firing",instance="bookie-0:8000",job="bookie",severity="critical"}
+      value: 1
+    - labels: ALERTS{alertname="PulsarReadOnlyBookies",alertstate="firing",instance="bookie-0:8000",job="bookie",severity="critical"}
+      value: 1

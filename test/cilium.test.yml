@@ -1,0 +1,140 @@
+# Cilium v1.20.0: api_calls_total carries host, method and return_code, with no resource name.
+# ipam_available_ips is the IP capacity of a node, used IPs included. ipam_ips{type="available"},
+# removed in v1.20.0, counted the free IPs of the cluster.
+rule_files:
+- rules/cilium/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: agent failing its writes to the Kubernetes API
+  interval: 1m
+  input_series:
+  - series: cilium_k8s_client_api_calls_total{pod="cilium-a",host="10.96.0.1:443",method="PUT",return_code="500"}
+    values: 0+60x15
+  - series: cilium_k8s_client_api_calls_total{pod="cilium-a",host="10.96.0.1:443",method="GET",return_code="<error>"}
+    values: 0+60x15
+  - series: cilium_k8s_client_api_calls_total{pod="cilium-a",host="10.96.0.1:443",method="PUT",return_code="200"}
+    values: 0+60x15
+  promql_expr_test:
+  - expr: ALERTS{alertname="CiliumAgentKubernetesApiWriteFailure",alertstate="firing"}
+    eval_time: 12m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumAgentKubernetesApiWriteFailure",alertstate="firing",pod="cilium-a",method="PUT",return_code="500",severity="warning"}
+      value: 1
+  - expr: ALERTS{alertname="CiliumAgentKubernetesClientErrors",alertstate="firing"}
+    eval_time: 12m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumAgentKubernetesClientErrors",alertstate="firing",pod="cilium-a",host="10.96.0.1:443",return_code="500",severity="info"}
+      value: 1
+    - labels: ALERTS{alertname="CiliumAgentKubernetesClientErrors",alertstate="firing",pod="cilium-a",host="10.96.0.1:443",return_code="<error>",severity="info"}
+      value: 1
+- name: Cilium 1.20, every node full
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_available_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_available_ips{target_node="node-1"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-1"}
+    values: 50x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumOperatorExhaustedIpamIps",alertstate="firing",severity="critical"}
+      value: 1
+    - labels: ALERTS{alertname="CiliumOperatorLowAvailableIpamIps",alertstate="firing",severity="warning"}
+      value: 1
+- name: Cilium 1.20, 95% of the capacity used
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_available_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_available_ips{target_node="node-1"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-1"}
+    values: 45x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumOperatorLowAvailableIpamIps",alertstate="firing",severity="warning"}
+      value: 1
+- name: Cilium 1.20, one full node in a half-empty cluster
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_available_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_available_ips{target_node="node-1"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-1"}
+    values: 0x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples: []
+- name: Cilium 1.20, capacity not reported yet
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_available_ips{target_node="node-0"}
+    values: 0x15
+  - series: cilium_operator_ipam_used_ips{target_node="node-0"}
+    values: 0x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples: []
+- name: Cilium before 1.14, no free IP
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_ips{type="available"}
+    values: 0x15
+  - series: cilium_operator_ipam_ips{type="used"}
+    values: 100x15
+  - series: cilium_operator_ipam_ips{type="needed"}
+    values: 8x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumOperatorExhaustedIpamIps",alertstate="firing",severity="critical"}
+      value: 1
+    - labels: ALERTS{alertname="CiliumOperatorLowAvailableIpamIps",alertstate="firing",severity="warning"}
+      value: 1
+- name: Cilium before 1.14, half of the IPs free
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_ips{type="available"}
+    values: 50x15
+  - series: cilium_operator_ipam_ips{type="used"}
+    values: 50x15
+  - series: cilium_operator_ipam_ips{type="needed"}
+    values: 0x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples: []
+- name: two clusters, only one out of IPs
+  interval: 1m
+  input_series:
+  - series: cilium_operator_ipam_available_ips{job="cluster-a",target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{job="cluster-a",target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_available_ips{job="cluster-b",target_node="node-0"}
+    values: 50x15
+  - series: cilium_operator_ipam_used_ips{job="cluster-b",target_node="node-0"}
+    values: 5x15
+  promql_expr_test:
+  - expr: ALERTS{alertname=~"CiliumOperatorExhaustedIpamIps|CiliumOperatorLowAvailableIpamIps",alertstate="firing"}
+    eval_time: 10m
+    exp_samples:
+    - labels: ALERTS{alertname="CiliumOperatorExhaustedIpamIps",alertstate="firing",job="cluster-a",severity="critical"}
+      value: 1
+    - labels: ALERTS{alertname="CiliumOperatorLowAvailableIpamIps",alertstate="firing",job="cluster-a",severity="warning"}
+      value: 1
