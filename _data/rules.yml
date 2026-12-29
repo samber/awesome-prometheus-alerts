@@ -9378,7 +9378,7 @@ groups:
               #
               - name: vLLM KV cache almost full (> 90%)
                 description: "KV cache usage of {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizePercentage }}. New requests wait in the queue and running ones get preempted."
-                query: "vllm:kv_cache_usage_perc > 0.90"
+                query: "vllm:kv_cache_usage_perc > 0.90 or vllm:gpu_cache_usage_perc > 0.90"
                 severity: warning
                 for: 15m
                 comments: |
