@@ -5809,7 +5809,7 @@ groups:
                 for: 15m
               - name: ArgoCD application sync failed
                 description: ArgoCD application {{ $labels.name }} failed to sync (phase {{ $labels.phase }}) in project {{ $labels.project }}, check the application controller logs for the root cause.
-                query: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (cluster, namespace, job, name, phase, project) > 0'
+                query: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (namespace, job, name, phase, project) > 0'
                 severity: warning
                 for: 1m
               - name: ArgoCD cluster connection error
@@ -5819,12 +5819,12 @@ groups:
                 for: 5m
               - name: ArgoCD git fetch failures
                 description: ArgoCD is failing to fetch git repository {{ $labels.repo }}, which will block application sync and manifest generation.
-                query: "sum(rate(argocd_git_fetch_fail_total[5m])) by (cluster, namespace, job, repo) > 0"
+                query: "sum(rate(argocd_git_fetch_fail_total[5m])) by (namespace, job, repo) > 0"
                 severity: warning
                 for: 5m
               - name: ArgoCD high gRPC error rate
                 description: More than 5% of gRPC requests handled by ArgoCD are failing ({{ $value | humanize }}%), indicating degraded health of the API server or repo server.
-                query: 'sum by (cluster, namespace, job) (rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum by (cluster, namespace, job) (rate(grpc_server_handled_total[5m])) * 100 > 5 and sum by (cluster, namespace, job) (rate(grpc_server_handled_total[5m])) > 0'
+                query: 'sum by (namespace, job) (rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum by (namespace, job) (rate(grpc_server_handled_total[5m])) * 100 > 5 and sum by (namespace, job) (rate(grpc_server_handled_total[5m])) > 0'
                 severity: warning
                 for: 10m
               # argocd_repo_pending_request_total is a gauge despite its _total suffix (NewGaugeVec,
@@ -5839,14 +5839,14 @@ groups:
                   50 is a rough default; scales with your number of managed apps and sync frequency — adjust based on your workload.
               - name: ArgoCD repo server slow git operations
                 description: The 95th percentile duration of git operations against repository {{ $labels.repo }} is above 30 seconds, which can be caused by a large repository, network latency, or an overloaded repo server.
-                query: "histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (cluster, namespace, job, le, repo)) > 30"
+                query: "histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (namespace, job, le, repo)) > 30"
                 severity: warning
                 for: 10m
                 comments: |
                   30s threshold is a rough default; depends on your repository size and network latency to the git host — adjust based on your baseline.
               - name: ArgoCD application controller slow reconciliation
                 description: The 95th percentile application reconciliation duration is above 60 seconds, which can delay drift detection and slow down sync operations across the cluster.
-                query: "histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (cluster, namespace, job, le)) > 60"
+                query: "histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (namespace, job, le)) > 60"
                 severity: warning
                 for: 10m
                 comments: |
