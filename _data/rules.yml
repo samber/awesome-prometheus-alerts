@@ -3390,26 +3390,28 @@ groups:
           - name: danielqsj/kafka_exporter
             slug: danielqsj-kafka-exporter
             doc_url: https://github.com/danielqsj/kafka_exporter
+            comments: |
+              Start the exporter with --kafka.labels=cluster=<cluster-name> to name the Kafka cluster in alerts.
             rules:
               #
               # Performance and errors (RED)
               #
               - name: Kafka topics replicas
                 description: Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.
-                query: "min(kafka_topic_partition_in_sync_replica) by (job, instance, topic) < 3"
+                query: "min(kafka_topic_partition_in_sync_replica) by (job, cluster, instance, topic) < 3"
                 severity: critical
                 comments: |
                   3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
               - name: Kafka consumer group lag
                 description: Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)
-                query: "sum(kafka_consumergroup_lag) by (job, instance, consumergroup) > 10000"
+                query: "sum(kafka_consumergroup_lag) by (job, cluster, instance, consumergroup) > 10000"
                 severity: warning
                 for: 1m
                 comments: |
                   10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
               - name: Kafka consumer group lag increasing
                 description: Kafka consumer group {{ $labels.consumergroup }} lag on topic {{ $labels.topic }} is continuously increasing over the last 15 minutes, meaning the consumer is falling further behind even though the absolute lag threshold hasn't been crossed yet.
-                query: 'sum by (job, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
+                query: 'sum by (job, cluster, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
                 severity: warning
                 for: 15m
           - name: linkedin/Burrow
