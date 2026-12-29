@@ -231,3 +231,19 @@ tests:
     exp_samples:
     - labels: '{job="a"}'
       value: 1
+# One postgres_exporter watching two servers: `server` tells them apart, `instance` does not.
+- name: Postgresql bloat index high
+  interval: 1m
+  input_series:
+  - series: pg_bloat_btree_bloat_pct{job="a",instance="e",server="small:5432",idxname="i"}
+    values: 90x150
+  - series: pg_bloat_btree_real_size{job="a",instance="e",server="small:5432",idxname="i"}
+    values: 1000x150
+  - series: pg_bloat_btree_bloat_pct{job="a",instance="e",server="big:5432",idxname="i"}
+    values: 10x150
+  - series: pg_bloat_btree_real_size{job="a",instance="e",server="big:5432",idxname="i"}
+    values: 900000000x150
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PostgresqlBloatIndexHigh(>80%)",alertstate="firing"})
+    eval_time: 90m
+    exp_samples: []

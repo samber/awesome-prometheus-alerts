@@ -388,6 +388,8 @@ These are the most frequent issues raised during code review on this repo:
 - Report each deployment on its own. The same exporter often runs in several jobs, clusters or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
   - Give every aggregation a `by()`, and start it with `job`.
   - Do not add `cluster` or `namespace` for a tool that can run outside Kubernetes. Add them only for Kubernetes-only tools (kube-state-metrics, Cilium, cert-manager...), as `cluster, namespace, job`.
+  - Keep the identity labels the exporter sets itself, even outside Kubernetes: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
+  - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
   - Add `instance` when each instance stands alone: databases, proxies, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
   - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
   - Put the same labels in every `on()`. Otherwise two replica sets both named `rs0` abort the rule with `many-to-many matching not allowed`.

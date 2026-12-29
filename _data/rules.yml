@@ -1494,21 +1494,21 @@ groups:
               #
               - name: Postgresql bloat index high (> 80%)
                 description: "The index {{ $labels.idxname }} is bloated. You should execute `REINDEX INDEX CONCURRENTLY {{ $labels.idxname }};`"
-                query: "pg_bloat_btree_bloat_pct > 80 and on (job, instance, idxname) (pg_bloat_btree_real_size > 100000000)"
+                query: "pg_bloat_btree_bloat_pct > 80 and on (job, instance, server, idxname) (pg_bloat_btree_real_size > 100000000)"
                 severity: warning
                 for: 1h
                 comments: |
                   See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql bloat table high (> 80%)
                 description: "The table {{ $labels.relname }} is bloated. You should execute `VACUUM {{ $labels.relname }};`"
-                query: "pg_bloat_table_bloat_pct > 80 and on (job, instance, relname) (pg_bloat_table_real_size > 200000000)"
+                query: "pg_bloat_table_bloat_pct > 80 and on (job, instance, server, relname) (pg_bloat_table_real_size > 200000000)"
                 severity: warning
                 for: 1h
                 comments: |
                   See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql long-running transaction
                 description: A transaction on database {{ $labels.datname }} has been running for more than 2 minutes, which can hold locks, cause table bloat, and delay replication.
-                query: 'avg by (job, instance, datname) (pg_stat_activity_max_tx_duration{datname!~"template.*|postgres"}) > 2 * 60'
+                query: 'avg by (job, instance, server, datname) (pg_stat_activity_max_tx_duration{datname!~"template.*|postgres"}) > 2 * 60'
                 severity: warning
                 for: 2m
                 comments: |
@@ -1520,7 +1520,7 @@ groups:
                 for: 5m
               - name: Postgresql not enough connections
                 description: PostgreSQL instance should have more connections (> 5)
-                query: 'sum by (job, instance, datname) (pg_stat_activity_count{datname!~"template.*|postgres"}) < 5'
+                query: 'sum by (job, instance, server, datname) (pg_stat_activity_count{datname!~"template.*|postgres"}) < 5'
                 severity: critical
                 for: 2m
                 comments: |
@@ -2144,7 +2144,7 @@ groups:
                   1m delay allows a restart without triggering an alert.
               - name: MongoDB replica set has no primary
                 description: MongoDB replica set {{ $labels.job }} has no writable primary, so all writes will fail until a new primary is elected.
-                query: 'sum by (job, rs_nm) (mongodb_ss_repl_isWritablePrimary) == 0'
+                query: 'sum by (job, cl_id, rs_nm) (mongodb_ss_repl_isWritablePrimary) == 0'
                 severity: critical
                 for: 1m
               - name: MongoDB replica set primary changed
@@ -2412,14 +2412,14 @@ groups:
                   Threshold of 10ms (0.01s) per indexing operation is a rough default. Adjust based on your document size and cluster performance.
               - name: Elasticsearch High Indexing Rate
                 description: "The indexing rate on Elasticsearch cluster is higher than the threshold."
-                query: "sum by (job) (rate(elasticsearch_indices_indexing_index_total[1m]))> 10000"
+                query: "sum by (job, cluster) (rate(elasticsearch_indices_indexing_index_total[1m]))> 10000"
                 severity: warning
                 for: 5m
                 comments: |
                   Threshold of 10000 ops/s is a rough default. Adjust based on your cluster capacity and expected workload.
               - name: Elasticsearch High Query Rate
                 description: "The query rate on Elasticsearch cluster is higher than the threshold."
-                query: "sum by (job) (rate(elasticsearch_indices_search_query_total[1m])) > 100"
+                query: "sum by (job, cluster) (rate(elasticsearch_indices_search_query_total[1m])) > 100"
                 severity: warning
                 for: 5m
                 comments: |
@@ -3260,7 +3260,7 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: RabbitMQ cluster down
                 description: Less than 3 nodes running in RabbitMQ cluster
-                query: "sum by (job) (rabbitmq_running) < 3"
+                query: "sum by (job, cluster) (rabbitmq_running) < 3"
                 severity: critical
                 for: 1m
                 comments: |
@@ -3431,7 +3431,7 @@ groups:
               #
               - name: Pulsar high ledger disk usage
                 description: "Observing Ledger Disk Usage (> 75%)"
-                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75
+                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, cluster, kubernetes_pod_name) > 75
                 severity: critical
                 for: 1h
                 comments: |
@@ -3442,21 +3442,21 @@ groups:
               #
               - name: Pulsar subscription very high number of backlog entries
                 description: "The number of subscription backlog entries is over 100k"
-                query: sum(pulsar_subscription_back_log) by (job, subscription) > 100000
+                query: sum(pulsar_subscription_back_log) by (job, cluster, subscription) > 100000
                 severity: critical
                 for: 1h
                 comments: |
                   100k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
               - name: Pulsar topic very large backlog storage size
                 description: "The topic backlog storage size is over 20 GB"
-                query: sum(pulsar_storage_size) by (job, topic) > 20*1024*1024*1024
+                query: sum(pulsar_storage_size) by (job, cluster, topic) > 20*1024*1024*1024
                 severity: critical
                 for: 1h
                 comments: |
                   20GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
               - name: Pulsar high write latency
                 description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)"
-                query: sum(pulsar_storage_write_latency_overflow > 0) by (job, topic)
+                query: sum(pulsar_storage_write_latency_overflow > 0) by (job, cluster, topic)
                 severity: critical
                 for: 1h
                 comments: |
@@ -3464,40 +3464,40 @@ groups:
                   It counts write operations exceeding all defined latency bounds (> 1000ms).
               - name: Pulsar read only bookies
                 description: "Observing Readonly Bookies"
-                query: count(bookie_SERVER_STATUS{} == 0) by (job, pod)
+                query: count(bookie_SERVER_STATUS{} == 0) by (job, cluster, pod)
                 severity: critical
                 for: 5m
               - name: Pulsar high number of function errors
                 description: "Pulsar function {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)"
-                query: sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (job, name) > 10
+                query: sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (job, cluster, name) > 10
                 severity: critical
                 for: 1m
                 comments: |
                   10/s is a rough default; absolute error count scales with your function's invocation volume — adjust based on your workload.
               - name: Pulsar high number of sink errors
                 description: "Pulsar sink {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)"
-                query: sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (job, name) > 10
+                query: sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (job, cluster, name) > 10
                 severity: critical
                 for: 1m
                 comments: |
                   10/s is a rough default; absolute error count scales with your sink's throughput — adjust based on your workload.
               - name: Pulsar subscription high number of backlog entries
                 description: "The number of subscription backlog entries is over 5k"
-                query: sum(pulsar_subscription_back_log) by (job, subscription) > 5000
+                query: sum(pulsar_subscription_back_log) by (job, cluster, subscription) > 5000
                 severity: warning
                 for: 1h
                 comments: |
                   5k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
               - name: Pulsar topic large backlog storage size
                 description: "The topic backlog storage size is over 5 GB"
-                query: sum(pulsar_storage_size) by (job, topic) > 5*1024*1024*1024
+                query: sum(pulsar_storage_size) by (job, cluster, topic) > 5*1024*1024*1024
                 severity: warning
                 for: 1h
                 comments: |
                   5GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
               - name: Pulsar large message payload
                 description: "Pulsar topic {{ $labels.topic }} has {{ $value }} message entries exceeding the maximum size bucket (> 1MB)"
-                query: sum(pulsar_entry_size_le_overflow > 0) by (job, topic)
+                query: sum(pulsar_entry_size_le_overflow > 0) by (job, cluster, topic)
                 severity: warning
                 for: 1h
                 comments: |
@@ -3616,7 +3616,7 @@ groups:
                   5 in 5m is a rough default; JetStream API error volume correlates with client usage patterns (invalid configs, stream limits) — adjust based on your workload.
               - name: Nats JetStream accounts exceeded
                 description: JetStream has more than 100 active accounts
-                query: "sum by (job) (gnatsd_varz_jetstream_stats_accounts) > 100"
+                query: "sum by (job, server_id) (gnatsd_varz_jetstream_stats_accounts) > 100"
                 severity: warning
                 for: 5m
                 comments: |
