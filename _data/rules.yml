@@ -6993,7 +6993,7 @@ groups:
                   The status label was removed from this metric in Cilium v1.13 (released 2023-02-15); the counter is only
                   incremented on interface-creation calls, so any nonzero rate here reflects operator
                   IPAM activity, not necessarily failures specifically.
-              - name: Cilium operator IPAM interface creation failures (Cilium < 1.13)
+              - name: Cilium operator IPAM interface creation failures
                 description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted."
                 query: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by () > 0.05'
                 severity: warning
