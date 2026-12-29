@@ -398,7 +398,7 @@ These are the most frequent issues raised during code review on this repo:
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
   - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
   - Add `instance` when each instance stands alone: databases, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
-  - Sum the replicas of a proxy (HAProxy, Nginx, Traefik): group by `job` and the pool name (`backend`, `proxy`, `service`, `host`), never `instance`.
+  - Sum the replicas of a proxy (HAProxy, Nginx, Traefik): group by `job` and the pool name (`backend`, `proxy`, `service`, `host`), never `instance`, except if you want to measure a single proxy metric.
   - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
   - Put the same labels in every `on()`. Otherwise two replica sets both named `rs0` abort the rule with `many-to-many matching not allowed`.
   - Never use `count(...) or vector(0)` to detect a missing member: `vector(0)` carries no labels, so it cannot name the deployment. Use `group by (<labels>) (x) unless group by (<labels>) (x{role="master"})`.
