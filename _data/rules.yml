@@ -3443,7 +3443,7 @@ groups:
               #
               - name: Pulsar high ledger disk usage
                 description: "Observing Ledger Disk Usage (> 75%)"
-                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, cluster, kubernetes_pod_name) > 75
+                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75
                 severity: critical
                 for: 1h
                 comments: |
@@ -3476,7 +3476,7 @@ groups:
                   It counts write operations exceeding all defined latency bounds (> 1000ms).
               - name: Pulsar read only bookies
                 description: "Observing Readonly Bookies"
-                query: count(bookie_SERVER_STATUS{} == 0) by (job, cluster, pod)
+                query: count(bookie_SERVER_STATUS{} == 0) by (job, pod)
                 severity: critical
                 for: 5m
               - name: Pulsar high number of function errors
@@ -4189,7 +4189,7 @@ groups:
               #
               - name: Linkerd high error rate
                 description: "Linkerd error rate for {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} is over 10%"
-                query: 'sum(rate(response_total{classification="failure"}[1m])) by (namespace, job, deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (namespace, job, deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (namespace, job, deployment, statefulset, daemonset) > 0'
+                query: 'sum(rate(response_total{classification="failure"}[1m])) by (job, deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) > 0'
                 severity: warning
                 for: 1m
 
@@ -5074,7 +5074,7 @@ groups:
                 for: 5m
               - name: Kubernetes API server terminating requests
                 description: The Kubernetes API server is terminating {{ $value | humanizePercentage }} of incoming requests, indicating it is shedding load under overload (e.g. via priority and fairness flow control) rather than just returning error responses.
-                query: "sum by (namespace, job) (rate(apiserver_request_terminations_total[10m])) / (sum by (namespace, job) (rate(apiserver_request_total[10m])) + sum by (namespace, job) (rate(apiserver_request_terminations_total[10m]))) > 0.20"
+                query: "sum by (job) (rate(apiserver_request_terminations_total[10m])) / (sum by (job) (rate(apiserver_request_total[10m])) + sum by (job) (rate(apiserver_request_terminations_total[10m]))) > 0.20"
                 severity: critical
                 for: 2m
                 comments: |
@@ -5622,11 +5622,11 @@ groups:
                 for: 15m
               - name: Cluster Autoscaler failed scale-up
                 description: Cluster Autoscaler failed to scale up {{ $value | printf "%.0f" }} time(s) in the last 15 minutes ({{ $labels.reason }}).
-                query: "sum by (namespace, job, reason) (increase(cluster_autoscaler_failed_scale_ups_total[15m])) > 0"
+                query: "sum by (job, reason) (increase(cluster_autoscaler_failed_scale_ups_total[15m])) > 0"
                 severity: warning
               - name: Cluster Autoscaler errors
                 description: "{{ $value | printf \"%.0f\" }} Cluster Autoscaler loops failed with {{ $labels.type }} errors in the last 10 minutes."
-                query: "sum by (namespace, job, type) (increase(cluster_autoscaler_errors_total[10m])) > 3"
+                query: "sum by (job, type) (increase(cluster_autoscaler_errors_total[10m])) > 3"
                 severity: warning
 
       - name: KEDA
@@ -5719,7 +5719,7 @@ groups:
                 for: 15m
               - name: Karpenter cloud provider errors
                 description: Karpenter {{ $labels.controller }} keeps getting {{ $labels.error }} errors from {{ $labels.provider }} {{ $labels.method }} calls for NodePool {{ $labels.nodepool }}.
-                query: 'sum by (namespace, job, controller, method, provider, error, nodepool) (increase(karpenter_cloudprovider_errors_total{error!~"NodeClaimNotFoundError|InsufficientCapacityError"}[5m])) > 0'
+                query: 'sum by (job, controller, method, provider, error, nodepool) (increase(karpenter_cloudprovider_errors_total{error!~"NodeClaimNotFoundError|InsufficientCapacityError"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -5819,12 +5819,12 @@ groups:
                 for: 5m
               - name: ArgoCD git fetch failures
                 description: ArgoCD is failing to fetch git repository {{ $labels.repo }}, which will block application sync and manifest generation.
-                query: "sum(rate(argocd_git_fetch_fail_total[5m])) by (namespace, job, repo) > 0"
+                query: "sum(rate(argocd_git_fetch_fail_total[5m])) by (job, repo) > 0"
                 severity: warning
                 for: 5m
               - name: ArgoCD high gRPC error rate
                 description: More than 5% of gRPC requests handled by ArgoCD are failing ({{ $value | humanize }}%), indicating degraded health of the API server or repo server.
-                query: 'sum by (namespace, job) (rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum by (namespace, job) (rate(grpc_server_handled_total[5m])) * 100 > 5 and sum by (namespace, job) (rate(grpc_server_handled_total[5m])) > 0'
+                query: 'sum by (job) (rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum by (job) (rate(grpc_server_handled_total[5m])) * 100 > 5 and sum by (job) (rate(grpc_server_handled_total[5m])) > 0'
                 severity: warning
                 for: 10m
               # argocd_repo_pending_request_total is a gauge despite its _total suffix (NewGaugeVec,
@@ -5839,7 +5839,7 @@ groups:
                   50 is a rough default; scales with your number of managed apps and sync frequency — adjust based on your workload.
               - name: ArgoCD repo server slow git operations
                 description: The 95th percentile duration of git operations against repository {{ $labels.repo }} is above 30 seconds, which can be caused by a large repository, network latency, or an overloaded repo server.
-                query: "histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (namespace, job, le, repo)) > 30"
+                query: "histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (job, le, repo)) > 30"
                 severity: warning
                 for: 10m
                 comments: |
@@ -6337,7 +6337,7 @@ groups:
                 for: 10m
               - name: Cert-Manager hitting ACME rate limits
                 description: Cert-Manager is being rate-limited by the ACME provider. Certificate issuance and renewal may be blocked for up to a week.
-                query: 'sum by (namespace, job, host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
+                query: 'sum by (job, host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
                 severity: critical
                 for: 5m
               - name: Cert-Manager certificate expiring soon
@@ -6642,7 +6642,7 @@ groups:
               #
               - name: External Secrets provider API errors
                 description: "{{ $value | humanizePercentage }} of the {{ $labels.call }} calls to provider {{ $labels.provider }} failed in the last 5 minutes."
-                query: 'sum by (namespace, job, provider, call) (rate(externalsecret_provider_api_calls_count{status="error"}[5m])) / sum by (namespace, job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0.05 and sum by (namespace, job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0'
+                query: 'sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count{status="error"}[5m])) / sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0.05 and sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -6862,12 +6862,12 @@ groups:
               #
               - name: Cilium agent unreachable nodes
                 description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} node(s). Check network connectivity and node health."
-                query: "sum(cilium_unreachable_nodes{}) by (namespace, job, pod) > 0"
+                query: "sum(cilium_unreachable_nodes{}) by (job, pod) > 0"
                 severity: warning
                 for: 15m
               - name: Cilium agent unreachable health endpoints
                 description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} health endpoint(s). Node-to-node health probes are failing."
-                query: "sum(cilium_unreachable_health_endpoints{}) by (namespace, job, pod) > 0"
+                query: "sum(cilium_unreachable_health_endpoints{}) by (job, pod) > 0"
                 severity: warning
                 for: 15m
               #
@@ -6875,12 +6875,12 @@ groups:
               #
               - name: Cilium operator exhausted IPAM IPs
                 description: "Cilium operator has no available IPAM IPs. New pods will fail to schedule networking."
-                query: 'sum(cilium_operator_ipam_ips{type="available"}) by (namespace, job) <= 0'
+                query: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0'
                 severity: critical
                 for: 5m
               - name: Cilium agent high denied rate
                 description: "Cilium agent {{ $labels.pod }} is dropping packets due to policy denial. Verify network policies are correct."
-                query: 'sum(rate(cilium_drop_count_total{reason="Policy denied"}[1m])) by (namespace, job, pod) > 0'
+                query: 'sum(rate(cilium_drop_count_total{reason="Policy denied"}[1m])) by (job, pod) > 0'
                 severity: info
                 for: 10m
                 comments: Policy denials may be expected behavior. Investigate only if unexpected traffic is being blocked.
@@ -6889,12 +6889,12 @@ groups:
               #
               - name: Cilium agent conntrack table full
                 description: "Cilium agent {{ $labels.pod }} conntrack table is full, causing packet drops. Increase CT map size or investigate connection leaks."
-                query: 'sum(rate(cilium_drop_count_total{reason="CT: Map insertion failed"}[5m])) by (namespace, job, pod) > 0'
+                query: 'sum(rate(cilium_drop_count_total{reason="CT: Map insertion failed"}[5m])) by (job, pod) > 0'
                 severity: critical
                 for: 5m
               - name: Cilium agent NAT table full
                 description: "Cilium agent {{ $labels.pod }} NAT table is full, causing masquerade failures. Increase NAT map size or investigate."
-                query: 'sum(rate(cilium_drop_count_total{reason="No mapping for NAT masquerade"}[1m])) by (namespace, job, pod) > 0'
+                query: 'sum(rate(cilium_drop_count_total{reason="No mapping for NAT masquerade"}[1m])) by (job, pod) > 0'
                 severity: critical
                 for: 5m
               # Packet drops
@@ -6921,35 +6921,35 @@ groups:
                 for: 5m
               - name: Cilium KVStoreMesh sync errors
                 description: "Cilium KVStoreMesh from {{ $labels.source_cluster }} is experiencing kvstore sync errors."
-                query: "sum(rate(cilium_kvstoremesh_kvstore_sync_errors_total[5m])) by (namespace, job, source_cluster) > 0.05"
+                query: "sum(rate(cilium_kvstoremesh_kvstore_sync_errors_total[5m])) by (job, source_cluster) > 0.05"
                 severity: critical
                 for: 5m
               # Hubble
               # Agent health
               - name: Cilium agent failing controllers
                 description: "Cilium agent {{ $labels.pod }} has {{ $value }} failing controller(s). Check cilium-agent logs for details."
-                query: "sum(cilium_controllers_failing{}) by (namespace, job, pod) > 0"
+                query: "sum(cilium_controllers_failing{}) by (job, pod) > 0"
                 severity: warning
                 for: 5m
               # Endpoints
               - name: Cilium agent endpoint failures
                 description: "Cilium agent {{ $labels.pod }} has {{ $value }} endpoint(s) in invalid state."
-                query: 'sum(cilium_endpoint_state{endpoint_state="invalid"}) by (namespace, job, pod) > 0'
+                query: 'sum(cilium_endpoint_state{endpoint_state="invalid"}) by (job, pod) > 0'
                 severity: warning
                 for: 5m
               - name: Cilium agent endpoint regeneration failures
                 description: "Cilium agent {{ $labels.pod }} is failing to regenerate endpoints. Network policy enforcement may be stale."
-                query: 'sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[5m])) by (namespace, job, pod) > 0.05'
+                query: 'sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[5m])) by (job, pod) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium agent endpoint update failure
                 description: "Cilium agent {{ $labels.pod }} is failing K8s endpoint update API calls ({{ $labels.method }} {{ $labels.return_code }})."
-                query: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (namespace, job, pod, method, return_code) > 0.05'
+                query: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium agent map operation failures
                 description: "Cilium agent {{ $labels.pod }} has eBPF map operation failures on {{ $labels.map_name }}. Datapath may be degraded."
-                query: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (namespace, job, map_name, pod) > 0.05'
+                query: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (job, map_name, pod) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium agent BPF map pressure
@@ -6961,52 +6961,52 @@ groups:
               # Conntrack and NAT
               - name: Cilium agent conntrack failed garbage collection
                 description: "Cilium agent {{ $labels.pod }} conntrack garbage collection is failing. Stale entries may accumulate."
-                query: 'sum(rate(cilium_datapath_conntrack_gc_runs_total{status="uncompleted"}[5m])) by (namespace, job, pod) > 0.05'
+                query: 'sum(rate(cilium_datapath_conntrack_gc_runs_total{status="uncompleted"}[5m])) by (job, pod) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium agent high drop rate
                 description: "Cilium agent {{ $labels.pod }} is dropping packets for reason {{ $labels.reason }}. This indicates infrastructure issues."
-                query: 'sum(rate(cilium_drop_count_total{reason!~"Policy denied"}[5m])) by (namespace, job, pod, reason) > 0.05'
+                query: 'sum(rate(cilium_drop_count_total{reason!~"Policy denied"}[5m])) by (job, pod, reason) > 0.05'
                 severity: warning
                 for: 5m
               # Policy
               - name: Cilium agent policy map pressure
                 description: "Cilium agent {{ $labels.pod }} policy BPF map is above 90% utilization. New policies may fail to apply."
-                query: 'sum(cilium_bpf_map_pressure{map_name=~"cilium_policy_.*"}) by (namespace, job, pod) > 0.9'
+                query: 'sum(cilium_bpf_map_pressure{map_name=~"cilium_policy_.*"}) by (job, pod) > 0.9'
                 severity: warning
                 for: 5m
               - name: Cilium agent policy import errors
                 description: "Cilium agent {{ $labels.pod }} is failing to import network policies. Policy enforcement may be incomplete."
-                query: 'sum(rate(cilium_policy_change_total{outcome="fail"}[5m])) by (namespace, job, pod) > 0.05'
+                query: 'sum(rate(cilium_policy_change_total{outcome="fail"}[5m])) by (job, pod) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium agent policy implementation delay
                 description: "Cilium agent {{ $labels.pod }} P99 policy deployment latency exceeds 60 seconds. Endpoints may run with stale policies."
-                query: "histogram_quantile(0.99, sum(rate(cilium_policy_implementation_delay_bucket[5m])) by (namespace, job, le, pod)) > 60"
+                query: "histogram_quantile(0.99, sum(rate(cilium_policy_implementation_delay_bucket[5m])) by (job, le, pod)) > 60"
                 severity: warning
                 for: 5m
                 comments: Threshold of 60s is a rough default. Adjust based on cluster size and policy complexity.
               # Identity
               - name: Cilium node-local high identity allocation
                 description: "Cilium agent {{ $labels.pod }} node-local identity allocation is above 80%. Approaching the 65535 identity limit."
-                query: '(sum(cilium_identity{type="node_local"}) by (namespace, job, pod) / (2^16-1)) > 0.8'
+                query: '(sum(cilium_identity{type="node_local"}) by (job, pod) / (2^16-1)) > 0.8'
                 severity: warning
                 for: 5m
               - name: Cilium cluster high identity allocation
                 description: "Cilium cluster-wide identity allocation is above 80%. Approaching the maximum identity limit."
-                query: '(sum(cilium_identity{type="cluster_local"}) by (namespace, job) / (2^16-256)) > 0.8'
+                query: '(sum(cilium_identity{type="cluster_local"}) by (job) / (2^16-256)) > 0.8'
                 severity: warning
                 for: 5m
               # IPAM
               - name: Cilium operator low available IPAM IPs
                 description: "Cilium operator IPAM IP pool is over 90% utilized. Allocate more IPs to avoid exhaustion."
-                query: 'sum(cilium_operator_ipam_ips{type!="available"}) by (namespace, job) / sum(cilium_operator_ipam_ips) by (namespace, job) > 0.9 and sum(cilium_operator_ipam_ips) by (namespace, job) > 0'
+                query: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
               - name: Cilium operator IPAM interface creation rate high
                 description: "Cilium operator is creating IPAM network interfaces at a high rate. This indicates churn and may correlate with IPAM issues depending on your Cilium version."
-                query: 'sum(rate(cilium_operator_ipam_interface_creation_ops[5m])) by (namespace, job) > 0.05'
+                query: 'sum(rate(cilium_operator_ipam_interface_creation_ops[5m])) by (job) > 0.05'
                 severity: warning
                 for: 10m
                 comments: |
@@ -7015,7 +7015,7 @@ groups:
                   IPAM activity, not necessarily failures specifically.
               - name: Cilium operator IPAM interface creation failures
                 description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted."
-                query: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by (namespace, job) > 0.05'
+                query: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by (job) > 0.05'
                 severity: warning
                 for: 10m
                 comments: |
@@ -7024,29 +7024,29 @@ groups:
               # API and K8s client
               - name: Cilium agent API errors
                 description: "Cilium agent {{ $labels.pod }} API is returning 5xx errors ({{ $labels.return_code }}). Agent may be unhealthy."
-                query: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (namespace, job, pod, return_code) > 0.05'
+                query: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (job, pod, return_code) > 0.05'
                 severity: warning
                 for: 5m
               - name: Cilium Hubble lost events
                 description: "Cilium Hubble on {{ $labels.pod }} is losing flow events. Observability data may be incomplete."
-                query: "sum(rate(hubble_lost_events_total[5m])) by (namespace, job, pod) > 0.05"
+                query: "sum(rate(hubble_lost_events_total[5m])) by (job, pod) > 0.05"
                 severity: warning
                 for: 5m
               - name: Cilium Hubble high DNS error rate
                 description: "Cilium Hubble on {{ $labels.pod }} is observing more than 10% DNS error responses."
-                query: 'sum(rate(hubble_dns_responses_total{rcode!="No Error"}[5m])) by (namespace, job, pod) / sum(rate(hubble_dns_responses_total[5m])) by (namespace, job, pod) > 0.1 and sum(rate(hubble_dns_responses_total[5m])) by (namespace, job, pod) > 0'
+                query: 'sum(rate(hubble_dns_responses_total{rcode!="No Error"}[5m])) by (job, pod) / sum(rate(hubble_dns_responses_total[5m])) by (job, pod) > 0.1 and sum(rate(hubble_dns_responses_total[5m])) by (job, pod) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold of 10% is a rough default. Some DNS errors may be normal depending on your workload.
               - name: Cilium agent endpoint create failure
                 description: "Cilium agent {{ $labels.pod }} is failing CNI endpoint-create calls. New pods may fail to get networking."
-                query: 'sum(rate(cilium_api_limiter_processed_requests_total{api_call=~"endpoint-create", outcome="fail"}[1m])) by (namespace, job, pod, api_call) > 0.05'
+                query: 'sum(rate(cilium_api_limiter_processed_requests_total{api_call=~"endpoint-create", outcome="fail"}[1m])) by (job, pod, api_call) > 0.05'
                 severity: info
                 for: 5m
               # BPF maps
               - name: Cilium agent Kubernetes client errors
                 description: "Cilium agent {{ $labels.pod }} is receiving errors from K8s API for endpoint {{ $labels.endpoint }} ({{ $labels.return_code }})."
-                query: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (namespace, job, pod, endpoint, return_code) > 0.05'
+                query: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, endpoint, return_code) > 0.05'
                 severity: info
                 for: 5m
               # ClusterMesh
@@ -7343,7 +7343,7 @@ groups:
                 severity: critical
               - name: Longhorn node down
                 description: "{{ $value }} Longhorn node(s) are not ready. Replicas on them are unavailable and volumes with replicas there run degraded."
-                query: 'max by (namespace, job) (longhorn_node_count_total) - (count by (namespace, job) (longhorn_node_status{condition="ready"} == 1) or 0 * max by (namespace, job) (longhorn_node_count_total)) > 0'
+                query: 'max by (job) (longhorn_node_count_total) - (count by (job) (longhorn_node_status{condition="ready"} == 1) or 0 * max by (job) (longhorn_node_count_total)) > 0'
                 severity: critical
                 for: 5m
                 comments: |
