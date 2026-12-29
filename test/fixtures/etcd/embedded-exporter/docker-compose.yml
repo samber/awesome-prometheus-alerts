@@ -1,0 +1,67 @@
+name: etcd-embedded-exporter
+
+# Three members: the peer network metrics and the member count rules need peers.
+services:
+  etcd-1:
+    image: quay.io/coreos/etcd:v3.7.5
+    command:
+      - etcd
+      - --name=etcd-1
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-1:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-1:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-token=fixture
+      - --initial-cluster-state=new
+      # Adds grpc_server_handling_seconds, read by "Etcd GRPC requests slow".
+      - --metrics=extensive
+    ports:
+      - "127.0.0.1:20640:2379"
+    restart: on-failure
+
+  etcd-2:
+    image: quay.io/coreos/etcd:v3.7.5
+    command:
+      - etcd
+      - --name=etcd-2
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-2:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-2:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-token=fixture
+      - --initial-cluster-state=new
+      # Adds grpc_server_handling_seconds, read by "Etcd GRPC requests slow".
+      - --metrics=extensive
+    ports:
+      - "127.0.0.1:20641:2379"
+    restart: on-failure
+
+  etcd-3:
+    image: quay.io/coreos/etcd:v3.7.5
+    command:
+      - etcd
+      - --name=etcd-3
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-3:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-3:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-token=fixture
+      - --initial-cluster-state=new
+      # Adds grpc_server_handling_seconds, read by "Etcd GRPC requests slow".
+      - --metrics=extensive
+    ports:
+      - "127.0.0.1:20642:2379"
+    restart: on-failure
+
+  # One-shot load: the gRPC and disk histograms only fill with traffic.
+  seed:
+    image: quay.io/coreos/etcd:v3.7.5
+    command: ["etcdctl", "--endpoints=http://etcd-1:2379,http://etcd-2:2379,http://etcd-3:2379", "check", "perf"]
+    restart: on-failure
+    depends_on:
+      - etcd-1
+      - etcd-2
+      - etcd-3

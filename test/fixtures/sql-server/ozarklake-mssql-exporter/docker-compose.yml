@@ -1,0 +1,23 @@
+name: sql-server-ozarklake-mssql-exporter
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04
+    # No arm64 image.
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: Fake-password-1
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+
+  mssql-exporter:
+    build: .
+    environment:
+      SERVER: mssql
+      USERNAME: sa
+      PASSWORD: Fake-password-1
+    ports:
+      - "127.0.0.1:20160:4000"
+    depends_on:
+      - mssql

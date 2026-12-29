@@ -1,0 +1,25 @@
+name: proxmox-ve-prometheus-pve-exporter
+
+# No Proxmox VE simulator exists: fake-api.py answers the API calls of the exporter.
+# Scrape /pve?target=pve-api
+services:
+  pve-api:
+    image: python:3.13
+    command:
+      - sh
+      - -c
+      - openssl req -x509 -newkey rsa:2048 -nodes -days 10 -subj /CN=pve-api -keyout /tmp/key.pem -out /tmp/cert.pem && exec python3 /fake-api.py
+    volumes:
+      - ./fake-api.py:/fake-api.py:ro
+
+  pve-exporter:
+    image: prompve/prometheus-pve-exporter:3.12.0
+    environment:
+      PVE_USER: fake@pve
+      PVE_TOKEN_NAME: fake-token
+      PVE_TOKEN_VALUE: 00000000-0000-0000-0000-000000000000
+      PVE_VERIFY_SSL: "false" # self-signed certificate of the fake API
+    ports:
+      - "127.0.0.1:20090:9221"
+    depends_on:
+      - pve-api

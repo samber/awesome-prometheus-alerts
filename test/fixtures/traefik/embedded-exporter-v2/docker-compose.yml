@@ -1,0 +1,43 @@
+name: traefik-embedded-exporter-v2
+
+services:
+  backend:
+    image: nginx:1.29.4
+    volumes:
+      - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: on-failure
+
+  traefik:
+    build: .
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.metrics.address=:8082
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --metrics.prometheus=true
+      - --metrics.prometheus.entrypoint=metrics
+    volumes:
+      - ./dynamic.yml:/etc/traefik/dynamic.yml:ro
+    ports:
+      - "127.0.0.1:20460:8082"
+    restart: on-failure
+    depends_on:
+      - backend
+
+  # Sends requests answered with 200, 404 and 500.
+  seed:
+    image: nginx:1.29.4
+    entrypoint:
+      - bash
+      - -c
+      - |
+        until curl -sf -o /dev/null http://traefik/; do sleep 1; done
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          curl -s -o /dev/null http://traefik/
+          curl -s -o /dev/null http://traefik/missing
+          curl -s -o /dev/null http://traefik/error
+          curl -sk -o /dev/null https://traefik/
+        done
+    restart: on-failure
+    depends_on:
+      - traefik

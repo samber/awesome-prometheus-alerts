@@ -1,0 +1,53 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  # second receiver: target of the otlp_http exporter, so the exporter has a queue and somewhere to send
+  otlp/sink:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4319
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+
+exporters:
+  otlp_http:
+    endpoint: http://127.0.0.1:4319
+  debug:
+
+service:
+  telemetry:
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http]
+    traces/sink:
+      receivers: [otlp/sink]
+      exporters: [debug]
+    metrics/sink:
+      receivers: [otlp/sink]
+      exporters: [debug]
+    logs/sink:
+      receivers: [otlp/sink]
+      exporters: [debug]

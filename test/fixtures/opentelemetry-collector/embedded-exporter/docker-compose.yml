@@ -1,0 +1,21 @@
+name: opentelemetry-collector-embedded-exporter
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:21160:8888"
+    restart: on-failure
+
+  # sends spans, metric points and log records so the pipeline counters appear
+  seed:
+    image: python:3.13-bookworm
+    command: ["python", "-u", "/seed.py", "http://otel-collector:4318"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    depends_on:
+      - otel-collector
+    restart: on-failure

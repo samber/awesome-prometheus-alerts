@@ -1,0 +1,4 @@
+route:
+  receiver: fixture
+receivers:
+  - name: fixture

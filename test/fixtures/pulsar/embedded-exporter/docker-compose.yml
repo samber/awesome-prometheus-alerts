@@ -1,0 +1,91 @@
+name: pulsar-embedded-exporter
+
+# A separate bookie, unlike standalone mode, serves the bookie_* series with the ledger path of the rules.
+services:
+  zookeeper:
+    image: apachepulsar/pulsar:5.0.2
+    environment:
+      PULSAR_MEM: -Xms64m -Xmx128m
+    command: ["bin/pulsar", "zookeeper"]
+    restart: on-failure
+
+  init:
+    image: apachepulsar/pulsar:5.0.2
+    environment:
+      PULSAR_MEM: -Xmx128m
+    command:
+      - bin/pulsar
+      - initialize-cluster-metadata
+      - --cluster=fixture
+      - --metadata-store=zk:zookeeper:2181
+      - --configuration-metadata-store=zk:zookeeper:2181
+      - --web-service-url=http://broker:8080
+      - --broker-service-url=pulsar://broker:6650
+    restart: on-failure
+    depends_on:
+      - zookeeper
+
+  bookie:
+    image: apachepulsar/pulsar:5.0.2
+    environment:
+      BOOKIE_MEM: -Xms128m -Xmx256m -XX:MaxDirectMemorySize=256m
+      zkServers: zookeeper:2181
+      # The disk usage series is named after this path, absolute as in the Apache Pulsar Helm chart.
+      ledgerDirectories: /pulsar/data/bookkeeper/ledgers
+      dbStorage_writeCacheMaxSizeMb: "32"
+      dbStorage_readAheadCacheMaxSizeMb: "32"
+    command: ["bash", "-c", "bin/apply-config-from-env.py conf/bookkeeper.conf && exec bin/pulsar bookie"]
+    ports:
+      - "127.0.0.1:20401:8000"
+    restart: on-failure
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  broker:
+    image: apachepulsar/pulsar:5.0.2
+    environment:
+      PULSAR_MEM: -Xms256m -Xmx512m -XX:MaxDirectMemorySize=256m
+      clusterName: fixture
+      metadataStoreUrl: zk:zookeeper:2181
+      configurationMetadataStoreUrl: zk:zookeeper:2181
+      # A single bookie holds every ledger.
+      managedLedgerDefaultEnsembleSize: "1"
+      managedLedgerDefaultWriteQuorum: "1"
+      managedLedgerDefaultAckQuorum: "1"
+      # The function error rules read the metrics of the functions worker.
+      functionsWorkerEnabled: "true"
+      PF_pulsarFunctionsCluster: fixture
+    command:
+      - bash
+      - -c
+      - bin/apply-config-from-env.py conf/broker.conf && bin/gen-yml-from-env.py conf/functions_worker.yml && exec bin/pulsar broker
+    ports:
+      - "127.0.0.1:20400:8080"
+    restart: on-failure
+    depends_on:
+      - bookie
+
+  # Leaves a backlog on one subscription, then runs a Python function.
+  seed:
+    image: apachepulsar/pulsar:5.0.2
+    environment:
+      PULSAR_MEM: -Xmx128m
+      webServiceUrl: http://broker:8080
+      brokerServiceUrl: pulsar://broker:6650
+    command:
+      - bash
+      - -c
+      - |
+        bin/apply-config-from-env.py conf/client.conf
+        until bin/pulsar-admin namespaces list public | grep -q public/default; do sleep 5; done
+        bin/pulsar-admin topics create-subscription persistent://public/default/orders -s fixture-sub
+        bin/pulsar-client produce persistent://public/default/orders -m hello -n 100
+        until bin/pulsar-admin functions create --py examples/python-examples/exclamation_function.py \
+          --classname exclamation_function.ExclamationFunction --name exclamation \
+          --inputs persistent://public/default/words --output persistent://public/default/shouts; do sleep 5; done
+        until bin/pulsar-admin functions status --name exclamation | grep -q '"numRunning" : 1'; do sleep 5; done
+        bin/pulsar-client produce persistent://public/default/words -m hello -n 20
+    restart: on-failure
+    depends_on:
+      - broker

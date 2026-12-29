@@ -1,0 +1,50 @@
+name: rabbitmq-kbudde-rabbitmq-exporter
+
+# Three nodes: the rules count running cluster members and partitions.
+services:
+  rabbit-1:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-1
+    # The nodes of a cluster must share one Erlang cookie.
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    restart: on-failure
+
+  rabbit-2:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-2
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    restart: on-failure
+
+  rabbit-3:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-3
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    restart: on-failure
+
+  # Creates the queues and the exchange named by the rules, with timestamped messages left unconsumed.
+  seed:
+    image: rabbitmq:4.4.2-management
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["bash", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - rabbit-1
+
+  exporter:
+    image: kbudde/rabbitmq-exporter:1.0.0
+    environment:
+      RABBIT_URL: http://rabbit-1:15672
+      RABBIT_USER: admin
+      RABBIT_PASSWORD: fake-password
+    ports:
+      - "127.0.0.1:20350:9419"
+    restart: on-failure
+    depends_on:
+      - rabbit-1

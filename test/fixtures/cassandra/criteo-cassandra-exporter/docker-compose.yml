@@ -1,0 +1,33 @@
+name: cassandra-criteo-cassandra-exporter
+
+services:
+  # The exporter supports Cassandra 2.2 to 3.x.
+  cassandra:
+    image: cassandra:3.11.19
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      # The exporter reads JMX over the network, without authentication in this fixture.
+      LOCAL_JMX: "no"
+      JVM_EXTRA_OPTS: -Dcom.sun.management.jmxremote.authenticate=false -Djava.rmi.server.hostname=cassandra
+
+  # Writes, deletes and reads rows: table, request and tombstone metrics.
+  seed:
+    image: cassandra:3.11.19
+    volumes:
+      - ./seed.cql:/seed.cql:ro
+    entrypoint: ["cqlsh", "cassandra", "-f", "/seed.cql"]
+    restart: on-failure
+    depends_on:
+      - cassandra
+
+  exporter:
+    image: criteord/cassandra_exporter:2.3.8
+    platform: linux/amd64 # no arm64 image
+    environment:
+      CASSANDRA_EXPORTER_CONFIG_host: cassandra:7199
+    ports:
+      - "127.0.0.1:20300:8080"
+    restart: on-failure
+    depends_on:
+      - cassandra

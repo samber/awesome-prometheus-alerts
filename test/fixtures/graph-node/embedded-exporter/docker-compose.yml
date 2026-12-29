@@ -1,0 +1,50 @@
+name: graph-node-embedded-exporter
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: graph
+      POSTGRES_PASSWORD: fake-password
+      POSTGRES_DB: graph-node
+      # graph-node requires a C locale database
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    restart: on-failure
+
+  ipfs:
+    image: ipfs/kubo:v0.43.2
+    restart: on-failure
+
+  # local dev chain, one block per second
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--block-time", "1"]
+    restart: on-failure
+
+  graph-node:
+    image: graphprotocol/graph-node:v0.45.0
+    platform: linux/amd64
+    environment:
+      postgres_host: postgres
+      postgres_user: graph
+      postgres_pass: fake-password
+      postgres_db: graph-node
+      ipfs: ipfs:5001
+      ethereum: dev:http://anvil:8545
+    ports:
+      - "127.0.0.1:21200:8040"
+    depends_on:
+      - postgres
+      - ipfs
+      - anvil
+    restart: on-failure
+
+  # deploys a minimal subgraph: the deployment_* metrics appear only once one is indexing
+  deploy:
+    image: python:3.13-bookworm
+    command: ["python", "-u", "/deploy.py"]
+    volumes:
+      - ./deploy.py:/deploy.py:ro
+    depends_on:
+      - graph-node
+    restart: on-failure

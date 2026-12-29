@@ -1,0 +1,11 @@
+modules:
+  http_2xx:
+    prober: http
+    http:
+      preferred_ip_protocol: ip4
+      tls_config:
+        insecure_skip_verify: true # self-signed certificate of the fake target
+  icmp:
+    prober: icmp
+    icmp:
+      preferred_ip_protocol: ip4

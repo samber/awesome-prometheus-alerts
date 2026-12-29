@@ -1,0 +1,89 @@
+auth_enabled: false
+
+server:
+  http_listen_port: 9009
+  grpc_listen_port: 9095
+
+distributor:
+  ring:
+    kvstore:
+      store: inmemory
+
+ingester:
+  lifecycler:
+    ring:
+      kvstore:
+        store: inmemory
+      replication_factor: 1
+    min_ready_duration: 0s
+    final_sleep: 0s
+
+# Short block ranges: a block is cut, shipped, synced and compacted within minutes.
+blocks_storage:
+  backend: filesystem
+  filesystem:
+    dir: /tmp/cortex/blocks
+  tsdb:
+    dir: /tmp/cortex/tsdb
+    block_ranges_period: [1m]
+    ship_interval: 30s
+    head_compaction_interval: 30s
+    retention_period: 1h
+  bucket_store:
+    sync_dir: /tmp/cortex/tsdb-sync
+    sync_interval: 1m
+
+compactor:
+  data_dir: /tmp/cortex/compactor
+  compaction_interval: 1m
+  block_ranges: [2m, 4m]
+  sharding_ring:
+    kvstore:
+      store: inmemory
+
+store_gateway:
+  sharding_enabled: true
+  sharding_ring:
+    replication_factor: 1
+    kvstore:
+      store: inmemory
+
+frontend:
+  scheduler_address: localhost:9095
+
+frontend_worker:
+  scheduler_address: localhost:9095
+
+ruler:
+  enable_api: true
+  rule_path: /tmp/cortex/ruler-tmp
+  alertmanager_url: http://localhost:9009/alertmanager
+  evaluation_interval: 10s
+  poll_interval: 10s
+  enable_sharding: true
+  ring:
+    kvstore:
+      store: inmemory
+
+ruler_storage:
+  backend: local
+  local:
+    directory: /etc/cortex/rules
+
+alertmanager:
+  data_dir: /tmp/cortex/alertmanager
+  external_url: http://localhost:9009/alertmanager
+  fallback_config_file: /etc/cortex/alertmanager.yaml
+  sharding_enabled: true
+  sharding_ring:
+    replication_factor: 1
+    kvstore:
+      store: inmemory
+
+alertmanager_storage:
+  backend: filesystem
+  filesystem:
+    dir: /tmp/cortex/alertmanager-storage
+
+runtime_config:
+  file: /etc/cortex/runtime.yaml

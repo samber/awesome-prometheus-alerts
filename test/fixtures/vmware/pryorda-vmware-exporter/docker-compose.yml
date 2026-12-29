@@ -1,0 +1,46 @@
+name: vmware-pryorda-vmware-exporter
+
+services:
+  # vCenter simulator from govmomi, serving the vSphere API over HTTPS
+  vcsim:
+    image: vmware/vcsim:v0.56.2
+    platform: linux/amd64 # no arm64 image
+    command: ["-l", "0.0.0.0:443"]
+
+  # snapshot metrics exist only for VMs that have snapshots. The govc image has no shell: one service
+  # per snapshot, and 4 of them to cross the "> 3 snapshots" rule.
+  seed-1: &seed
+    image: vmware/govc:v0.56.2
+    platform: linux/amd64 # no arm64 image
+    environment:
+      GOVC_URL: https://user:pass@vcsim:443/sdk # vcsim accepts any credentials
+      GOVC_INSECURE: "true"
+    command: ["/govc", "snapshot.create", "-vm", "DC0_H0_VM0", "snap1"]
+    restart: on-failure
+    depends_on:
+      - vcsim
+
+  seed-2:
+    <<: *seed
+    command: ["/govc", "snapshot.create", "-vm", "DC0_H0_VM0", "snap2"]
+
+  seed-3:
+    <<: *seed
+    command: ["/govc", "snapshot.create", "-vm", "DC0_H0_VM0", "snap3"]
+
+  seed-4:
+    <<: *seed
+    command: ["/govc", "snapshot.create", "-vm", "DC0_H0_VM0", "snap4"]
+
+  vmware-exporter:
+    image: pryorda/vmware_exporter:v0.18.4
+    platform: linux/amd64 # no arm64 image
+    environment:
+      VSPHERE_HOST: vcsim
+      VSPHERE_USER: fake-user
+      VSPHERE_PASSWORD: fake-password
+      VSPHERE_IGNORE_SSL: "true"
+    ports:
+      - "127.0.0.1:20080:9272"
+    depends_on:
+      - vcsim

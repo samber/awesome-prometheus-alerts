@@ -1,0 +1,45 @@
+name: nomad-embedded-exporter
+
+# /v1/metrics of the server holds the job summaries and blocked evaluations. The client runs the allocations.
+services:
+  server:
+    image: hashicorp/nomad:2.1.1
+    command: agent -config=/fixture/server.hcl
+    volumes:
+      - ./server.hcl:/fixture/server.hcl:ro
+    ports:
+      - "127.0.0.1:20620:4646"
+    restart: on-failure
+
+  client:
+    image: hashicorp/nomad:2.1.1
+    # cgroup v2 refuses controllers to a cgroup that holds processes, so move the shell out of the root one first.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mkdir -p /sys/fs/cgroup/init && echo $$$$ > /sys/fs/cgroup/init/cgroup.procs && exec nomad agent -config=/fixture/client.hcl
+    # The Nomad client manages cgroups for its allocations, which needs a privileged container.
+    privileged: true
+    volumes:
+      - ./client.hcl:/fixture/client.hcl:ro
+    ports:
+      - "127.0.0.1:20621:4646"
+    restart: on-failure
+    depends_on:
+      - server
+
+  # Registers one job that runs and one that no node can place, so that it stays queued and blocked.
+  seed:
+    image: hashicorp/nomad:2.1.1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until nomad job run -detach /fixture/running.nomad.hcl && nomad job run -detach /fixture/blocked.nomad.hcl; do sleep 3; done
+    environment:
+      NOMAD_ADDR: http://server:4646
+    volumes:
+      - ./running.nomad.hcl:/fixture/running.nomad.hcl:ro
+      - ./blocked.nomad.hcl:/fixture/blocked.nomad.hcl:ro
+    restart: on-failure
+    depends_on:
+      - server
+      - client

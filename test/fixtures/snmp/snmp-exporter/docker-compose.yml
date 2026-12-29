@@ -1,0 +1,17 @@
+name: snmp-snmp-exporter
+
+services:
+  # net-snmp agent standing in for a network device.
+  snmpd:
+    build: .
+    restart: on-failure
+
+  # Metrics: /snmp?target=snmpd&module=if_mib,system&auth=public_v2, with the snmp.yml shipped in the image.
+  # sysUpTime comes from the `system` module: `if_mib` alone does not emit it.
+  snmp-exporter:
+    image: quay.io/prometheus/snmp-exporter:v0.31.0
+    ports:
+      - "127.0.0.1:20880:9116"
+    restart: on-failure
+    depends_on:
+      - snmpd

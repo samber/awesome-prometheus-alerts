@@ -1,0 +1,16 @@
+name: php-fpm-bakins-fpm-exporter
+
+services:
+  php:
+    image: php:8.4-fpm
+    volumes:
+      - ./status.conf:/usr/local/etc/php-fpm.d/zz-status.conf:ro
+
+  exporter:
+    image: bakins/php-fpm-exporter:v0.6.1
+    platform: linux/amd64 # no arm64 image
+    command: ["--addr=0.0.0.0:8080", "--fastcgi=tcp://php:9000/status"]
+    ports:
+      - "127.0.0.1:20520:8080"
+    depends_on:
+      - php

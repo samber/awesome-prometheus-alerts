@@ -1,0 +1,21 @@
+name: speedtest-nlamirault-speedtest-exporter
+
+# A fake speedtest.net keeps the exporter off the real internet line.
+services:
+  speedtest:
+    image: python:3.13.7-bookworm
+    command: ["python", "/fake_speedtest.py"]
+    volumes:
+      - ./fake_speedtest.py:/fake_speedtest.py:ro
+
+  exporter:
+    image: nlamirault/speedtest_exporter:0.3.0
+    platform: linux/amd64
+    command:
+      - -speedtest.config-url=http://speedtest:8080/speedtest-config.php
+      - -speedtest.server-url=http://speedtest:8080/speedtest-servers-static.php
+    ports:
+      - "127.0.0.1:20760:9112"
+    restart: on-failure
+    depends_on:
+      - speedtest

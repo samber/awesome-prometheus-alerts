@@ -1,0 +1,45 @@
+name: zookeeper-cloudflare-kafka-zookeeper-exporter
+
+# This block has no rules. The exporter reads Kafka cluster state from ZooKeeper, so Kafka must run in ZooKeeper mode.
+services:
+  zookeeper:
+    image: zookeeper:3.9.7
+
+  # Kafka 3.x is the last line with ZooKeeper support. The image defaults to KRaft, hence the entrypoint.
+  kafka:
+    image: apache/kafka:3.9.2
+    entrypoint:
+      - /opt/kafka/bin/kafka-server-start.sh
+      - /opt/kafka/config/server.properties
+      - --override
+      - zookeeper.connect=zookeeper:2181
+      - --override
+      - listeners=PLAINTEXT://:9092
+      - --override
+      - advertised.listeners=PLAINTEXT://kafka:9092
+      - --override
+      - offsets.topic.replication.factor=1
+    restart: on-failure
+    depends_on:
+      - zookeeper
+
+  # Creates a topic, for the topic and partition metrics.
+  seed:
+    image: apache/kafka:3.9.2
+    entrypoint:
+      - /opt/kafka/bin/kafka-topics.sh
+      - --bootstrap-server=kafka:9092
+      - --create
+      - --if-not-exists
+      - --topic=fixture
+    restart: on-failure
+    depends_on:
+      - kafka
+
+  # Scrape path: /kafka?zookeeper=zookeeper:2181
+  exporter:
+    build: .
+    ports:
+      - "127.0.0.1:20360:9381"
+    depends_on:
+      - zookeeper

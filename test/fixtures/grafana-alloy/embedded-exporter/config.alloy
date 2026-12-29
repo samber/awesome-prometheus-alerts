@@ -1,0 +1,33 @@
+// Front receiver: takes the fixture traffic and forwards it over OTLP.
+otelcol.receiver.otlp "front" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces  = [otelcol.exporter.otlphttp.back.input]
+    metrics = [otelcol.exporter.otlphttp.back.input]
+    logs    = [otelcol.exporter.otlphttp.back.input]
+  }
+}
+
+otelcol.exporter.otlphttp "back" {
+  client {
+    endpoint = "http://127.0.0.1:4319"
+  }
+}
+
+// Back receiver and sink: accept the forwarded data, then drop it.
+otelcol.receiver.otlp "back" {
+  http {
+    endpoint = "127.0.0.1:4319"
+  }
+
+  output {
+    traces  = [otelcol.exporter.debug.sink.input]
+    metrics = [otelcol.exporter.debug.sink.input]
+    logs    = [otelcol.exporter.debug.sink.input]
+  }
+}
+
+otelcol.exporter.debug "sink" { }

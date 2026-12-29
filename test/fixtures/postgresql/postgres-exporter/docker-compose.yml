@@ -1,0 +1,53 @@
+name: postgresql-postgres-exporter
+
+services:
+  primary:
+    image: postgres:19.0
+    environment:
+      POSTGRES_PASSWORD: fake-password
+      POSTGRES_DB: app
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    command: ["-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+
+  replica:
+    image: postgres:19.0
+    environment:
+      PGPASSWORD: fake-password
+    user: postgres
+    volumes:
+      - ./replica.sh:/replica.sh:ro
+    entrypoint: ["bash", "/replica.sh"]
+    restart: on-failure
+    depends_on:
+      - primary
+
+  primary-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_NAME: "postgresql://postgres:fake-password@primary:5432/app?sslmode=disable"
+    volumes:
+      - ./queries.yml:/queries.yml:ro
+    command:
+      # Disabled by default.
+      - "--collector.postmaster"
+      - "--collector.stat_checkpointer"
+      # Bloat, index and XID metrics of the rules come from custom queries.
+      - "--extend.query-path=/queries.yml"
+    ports:
+      - "127.0.0.1:20150:9187"
+    depends_on:
+      - primary
+
+  replica-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_NAME: "postgresql://postgres:fake-password@replica:5432/app?sslmode=disable"
+    command:
+      - "--collector.postmaster"
+      - "--collector.stat_checkpointer"
+    ports:
+      - "127.0.0.1:20151:9187"
+    depends_on:
+      - replica

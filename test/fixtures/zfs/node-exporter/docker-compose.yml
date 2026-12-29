@@ -1,0 +1,14 @@
+name: zfs-node-exporter
+
+services:
+  # The Docker Desktop VM has no zfs module: a fake procfs tree stands for the kernel's pool state.
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    volumes:
+      - ./fake:/fake:ro
+    command:
+      - "--collector.disable-defaults"
+      - "--collector.zfs"
+      - "--path.procfs=/fake/proc"
+    ports:
+      - "127.0.0.1:20920:9100"

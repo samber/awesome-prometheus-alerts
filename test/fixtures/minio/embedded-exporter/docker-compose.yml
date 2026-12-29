@@ -1,0 +1,23 @@
+name: minio-embedded-exporter
+
+services:
+  # One node with four drives: enough for an erasure set and its quorum metrics.
+  minio:
+    build: .
+    command: ["server", "/data{1...4}"]
+    environment:
+      MINIO_ROOT_USER: fake-admin
+      MINIO_ROOT_PASSWORD: fake-password
+      # Built-in single-key KMS, needed for minio_cluster_kms_online. Fake 32-byte key.
+      MINIO_KMS_SECRET_KEY: "fake-key:MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+      # Accept drives that share the root filesystem's device.
+      MINIO_CI_CD: "on"
+    # MinIO needs one filesystem per drive.
+    tmpfs:
+      - /data1
+      - /data2
+      - /data3
+      - /data4
+    ports:
+      - "127.0.0.1:20960:9000"

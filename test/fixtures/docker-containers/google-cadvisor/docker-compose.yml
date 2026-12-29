@@ -1,0 +1,23 @@
+name: docker-containers-google-cadvisor
+
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.62.0
+    # cAdvisor reads the cgroups and the Docker daemon of the host: privileged and read-only mounts, as upstream documents.
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      # Upstream mounts /var/run; Docker Desktop only exposes these two sockets when mounted one by one.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    ports:
+      - "127.0.0.1:20050:8080"
+
+  # A container with CPU and memory limits that hits its CPU quota: feeds the throttling and limit metrics.
+  workload:
+    image: debian:trixie
+    cpus: 0.1
+    mem_limit: 64m
+    command: ["sh", "-c", "while :; do :; done"]

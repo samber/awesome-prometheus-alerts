@@ -1,0 +1,29 @@
+name: blackbox-blackbox-exporter
+
+# Scrape /metrics for the exporter, and /probe for the probe_* series:
+#   /probe?module=http_2xx&target=http://target
+#   /probe?module=http_2xx&target=https://target
+#   /probe?module=icmp&target=target
+services:
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    # allows unprivileged ICMP sockets for the icmp module
+    sysctls:
+      net.ipv4.ping_group_range: "0 2147483647"
+    volumes:
+      - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    ports:
+      - "127.0.0.1:20060:9115"
+    depends_on:
+      - target
+
+  # probed endpoint, HTTP and HTTPS with a throwaway self-signed certificate
+  target:
+    image: nginx:1.31
+    command:
+      - sh
+      - -c
+      - openssl req -x509 -newkey rsa:2048 -nodes -days 10 -subj /CN=target -keyout /tmp/key.pem -out /tmp/cert.pem && exec nginx -g 'daemon off;'
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro

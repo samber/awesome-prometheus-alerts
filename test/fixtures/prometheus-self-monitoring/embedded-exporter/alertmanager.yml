@@ -1,0 +1,9 @@
+route:
+  receiver: blackhole
+  group_wait: 1s
+
+receivers:
+  # Nothing listens there: the notification counters get traffic and failures.
+  - name: blackhole
+    webhook_configs:
+      - url: http://127.0.0.1:1/

@@ -1,0 +1,29 @@
+name: grafana-alloy-embedded-exporter
+
+services:
+  # One Alloy with clustering enabled and an OTLP pipeline, so it exports the
+  # receiver, exporter and cluster metrics.
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command:
+      - "run"
+      - "--server.http.listen-addr=0.0.0.0:12345"
+      - "--cluster.enabled=true"
+      - "--disable-reporting"
+      # otelcol.exporter.debug, the sink of the pipeline, is experimental.
+      - "--stability.level=experimental"
+      - "--storage.path=/tmp/alloy"
+      - "/etc/alloy/config.alloy"
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+    ports:
+      - "127.0.0.1:21150:12345"
+
+  # Sends one span, one metric point and one log record every second.
+  traffic:
+    image: busybox:1.37
+    volumes:
+      - ./traffic.sh:/traffic.sh:ro
+    command: ["sh", "/traffic.sh"]
+    depends_on: [alloy]
+    restart: on-failure

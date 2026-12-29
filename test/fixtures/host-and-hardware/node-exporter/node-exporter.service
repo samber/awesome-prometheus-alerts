@@ -1,0 +1,9 @@
+[Unit]
+Description=node_exporter, systemd collector only
+After=dbus.service
+
+[Service]
+ExecStart=/usr/local/bin/node_exporter --collector.disable-defaults --collector.systemd --collector.systemd.enable-restarts-metrics
+
+[Install]
+WantedBy=multi-user.target

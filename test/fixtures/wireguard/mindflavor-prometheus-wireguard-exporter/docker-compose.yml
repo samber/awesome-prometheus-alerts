@@ -1,0 +1,25 @@
+name: wireguard-mindflavor-prometheus-wireguard-exporter
+
+services:
+  # Two WireGuard interfaces peered over loopback, plus one peer that never connects.
+  # Uses the kernel module of the Docker host.
+  wireguard:
+    build: .
+    cap_add:
+      - NET_ADMIN # create and configure the wg interfaces
+    ports:
+      - "127.0.0.1:20900:9586"
+    restart: on-failure
+
+  exporter:
+    image: mindflavor/prometheus-wireguard-exporter:3.6.6
+    network_mode: service:wireguard
+    # The default command of the image passes "-a" without its now mandatory value.
+    command: ["-a", "false"]
+    # The image user gets no ambient capability, so `wg show all dump` needs root and NET_ADMIN.
+    user: root
+    cap_add:
+      - NET_ADMIN
+    restart: on-failure
+    depends_on:
+      - wireguard

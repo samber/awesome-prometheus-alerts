@@ -1,0 +1,26 @@
+name: hashicorp-vault-embedded-exporter
+
+services:
+  # Metrics: /v1/sys/metrics?format=prometheus
+  vault:
+    image: hashicorp/vault:2.2.3
+    command: server
+    environment:
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./vault.hcl:/vault/config/vault.hcl:ro
+    ports:
+      - "127.0.0.1:20830:8200"
+    restart: on-failure
+
+  # Initialises and unseals the server, then creates the activity behind the metrics.
+  init:
+    image: hashicorp/vault:2.2.3
+    environment:
+      VAULT_ADDR: http://vault:8200
+    volumes:
+      - ./init.sh:/init.sh:ro
+    entrypoint: ["sh", "/init.sh"]
+    restart: on-failure
+    depends_on:
+      - vault

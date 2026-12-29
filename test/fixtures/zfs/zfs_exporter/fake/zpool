@@ -1,0 +1,21 @@
+#!/bin/sh
+# Fake zpool: answers the two calls of zfs_exporter with one healthy 100 GiB pool.
+case "$1" in
+  list) echo tank ;;
+  get) # get -Hpo name,property,value <properties> <pool>
+    for p in $(echo "$4" | tr , ' '); do
+      case $p in
+        allocated) v=42949672960 ;;
+        dedupratio) v=1.00 ;;
+        fragmentation) v=3 ;;
+        free) v=64424509440 ;;
+        freeing | leaked) v=0 ;;
+        health) v=ONLINE ;;
+        readonly) v=off ;;
+        size) v=107374182400 ;;
+        *) v=- ;;
+      esac
+      printf '%s\t%s\t%s\n' "$5" "$p" "$v"
+    done ;;
+  *) exit 1 ;;
+esac

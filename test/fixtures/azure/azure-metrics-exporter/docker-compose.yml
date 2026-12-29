@@ -1,0 +1,31 @@
+name: azure-azure-metrics-exporter
+
+# The series of /metrics appear once the exporter has been probed:
+# curl 'http://127.0.0.1:21010/probe/metrics/resource?subscription=00000000-0000-0000-0000-000000000000&target=/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/fake/providers/Microsoft.Compute/virtualMachines/fake&metric=Percentage%20CPU&aggregation=average'
+# azurerm_api_ratelimit is reset after each read of /metrics: probe again before reading it again.
+services:
+  fake:
+    image: python:3.13
+    command: ["python", "/fake_azure.py"]
+    volumes:
+      - ./fake_azure.py:/fake_azure.py:ro
+      # holds the throwaway TLS certificate generated at startup, so no key is committed
+      - /certs
+
+  exporter:
+    image: webdevops/azure-metrics-exporter:26.10.0
+    environment:
+      # custom cloud: both the login and the management endpoints point to the fake
+      AZURE_ENVIRONMENT: AzurePrivate
+      AZURE_CLOUD_CONFIG: '{"activeDirectoryAuthorityHost":"https://fake:8443/","services":{"resourceManager":{"endpoint":"https://fake:8443","audience":"https://fake:8443"}}}'
+      # managed identity of App Service: a plain HTTP token request, without the Entra ID discovery
+      IDENTITY_ENDPOINT: http://fake:8080/msi/token
+      IDENTITY_HEADER: fake
+      SSL_CERT_FILE: /certs/cert.pem
+    volumes_from:
+      - fake:ro
+    ports:
+      - "127.0.0.1:21010:8080"
+    depends_on:
+      - fake
+    restart: on-failure

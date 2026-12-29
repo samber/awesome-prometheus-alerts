@@ -1,0 +1,6 @@
+default_module: tcp
+modules:
+  tcp:
+    prober: tcp
+    tls_config:
+      ca_file: /etc/fixture-ca.crt

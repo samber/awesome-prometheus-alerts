@@ -1,0 +1,5 @@
+# One group per command name.
+process_names:
+  - name: "{{.Comm}}"
+    cmdline:
+      - ".+"

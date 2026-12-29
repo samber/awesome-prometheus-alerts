@@ -1,0 +1,22 @@
+name: ssl-tls-ribbybibby-ssl-exporter
+
+# Both images come from one Dockerfile, so they share a CA generated at build time (no key in the repo).
+# Scrape: /probe?target=nginx:443
+services:
+  nginx:
+    build:
+      context: .
+      target: nginx
+
+  exporter:
+    build:
+      context: .
+      target: exporter
+    command: ["--config.file=/etc/ssl_exporter.yml"]
+    volumes:
+      - ./ssl_exporter.yml:/etc/ssl_exporter.yml:ro
+    ports:
+      - "127.0.0.1:20770:9219"
+    restart: on-failure
+    depends_on:
+      - nginx

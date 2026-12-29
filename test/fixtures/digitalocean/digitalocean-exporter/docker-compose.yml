@@ -1,0 +1,38 @@
+name: digitalocean-digitalocean-exporter
+
+services:
+  fake-api:
+    build:
+      context: .
+      target: fake-api
+
+  # Latest release. Published for amd64 only.
+  digitalocean-exporter:
+    build:
+      context: .
+      target: release
+    platform: linux/amd64
+    environment:
+      DIGITALOCEAN_TOKEN: fake-token
+    links: &api
+      - "fake-api:api.digitalocean.com"
+      - "fake-api:s2k7tnzlhrpw.statuspage.io"
+    depends_on:
+      - fake-api
+    restart: on-failure
+    ports:
+      - "127.0.0.1:21000:9212"
+
+  # Unreleased master: the only build that emits digitalocean_database_status.
+  digitalocean-exporter-master:
+    build:
+      context: .
+      target: master
+    environment:
+      DIGITALOCEAN_TOKEN: fake-token
+    links: *api
+    depends_on:
+      - fake-api
+    restart: on-failure
+    ports:
+      - "127.0.0.1:21001:9212"

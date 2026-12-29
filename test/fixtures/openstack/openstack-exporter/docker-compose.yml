@@ -1,0 +1,31 @@
+name: openstack-openstack-exporter
+
+# A full OpenStack cloud does not fit a fixture: fake.py answers the APIs the rules read.
+services:
+  fake-openstack:
+    image: python:3.13.7-bookworm
+    command: ["python3", "-u", "/fake/fake.py"]
+    volumes:
+      - ./fake.py:/fake/fake.py:ro
+
+  exporter:
+    image: ghcr.io/openstack-exporter/openstack-exporter:1.7.0
+    command:
+      - --os-client-config=/etc/openstack/clouds.yaml
+      # services without a rule are not faked
+      - --disable-service.image
+      - --disable-service.object-store
+      - --disable-service.container-infra
+      - --disable-service.dns
+      - --disable-service.baremetal
+      - --disable-service.gnocchi
+      - --disable-service.database
+      - --disable-service.orchestration
+      - fake
+    volumes:
+      - ./clouds.yaml:/etc/openstack/clouds.yaml:ro
+    ports:
+      - "127.0.0.1:20650:9180"
+    restart: on-failure
+    depends_on:
+      - fake-openstack

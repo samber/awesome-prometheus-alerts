@@ -1,0 +1,6 @@
+write:
+  global:
+    meta_monitoring_url: http://prometheus:9090
+  default:
+    # tiny on purpose: the limited requests counter appears only once a tenant is limited
+    head_series_limit: 1

@@ -1,0 +1,39 @@
+name: host-and-hardware-node-exporter
+
+services:
+  # Real host: on Docker Desktop, the Linux VM.
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    # Host PID namespace and root mount (read-only), as upstream recommends.
+    pid: host
+    volumes:
+      - /:/host:ro
+    command:
+      - "--path.rootfs=/host"
+    ports:
+      - "127.0.0.1:20010:9100"
+
+  systemd:
+    build:
+      context: .
+      dockerfile: Dockerfile.systemd
+    # systemd needs to manage its own cgroups.
+    privileged: true
+    ports:
+      - "127.0.0.1:20011:9100"
+
+  # A VM has no sensor, ECC memory, bond or software RAID: fake sysfs and procfs trees stand for them.
+  fake-hardware:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    volumes:
+      - ./fake:/fake:ro
+    command:
+      - "--collector.disable-defaults"
+      - "--collector.hwmon"
+      - "--collector.edac"
+      - "--collector.bonding"
+      - "--collector.mdadm"
+      - "--path.sysfs=/fake/sys"
+      - "--path.procfs=/fake/proc"
+    ports:
+      - "127.0.0.1:20012:9100"

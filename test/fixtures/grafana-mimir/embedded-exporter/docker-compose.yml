@@ -1,0 +1,28 @@
+name: grafana-mimir-embedded-exporter
+
+services:
+  # Single binary with every component the rules read, the alertmanager included.
+  # The ruler's recording rule is the write traffic.
+  mimir:
+    image: grafana/mimir:3.2.8
+    command: ["-config.file=/etc/mimir/config.yaml", "-target=all,alertmanager"]
+    volumes:
+      - ./mimir.yaml:/etc/mimir/config.yaml:ro
+      - ./runtime.yaml:/etc/mimir/runtime.yaml:ro
+      - ./rules.yaml:/etc/mimir/rules/anonymous/fixture.yaml:ro
+      - ./alertmanager.yaml:/etc/mimir/alertmanager.yaml:ro
+    ports:
+      - "127.0.0.1:21140:8080"
+    depends_on: [memcached]
+
+  # Metadata cache: gives the thanos_cache_* metrics.
+  memcached:
+    image: memcached:1.6.39
+
+  traffic:
+    image: busybox:1.37
+    volumes:
+      - ./traffic.sh:/traffic.sh:ro
+    command: ["sh", "/traffic.sh"]
+    depends_on: [mimir]
+    restart: on-failure

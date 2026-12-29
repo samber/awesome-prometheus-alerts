@@ -1,0 +1,7 @@
+{
+  "service": {
+    "name": "web",
+    "port": 8500,
+    "check": { "tcp": "127.0.0.1:8500", "interval": "5s" }
+  }
+}

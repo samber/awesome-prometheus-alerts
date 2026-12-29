@@ -1,0 +1,14 @@
+name: ruby-ruby-exporter
+
+services:
+  exporter:
+    build: .
+    command: ["prometheus_exporter", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:20550:9394"
+
+  app:
+    build: .
+    command: ["ruby", "/app.rb"]
+    depends_on:
+      - exporter

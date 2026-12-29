@@ -1,0 +1,33 @@
+name: aws-cloudwatch-prometheus-cloudwatch-exporter
+
+services:
+  # CloudWatch emulator.
+  moto:
+    image: motoserver/moto:5.2.7
+
+  seed:
+    image: motoserver/moto:5.2.7
+    entrypoint: ["python", "/seed.py"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: fake
+      AWS_SECRET_ACCESS_KEY: fake
+    depends_on:
+      - moto
+    restart: on-failure
+
+  cloudwatch-exporter:
+    image: quay.io/prometheus/cloudwatch-exporter:v0.18.0
+    volumes:
+      - ./config.yml:/config/config.yml:ro
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      AWS_ACCESS_KEY_ID: fake
+      AWS_SECRET_ACCESS_KEY: fake
+    depends_on:
+      - moto
+    ports:
+      - "127.0.0.1:20980:9106"

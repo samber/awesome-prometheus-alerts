@@ -1,0 +1,24 @@
+# Shared by both members. PATRONI_* variables set the per-member name and addresses.
+scope: fixture
+etcd3:
+  hosts: etcd:2379
+restapi:
+  listen: 0.0.0.0:8008
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/patroni
+  bin_dir: /usr/lib/postgresql/18/bin
+  authentication:
+    superuser:
+      username: postgres
+      password: fake-password
+    replication:
+      username: replicator
+      password: fake-password
+  pg_hba:
+    - host all all all scram-sha-256
+    - host replication replicator all scram-sha-256

@@ -1,0 +1,86 @@
+name: jaeger-embedded-exporter-legacy
+
+services:
+  cassandra:
+    image: cassandra:4.1.10
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 100M
+    restart: on-failure
+
+  cassandra-schema:
+    image: jaegertracing/jaeger-cassandra-schema:1.76.0
+    environment:
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PROTOCOL_VERSION: "4"
+      MODE: test
+      # default keyspace of the 1.76 backend
+      KEYSPACE: jaeger_dc1
+    depends_on:
+      - cassandra
+    restart: on-failure
+
+  collector:
+    image: jaegertracing/jaeger-collector:1.76.0
+    environment:
+      SPAN_STORAGE_TYPE: cassandra
+      CASSANDRA_SERVERS: cassandra
+    ports:
+      - "127.0.0.1:21180:14269"
+    depends_on:
+      cassandra-schema:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  query:
+    image: jaegertracing/jaeger-query:1.76.0
+    environment:
+      SPAN_STORAGE_TYPE: cassandra
+      CASSANDRA_SERVERS: cassandra
+    ports:
+      - "127.0.0.1:21181:16687"
+    depends_on:
+      cassandra-schema:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  # last release of the agent, deprecated in 1.35
+  agent:
+    image: jaegertracing/jaeger-agent:1.62.0
+    command: ["--reporter.grpc.host-port=collector:14250"]
+    ports:
+      - "127.0.0.1:21182:14271"
+    depends_on:
+      - collector
+    restart: on-failure
+
+  # The jaeger_reporter/sampler/throttler/rpc metrics come from applications using the retired
+  # jaeger-client libraries, not from the Jaeger backend. These two releases still embed jaeger-client-go.
+  hotrod:
+    image: jaegertracing/example-hotrod:1.35.2
+    command: ["--metrics=prometheus", "all"]
+    # the route service serves /metrics for the whole process, on 8083
+    environment:
+      JAEGER_AGENT_HOST: agent
+      JAEGER_AGENT_PORT: "6831"
+    ports:
+      - "127.0.0.1:21183:8083"
+    depends_on:
+      - agent
+    restart: on-failure
+
+  old-all-in-one:
+    image: jaegertracing/all-in-one:1.35.2
+    ports:
+      - "127.0.0.1:21184:14269"
+    restart: on-failure
+
+  seed:
+    image: python:3.13-bookworm
+    command: ["python", "-u", "/seed.py"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    depends_on:
+      - hotrod
+      - query
+    restart: on-failure

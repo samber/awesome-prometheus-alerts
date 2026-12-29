@@ -1,0 +1,20 @@
+name: coredns-embedded-exporter
+
+services:
+  coredns:
+    image: coredns/coredns:1.15.0
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - ./Corefile:/etc/coredns/Corefile:ro
+    ports:
+      - "127.0.0.1:20800:9153"
+
+  # Request, response and forward series appear only after queries.
+  seed:
+    image: python:3.13.7-bookworm
+    command: ["python", "/seed.py"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    restart: on-failure
+    depends_on:
+      - coredns

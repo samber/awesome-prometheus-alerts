@@ -1,0 +1,51 @@
+name: apache-spark-spark-prometheus
+
+# Master, worker and driver serve their own metrics. The driver also serves those of the executors.
+services:
+  master:
+    image: spark:4.3.0-java21-scala
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+    volumes:
+      - ./metrics.properties:/opt/spark/conf/metrics.properties:ro
+    ports:
+      - "127.0.0.1:20590:8080"
+    restart: on-failure
+
+  worker:
+    image: spark:4.3.0-java21-scala
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://master:7077
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_MEMORY: 1g
+    volumes:
+      - ./metrics.properties:/opt/spark/conf/metrics.properties:ro
+    ports:
+      - "127.0.0.1:20591:8081"
+    restart: on-failure
+    depends_on:
+      - master
+
+  # A long-running application: without one there are no driver or executor metrics.
+  driver:
+    image: spark:4.3.0-java21-scala
+    hostname: driver
+    command: >
+      /opt/spark/bin/spark-shell
+      --master spark://master:7077
+      --driver-memory 512m
+      --executor-memory 512m
+      --conf spark.driver.host=driver
+      --conf spark.ui.prometheus.enabled=true
+      -i /fixture/loop.scala
+    volumes:
+      - ./metrics.properties:/opt/spark/conf/metrics.properties:ro
+      - ./loop.scala:/fixture/loop.scala:ro
+    ports:
+      - "127.0.0.1:20592:4040"
+    restart: on-failure
+    depends_on:
+      - master
+      - worker

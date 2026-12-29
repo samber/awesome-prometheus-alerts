@@ -1,0 +1,32 @@
+name: thanos-thanos-ruler
+
+services:
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  query:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - query
+    restart: on-failure
+
+  rule:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - rule
+      - --data-dir=/tmp/rule
+      - --eval-interval=10s
+      - --rule-file=/etc/thanos/rules.yml
+      - --label=ruler="a"
+      - --query=dns+query:10902
+      - --alertmanagers.url=dns+http://alertmanager:9093
+    volumes:
+      - ./rules.yml:/etc/thanos/rules.yml:ro
+    ports:
+      - "127.0.0.1:21070:10902"
+    depends_on:
+      - query
+      - alertmanager
+    restart: on-failure

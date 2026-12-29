@@ -1,0 +1,49 @@
+name: thanos-thanos-receiver
+
+# two receivers with replication factor 2: the replication and forward rules need a second node
+services:
+  receive-0:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - receive
+      - --tsdb.path=/tmp/tsdb
+      - --label=receive="0"
+      - --remote-write.address=0.0.0.0:19291
+      - --receive.local-endpoint=receive-0:10901
+      - --receive.hashrings-file=/etc/thanos/hashring.json
+      - --receive.replication-factor=2
+      - --receive.limits-config-file=/etc/thanos/limits.yml
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    volumes:
+      - ./hashring.json:/etc/thanos/hashring.json:ro
+      - ./limits.yml:/etc/thanos/limits.yml:ro
+    ports:
+      - "127.0.0.1:21040:10902"
+    restart: on-failure
+
+  receive-1:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - receive
+      - --tsdb.path=/tmp/tsdb
+      - --label=receive="1"
+      - --remote-write.address=0.0.0.0:19291
+      - --receive.local-endpoint=receive-1:10901
+      - --receive.hashrings-file=/etc/thanos/hashring.json
+      - --receive.replication-factor=2
+      - --receive.limits-config-file=/etc/thanos/limits.yml
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    volumes:
+      - ./hashring.json:/etc/thanos/hashring.json:ro
+      - ./limits.yml:/etc/thanos/limits.yml:ro
+    ports:
+      - "127.0.0.1:21041:10902"
+    restart: on-failure
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - receive-0
+      - receive-1

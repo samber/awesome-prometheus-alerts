@@ -1,0 +1,27 @@
+name: nginx-knyar-nginx-exporter
+
+services:
+  nginx:
+    build: .
+    volumes:
+      - ./nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+    ports:
+      - "127.0.0.1:20420:9145"
+    restart: on-failure
+
+  # Sends requests answered with 200, 404 and 500.
+  seed:
+    build: .
+    entrypoint:
+      - bash
+      - -c
+      - |
+        until curl -sf -o /dev/null http://nginx/; do sleep 1; done
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          curl -s -o /dev/null http://nginx/
+          curl -s -o /dev/null http://nginx/missing
+          curl -s -o /dev/null http://nginx/error
+        done
+    restart: on-failure
+    depends_on:
+      - nginx

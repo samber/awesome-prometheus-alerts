@@ -1,0 +1,129 @@
+name: grafana-tempo-embedded-exporter
+
+# Microservices mode on Tempo 3: the Kafka ingest metrics (partition lag, block-builder,
+# live-store ownership) do not exist in the single binary. Components share /var/tempo
+# (local block storage) through the volume of the distributor.
+services:
+  distributor:
+    image: grafana/tempo:3.1.2
+    command: ["-target=distributor", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+      - /var/tempo
+    ports:
+      - "127.0.0.1:21130:3200"
+    depends_on: [kafka]
+    restart: on-failure
+
+  live-store:
+    image: grafana/tempo:3.1.2
+    # The hostname suffix is the Kafka partition the instance owns.
+    hostname: live-store-zone-a-0
+    command: ["-target=live-store", "-config.file=/etc/tempo/config.yaml", "-live-store.instance-availability-zone=zone-a"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21131:3200"
+    depends_on: [distributor]
+    restart: on-failure
+
+  block-builder:
+    image: grafana/tempo:3.1.2
+    hostname: block-builder-0
+    command: ["-target=block-builder", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21132:3200"
+    depends_on: [distributor]
+    restart: on-failure
+
+  metrics-generator:
+    image: grafana/tempo:3.1.2
+    hostname: metrics-generator-0
+    command: ["-target=metrics-generator", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21133:3200"
+    depends_on: [distributor]
+    restart: on-failure
+
+  backend-scheduler:
+    image: grafana/tempo:3.1.2
+    command: ["-target=backend-scheduler", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21134:3200"
+    depends_on: [distributor]
+    restart: on-failure
+
+  backend-worker:
+    image: grafana/tempo:3.1.2
+    hostname: backend-worker-0
+    command: ["-target=backend-worker", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21135:3200"
+    depends_on: [backend-scheduler]
+    restart: on-failure
+
+  querier:
+    image: grafana/tempo:3.1.2
+    command: ["-target=querier", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21136:3200"
+    depends_on: [query-frontend]
+    restart: on-failure
+
+  query-frontend:
+    image: grafana/tempo:3.1.2
+    command: ["-target=query-frontend", "-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo/config.yaml:ro
+      - ./overrides.yaml:/etc/tempo/config-overrides.yaml:ro
+    volumes_from: [distributor]
+    ports:
+      - "127.0.0.1:21137:3200"
+    depends_on: [distributor]
+    restart: on-failure
+
+  kafka:
+    image: apache/kafka-native:4.1.1
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+
+  memcached:
+    image: memcached:1.6.39
+
+  traffic:
+    image: busybox:1.37
+    volumes:
+      - ./traffic.sh:/traffic.sh:ro
+    command: ["sh", "/traffic.sh"]
+    depends_on: [distributor, query-frontend]
+    restart: on-failure

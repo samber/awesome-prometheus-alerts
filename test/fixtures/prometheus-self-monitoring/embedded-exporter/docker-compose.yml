@@ -1,0 +1,23 @@
+name: prometheus-self-monitoring-embedded-exporter
+
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules.yml:/etc/prometheus/rules.yml:ro
+    ports:
+      - "127.0.0.1:20000:9090"
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:20001:9093"
+
+  # "Prometheus target missing with warmup time" joins up with node_exporter's boot time.
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    ports:
+      - "127.0.0.1:20002:9100"

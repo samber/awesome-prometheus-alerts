@@ -1,0 +1,27 @@
+defaultEntryPoints = ["http"]
+
+[entryPoints]
+  [entryPoints.http]
+  address = ":80"
+  [entryPoints.traefik]
+  address = ":8080"
+
+[api]
+
+[metrics.prometheus]
+  entryPoint = "traefik"
+
+[file]
+
+[backends.app]
+  # traefik_backend_server_up only exists for health-checked backends.
+  [backends.app.healthcheck]
+  path = "/"
+  interval = "5s"
+  [backends.app.servers.app1]
+  url = "http://backend:80"
+
+[frontends.app]
+backend = "app"
+  [frontends.app.routes.all]
+  rule = "PathPrefix:/"

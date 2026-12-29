@@ -1,0 +1,5 @@
+exporter_host: 0.0.0.0
+exporter_port: 9127
+pgbouncers:
+  - dsn: postgresql://postgres:fake-password@pgbouncer:6432/pgbouncer
+    connect_timeout: 5

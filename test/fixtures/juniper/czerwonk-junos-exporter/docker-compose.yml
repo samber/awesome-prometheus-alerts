@@ -1,0 +1,19 @@
+name: juniper-czerwonk-junos-exporter
+
+# No Junos simulator: an sshd that answers `show ... | display xml` with documented XML.
+services:
+  junos:
+    build: ./junos
+
+  exporter:
+    image: czerwonk/junos_exporter:0.17.6
+    command:
+      - /app/junos_exporter
+      - -ssh.targets=junos
+      - -ssh.user=fixture
+      - -ssh.password=fixture-fake-password
+    ports:
+      - "127.0.0.1:20790:9326"
+    restart: on-failure
+    depends_on:
+      - junos

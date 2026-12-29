@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+  # the sidecar refuses a Prometheus without external labels
+  external_labels:
+    replica: a
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,12 @@
+[Unit]
+Description=systemd_exporter
+After=dbus.service
+# Keeps the inactive unit loaded, so that the exporter lists it.
+After=your-critical-service-demo.service
+
+[Service]
+# Restart counts are disabled by default.
+ExecStart=/usr/local/bin/systemd_exporter --systemd.collector.enable-restart-count
+
+[Install]
+WantedBy=multi-user.target

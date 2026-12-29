@@ -1,0 +1,64 @@
+name: redis-oliver006-redis-exporter
+
+# A primary/replica pair for the replication metrics, and a one node cluster for the cluster metrics.
+services:
+  primary:
+    image: redis:8.8.6
+    command: ["redis-server", "--maxmemory", "100mb"]
+
+  replica:
+    image: redis:8.8.6
+    command: ["redis-server", "--replicaof", "primary", "6379", "--maxmemory", "100mb"]
+    depends_on:
+      - primary
+
+  cluster:
+    image: redis:8.8.6
+    command: ["redis-server", "--cluster-enabled", "yes", "--maxmemory", "100mb"]
+
+  # Assigns every slot to the single cluster node and writes keys.
+  seed:
+    image: redis:8.8.6
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        redis-cli -e -h cluster cluster addslotsrange 0 16383
+        for i in 1 2 3 4 5 6; do redis-cli -e -h primary set "key$$i" value; done
+    restart: on-failure
+    depends_on:
+      - primary
+      - cluster
+
+  primary-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    command:
+      - "--redis.addr=redis://primary:6379"
+      # redis_total_system_memory_bytes is opt-in.
+      - "--include-system-metrics"
+    ports:
+      - "127.0.0.1:20210:9121"
+    depends_on:
+      - primary
+
+  replica-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    command:
+      - "--redis.addr=redis://replica:6379"
+      # redis_total_system_memory_bytes is opt-in.
+      - "--include-system-metrics"
+    ports:
+      - "127.0.0.1:20211:9121"
+    depends_on:
+      - replica
+
+  cluster-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    command:
+      - "--redis.addr=redis://cluster:6379"
+      # redis_total_system_memory_bytes is opt-in.
+      - "--include-system-metrics"
+    ports:
+      - "127.0.0.1:20212:9121"
+    depends_on:
+      - cluster

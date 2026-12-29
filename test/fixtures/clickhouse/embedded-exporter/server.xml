@@ -1,0 +1,35 @@
+<clickhouse>
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+        <errors>true</errors>
+    </prometheus>
+    <zookeeper>
+        <node><host>keeper</host><port>9181</port></node>
+    </zookeeper>
+    <macros>
+        <shard>1</shard>
+        <replica from_env="REPLICA"/>
+    </macros>
+    <remote_servers>
+        <fixture>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica><host>clickhouse1</host><port>9000</port><user>default</user><password>fake-password</password></replica>
+                <replica><host>clickhouse2</host><port>9000</port><user>default</user><password>fake-password</password></replica>
+            </shard>
+        </fixture>
+    </remote_servers>
+    <!-- A disk named "backups" creates the DiskAvailable_backups metrics. -->
+    <storage_configuration>
+        <disks>
+            <backups>
+                <type>local</type>
+                <path>/var/lib/clickhouse/backups/</path>
+            </backups>
+        </disks>
+    </storage_configuration>
+</clickhouse>

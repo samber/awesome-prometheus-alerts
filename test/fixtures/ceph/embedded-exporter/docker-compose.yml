@@ -1,0 +1,13 @@
+name: ceph-embedded-exporter
+
+services:
+  # One monitor, one manager and three in-memory OSDs in a single container.
+  # Metrics: the prometheus module of the manager.
+  ceph:
+    image: quay.io/ceph/ceph:v21.2.2
+    entrypoint: ["bash", "/start.sh"]
+    volumes:
+      - ./start.sh:/start.sh:ro
+    ports:
+      - "127.0.0.1:20910:9283"
+    restart: on-failure

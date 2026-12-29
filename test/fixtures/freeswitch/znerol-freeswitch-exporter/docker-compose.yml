@@ -1,0 +1,21 @@
+name: freeswitch-znerol-freeswitch-exporter
+
+# No public FreeSWITCH image from upstream (signalwire needs a token): a fake event socket stands in.
+# Scrape: /esl?target=freeswitch
+services:
+  freeswitch:
+    image: python:3.13.7-bookworm
+    command: ["python", "/fake_esl.py"]
+    volumes:
+      - ./fake_esl.py:/fake_esl.py:ro
+
+  # No public exporter image.
+  exporter:
+    build: .
+    volumes:
+      - ./esl.yml:/etc/esl.yml:ro
+    ports:
+      - "127.0.0.1:20810:9724"
+    restart: on-failure
+    depends_on:
+      - freeswitch

@@ -1,0 +1,37 @@
+name: cortex-embedded-exporter
+
+services:
+  # Single binary with every component the rules read: ruler, alertmanager, compactor,
+  # store-gateway and query-scheduler. The ruler's recording rule is the write traffic.
+  cortex:
+    image: cortexproject/cortex:v1.22.0
+    command: ["-config.file=/etc/cortex/config.yaml", "-target=all,query-scheduler"]
+    volumes:
+      - ./cortex.yaml:/etc/cortex/config.yaml:ro
+      - ./runtime.yaml:/etc/cortex/runtime.yaml:ro
+      - ./rules.yaml:/etc/cortex/rules/fake/fixture.yaml:ro
+      - ./alertmanager.yaml:/etc/cortex/alertmanager.yaml:ro
+    ports:
+      - "127.0.0.1:21120:9009"
+
+  # Query-frontend without a scheduler nor querier: it alone exposes
+  # cortex_query_frontend_queue_length, and its queries stay queued.
+  query-frontend:
+    image: cortexproject/cortex:v1.22.0
+    command:
+      - "-config.file=/etc/cortex/config.yaml"
+      - "-target=query-frontend"
+      - "-frontend.scheduler-address="
+    volumes:
+      - ./cortex.yaml:/etc/cortex/config.yaml:ro
+      - ./runtime.yaml:/etc/cortex/runtime.yaml:ro
+    ports:
+      - "127.0.0.1:21121:9009"
+
+  traffic:
+    image: busybox:1.37
+    volumes:
+      - ./traffic.sh:/traffic.sh:ro
+    command: ["sh", "/traffic.sh"]
+    depends_on: [cortex, query-frontend]
+    restart: on-failure

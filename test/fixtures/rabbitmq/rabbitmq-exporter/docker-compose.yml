@@ -1,0 +1,62 @@
+name: rabbitmq-rabbitmq-exporter
+
+# Three nodes: the rules count cluster members and Erlang distribution links.
+services:
+  rabbit-1:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-1
+    # The nodes of a cluster must share one Erlang cookie.
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    ports:
+      - "127.0.0.1:20340:15692"
+    restart: on-failure
+
+  rabbit-2:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-2
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    ports:
+      - "127.0.0.1:20341:15692"
+    restart: on-failure
+
+  rabbit-3:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbit-3
+    entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/90-fixture.conf:ro
+    ports:
+      - "127.0.0.1:20342:15692"
+    restart: on-failure
+
+  # Publishes to and consumes from a queue, for the queue and channel metrics.
+  traffic:
+    image: pivotalrabbitmq/perf-test:2.26.0
+    command:
+      - "--uri=amqp://admin:fake-password@rabbit-1:5672"
+      - "--queue=my-queue"
+      - "--auto-delete=false"
+      - "--rate=10"
+      - "--consumer-rate=5"
+    restart: on-failure
+    depends_on:
+      - rabbit-1
+
+  # Publishes mandatory messages that no queue is bound to, for the unroutable counters.
+  unroutable:
+    image: pivotalrabbitmq/perf-test:2.26.0
+    command:
+      - "--uri=amqp://admin:fake-password@rabbit-1:5672"
+      - "--exchange=amq.direct"
+      - "--routing-key=nowhere"
+      - "--skip-binding-queues"
+      - "--flag=mandatory"
+      - "--consumers=0"
+      - "--rate=1"
+    restart: on-failure
+    depends_on:
+      - rabbit-1
