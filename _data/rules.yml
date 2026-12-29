@@ -274,7 +274,7 @@ groups:
                 for: 2m
                 comments: |
                   Please add ignored mountpoints in node_exporter parameters like
-                  "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2),
+                  "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2, released 2021-07-15),
                   or "--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|run)($|/)" (node_exporter < 1.2,
                   deprecated since 1.2 and slated for removal in node_exporter 2.x).
                   Same rule using "node_filesystem_free_bytes" will fire when disk fills for non-root users.
@@ -290,7 +290,7 @@ groups:
                 for: 2m
                 comments: |
                   Please add ignored mountpoints in node_exporter parameters like
-                  "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2),
+                  "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2, released 2021-07-15),
                   or "--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|run)($|/)" (node_exporter < 1.2,
                   deprecated since 1.2 and slated for removal in node_exporter 2.x).
                   Same rule using "node_filesystem_free_bytes" will fire when disk fills for non-root users.
@@ -635,7 +635,7 @@ groups:
             slug: nvidia-dcgm-exporter
             doc_url: https://github.com/NVIDIA/dcgm-exporter
             comments: |
-              Metric names are the ones of dcgm-exporter 4.9.0+ (DCGM 4.7 field names). 4.8.x and older use the old names, given in each rule's comment.
+              Metric names are the ones of dcgm-exporter 4.9.0+ (released 2026-11-06, DCGM 4.7 field names). 4.8.x and older use the old names, given in each rule's comment.
             rules:
               #
               # Availability
@@ -658,7 +658,7 @@ groups:
                   job=~".*dcgm-exporter.*" matches the official dcgm-exporter Helm chart and the GPU Operator. Adjust it if you deploy otherwise.
                   Fires on nodes where the exporter runs without a usable GPU; scope the scrape job to GPU nodes.
                   If you replaced the default metrics list, use a field that list still collects.
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_UTIL.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_GPU_UTIL.
               - name: NVIDIA GPU fatal XID error
                 description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} reported XID {{ $value }}. 48, 94 and 95 are ECC errors, 74 is an NVLink error and 79 means the GPU fell off the bus. Drain the node, then reset or replace the GPU."
                 query: "DCGM_FI_DEV_XID_ERROR == 48 or DCGM_FI_DEV_XID_ERROR == 74 or DCGM_FI_DEV_XID_ERROR == 79 or DCGM_FI_DEV_XID_ERROR == 94 or DCGM_FI_DEV_XID_ERROR == 95"
@@ -666,14 +666,14 @@ groups:
                 comments: |
                   The gauge holds the last XID until the driver is reloaded or the GPU is reset, so the alert stays active until then.
                   Other codes (e.g. 13, 31, 43) are usually application faults, and 92 (high single-bit ECC rate) only needs monitoring. See https://docs.nvidia.com/deploy/xid-errors/
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_XID_ERRORS.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_XID_ERRORS.
               - name: NVIDIA GPU row remapping failed
                 description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} could not remap a faulty memory row: its spare rows are exhausted. Drain the node and replace the GPU."
                 query: "DCGM_FI_DEV_ROW_REMAP_FAILED > 0"
                 severity: critical
                 comments: |
                   Row remapping exists on Ampere and newer data center GPUs.
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_ROW_REMAP_FAILURE.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_ROW_REMAP_FAILURE.
               #
               # Resource saturation (USE)
               #
@@ -684,7 +684,7 @@ groups:
                 for: 10m
                 comments: |
                   The slowdown temperature depends on the GPU model; the optional DCGM_FI_DEV_GPU_TEMP_SLOWDOWN_CELSIUS field reports it. Adjust 85°C to your GPUs.
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_TEMP.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_GPU_TEMP.
               - name: NVIDIA GPU thermal throttling
                 description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} ran below its application clocks because of temperature {{ $value | humanizePercentage }} of the time. Check cooling and airflow."
                 query: "rate(DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL[5m]) > 0.1"
@@ -692,7 +692,7 @@ groups:
                 for: 15m
                 comments: |
                   DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL is not in the default counters; enable it in the dcgm-exporter metrics CSV.
-                  dcgm-exporter 4.8.x and older: rate(DCGM_FI_DEV_THERMAL_VIOLATION[5m]) / 1e9 (the counter is in nanoseconds).
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): rate(DCGM_FI_DEV_THERMAL_VIOLATION[5m]) / 1e9 (the counter is in nanoseconds).
               #
               # Performance and errors (RED)
               #
@@ -701,14 +701,14 @@ groups:
                 query: "increase(DCGM_FI_DEV_ROW_REMAP_UNCORRECTABLE_TOTAL[1h]) > 0"
                 severity: warning
                 comments: |
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS.
               - name: NVIDIA GPU PCIe replays
                 description: "GPU {{ $labels.gpu }} ({{ $labels.modelName }}) on {{ $labels.instance }} retries {{ $value | humanize }} PCIe transfers/s. This points to a degraded PCIe link (riser, slot or cable)."
                 query: "rate(DCGM_FI_DEV_PCIE_REPLAY_TOTAL[5m]) > 1"
                 severity: warning
                 for: 15m
                 comments: |
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_PCIE_REPLAY_COUNTER.
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_PCIE_REPLAY_COUNTER.
               #
               # Capacity and trend
               #
@@ -717,7 +717,7 @@ groups:
                 query: "avg_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO[2h]) < 0.05"
                 severity: info
                 comments: |
-                  dcgm-exporter 4.8.x and older: DCGM_FI_DEV_GPU_UTIL, which is a percentage (use < 5).
+                  dcgm-exporter 4.8.x and older (4.9.0 released 2026-11-06): DCGM_FI_DEV_GPU_UTIL, which is a percentage (use < 5).
 
       - name: Docker containers
         logo: /images/services/docker-containers.svg
@@ -887,9 +887,12 @@ groups:
                 severity: warning
               - name: Windows Server memory Usage
                 description: Memory usage is more than 90%
-                query: "100 - ((windows_memory_physical_free_bytes / windows_memory_physical_total_bytes) * 100) > 90"
+                query: "100 - ((windows_memory_physical_free_bytes / windows_memory_physical_total_bytes) * 100) > 90 or 100 - ((windows_os_physical_memory_free_bytes / windows_cs_physical_memory_bytes) * 100) > 90"
                 severity: warning
                 for: 2m
+                comments: |
+                  windows_memory_physical_* exists since windows_exporter 0.29.0 (released 2024-09-20).
+                  windows_exporter 0.31.0 (released 2025-07-05) removed windows_os_physical_memory_free_bytes and windows_cs_physical_memory_bytes, used by older versions.
               - name: Windows Server disk Space Usage
                 description: Disk usage is more than 80%
                 query: "100 - 100 * (windows_logical_disk_free_bytes / windows_logical_disk_size_bytes) > 80 and windows_logical_disk_size_bytes > 0"
@@ -916,9 +919,12 @@ groups:
                 severity: critical
               - name: Windows Server service Status
                 description: Windows Service state is not OK
-                query: 'windows_service_state{state="running"} == 0'
+                query: 'windows_service_state{state="running"} == 0 or ignoring (state, status) windows_service_status{status="ok"} != 1'
                 severity: critical
                 for: 1m
+                comments: |
+                  windows_service_status only exists before windows_exporter 0.29.0 (released 2024-09-20).
+                  "or ignoring (state, status)" keeps a single alert for a service matching both conditions on those versions.
               #
               # Info, security, and config
               #
@@ -1105,13 +1111,13 @@ groups:
                 severity: warning
                 for: 5m
                 comments: |
-                  GB is the name before Netdata 1.12, and with the oldunits=yes scrape option.
+                  GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
               - name: Netdata predicted disk full
                 description: Netdata predicted disk full in 24 hours
                 query: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
                 severity: warning
                 comments: |
-                  GB is the name before Netdata 1.12, and with the oldunits=yes scrape option.
+                  GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
               - name: Netdata reported uncorrectable disk sectors
                 description: "Reported uncorrectable disk sectors ({{ $value }} sectors)"
                 query: "increase(netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average[2m]) > 0"
@@ -1338,7 +1344,7 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
-                  MySQL 8.4+ exposes replica_io_running and source_server_id instead of slave_io_running and master_server_id.
+                  MySQL 8.4+ (released 2024-04-30) exposes replica_io_running and source_server_id instead of slave_io_running and master_server_id.
               - name: MySQL Slave SQL thread not running
                 description: "MySQL Slave SQL thread not running on {{ $labels.instance }}"
                 query: "(mysql_slave_status_slave_sql_running and ON (instance) mysql_slave_status_master_server_id > 0) == 0 or (mysql_slave_status_replica_sql_running and ON (instance) mysql_slave_status_source_server_id > 0) == 0"
@@ -1346,7 +1352,7 @@ groups:
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
-                  MySQL 8.4+ exposes replica_sql_running and source_server_id instead of slave_sql_running and master_server_id.
+                  MySQL 8.4+ (released 2024-04-30) exposes replica_sql_running and source_server_id instead of slave_sql_running and master_server_id.
               #
               # Resource saturation (USE)
               #
@@ -1374,7 +1380,7 @@ groups:
                 severity: critical
                 for: 1m
                 comments: |
-                  MySQL 8.4+ exposes seconds_behind_source and source_server_id instead of seconds_behind_master and master_server_id.
+                  MySQL 8.4+ (released 2024-04-30) exposes seconds_behind_source and source_server_id instead of seconds_behind_master and master_server_id.
               # mysqld_exporter only types the six SHOW GLOBAL STATUS prefixes it recognises; everything
               # else, including Slow_queries, falls back to Untyped. MySQL increments it cumulatively
               # since server start and resets it on restart or FLUSH STATUS, i.e. a counter, so
@@ -1612,7 +1618,7 @@ groups:
                 for: 5m
                 comments: |
                   50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
-                  PostgreSQL 17 moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
+                  PostgreSQL 17 (released 2024-09-26) moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
               #
               # Info, security, and config
               #
@@ -1621,7 +1627,7 @@ groups:
                 query: "sum by (instance) (pg_stat_ssl_compression) > 0"
                 severity: warning
                 comments: |
-                  pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
+                  pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14, released 2021-09-30). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql configuration changed
                 description: Postgres Database configuration change has occurred
                 query: '{__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} != ON(__name__, instance) {__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} OFFSET 5m'
@@ -1748,11 +1754,12 @@ groups:
               #
               - name: Patroni has no Leader
                 description: A leader node (neither primary nor standby) cannot be found inside the cluster {{ $labels.scope }}
-                query: (max by (scope) (patroni_primary) < 1) and (max by (scope) (patroni_standby_leader) < 1)
+                query: '(max by (scope) ({__name__=~"patroni_primary|patroni_master"}) < 1) and (max by (scope) (patroni_standby_leader) < 1)'
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
+                  Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
 
       - name: PGBouncer
         logo: /images/services/pgbouncer.svg
@@ -2148,7 +2155,7 @@ groups:
                 comments: |
                   mongodb_rs_myState (this node's replica set state) is exposed in default mode.
                   Restricted to == 1 (PRIMARY) so the alert fires once per election, from the new primary's series, instead of on every member state transition (e.g. a secondary's restart/resync cycle).
-                  Older exporters (or --compatible-mode) instead expose mongodb_mongod_replset_my_state.
+                  Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_mongod_replset_my_state.
               #
               # Resource saturation (USE)
               #
@@ -2172,7 +2179,7 @@ groups:
                 severity: warning
                 comments: |
                   mongodb_rs_members_optimeDate is exposed in default mode; its value is in milliseconds, hence the /1000 to compare seconds.
-                  Older exporters (or --compatible-mode) instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
+                  Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
               - name: MongoDB number cursors open (Percona)
                 description: Too many cursors opened by MongoDB for clients (> 10k)
                 query: 'mongodb_ss_metrics_cursor_open{csr_type="total"} > 10 * 1000'
@@ -2207,7 +2214,7 @@ groups:
                 severity: info
                 comments: |
                   mongodb_ss_uptime (from serverStatus.uptime) is exposed in default mode.
-                  Older exporters (or --compatible-mode) instead expose mongodb_instance_uptime_seconds.
+                  Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_instance_uptime_seconds.
 
           - name: dcu/mongodb_exporter
             slug: dcu-mongodb-exporter
@@ -3449,11 +3456,11 @@ groups:
                   20GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
               - name: Pulsar high write latency
                 description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)"
-                query: sum(pulsar_storage_write_latency_le_overflow > 0) by (topic)
+                query: sum(pulsar_storage_write_latency_overflow > 0) by (topic)
                 severity: critical
                 for: 1h
                 comments: |
-                  pulsar_storage_write_latency_le_overflow is the overflow bucket of Pulsar's non-standard histogram.
+                  pulsar_storage_write_latency_overflow is the overflow bucket of Pulsar's non-standard histogram.
                   It counts write operations exceeding all defined latency bounds (> 1000ms).
               - name: Pulsar read only bookies
                 description: "Observing Readonly Bookies"
@@ -3960,7 +3967,7 @@ groups:
                 severity: warning
                 for: 1m
                 comments: |
-                  Traefik v3 removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
+                  Traefik v3 (3.0.0, released 2024-04-29) removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
               - name: Traefik certificate expiring soon
                 description: TLS certificate for {{ $labels.sans }} served by Traefik instance {{ $labels.instance }} expires in less than 14 days.
                 query: "min by (instance, sans) (last_over_time(traefik_tls_certs_not_after[5m]) - time()) / 86400 < 14"
@@ -4214,7 +4221,7 @@ groups:
                 severity: warning
                 for: 1m
                 comments: |
-                  Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+. This alert only applies to Istio < 1.8.
+                  Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+ (released 2020-11-19). This alert only applies to Istio < 1.8.
               - name: Istio high total request rate
                 description: Global request rate in the service mesh is unusually high ({{ $value | printf "%.2f" }} req/s).
                 query: 'sum(rate(istio_requests_total{reporter="destination"}[5m])) > 1000'
@@ -4418,12 +4425,13 @@ groups:
               #
               - name: Go GC CPU fraction high
                 description: Go GC is consuming too much CPU (> 5%)
-                query: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05'
+                query: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
                 severity: warning
                 for: 5m
                 comments: |
                   rate(go_gc_duration_seconds_sum) approximates the fraction of wall-clock time spent in GC.
-                  This replaces go_memstats_gc_cpu_fraction which was removed in client_golang v1.12+.
+                  go_memstats_gc_cpu_fraction covers client_golang before 1.12.0 (released 2022-01-19).
+                  Since 1.12.0, programs built with Go 1.17+ export it as a constant 0, and 1.24.0 (released 2026-07-20) removed it.
               - name: Go memory usage high
                 description: Go heap allocation is using most of the runtime's reserved memory (> 90%), indicating the process may need more memory or has a leak
                 query: '(go_memstats_heap_alloc_bytes / go_memstats_sys_bytes) * 100 > 90'
@@ -4472,11 +4480,12 @@ groups:
                   Threshold is a rough default. High-concurrency servers may legitimately run thousands of goroutines. Adjust to match your baseline.
               - name: Go GC duration high
                 description: Go GC pause duration is too high (max > 1s)
-                query: 'go_gc_duration_seconds{quantile="1.0"} > 1'
+                query: 'go_gc_duration_seconds{quantile=~"1|1.0"} > 1'
                 severity: warning
                 for: 5m
                 comments: |
                   quantile="1" is the maximum observed GC pause in the current summary window, not p99.
+                  Prometheus 3.0.0 (released 2024-11-14) stores it as "1.0"; 2.x stores "1" for text-format scrapes.
                   A single outlier pause can push this above 1s. The for: 5m ensures the max stays elevated.
               - name: Go thread count high
                 description: Go OS thread count is high (> 500), potential blocking syscall or CGo leak
@@ -4720,7 +4729,7 @@ groups:
             comments: |
               Spark exposes metrics via two built-in endpoints:
               - PrometheusServlet: master/worker/driver metrics at /metrics/prometheus/ (ports 8080, 8081, 4040)
-              - PrometheusResource: executor metrics at /metrics/executors/prometheus/ (port 4040, requires spark.ui.prometheus.enabled=true in Spark 3.x)
+              - PrometheusResource: executor metrics at /metrics/executors/prometheus/ (port 4040, requires spark.ui.prometheus.enabled=true in Spark 3.x, 3.0.0 released 2020-06-18)
               Metric names from PrometheusServlet include a dynamic namespace (application ID), making static PromQL queries challenging.
               Configuration: spark.metrics.conf.*.sink.prometheusServlet.class=org.apache.spark.metrics.sink.PrometheusServlet
             rules:
@@ -5344,7 +5353,7 @@ groups:
                 query: "sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0"
                 severity: critical
                 for: 2m
-                comments: "These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x."
+                comments: "These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true."
               - name: Etcd high number of leader changes
                 description: "Etcd leader changed {{ $value }} times during 10 minutes"
                 query: "increase(etcd_server_leader_changes_seen_total[10m]) > 2"
@@ -5365,20 +5374,20 @@ groups:
                 comments: |
                   Excludes the Defragment method, which is inherently slow and would otherwise trigger
                   false positives during a manual or automatic etcdctl defrag.
-              # etcd_http_* metrics are from the v2 API and were removed in etcd 3.x.
-              # These rules only apply if you are running etcd 2.x.
+              # etcd_http_* metrics are from the v2 API and were removed in etcd 3.6.0 (released 2025-05-15).
+              # These rules only apply to etcd < 3.6 serving the v2 API.
               - name: Etcd high number of failed HTTP requests warning
                 description: More than 1% HTTP failure detected in Etcd
                 query: "sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0"
                 severity: warning
                 for: 2m
-                comments: "These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x."
+                comments: "These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true."
               - name: Etcd HTTP requests slow
                 description: HTTP requests slowing down, 99th percentile is over 0.15s
                 query: "histogram_quantile(0.99, rate(etcd_http_successful_duration_seconds_bucket[1m])) > 0.15"
                 severity: warning
                 for: 2m
-                comments: "This etcd_http_* metric is from the etcd v2 API and does not exist in etcd 3.x. Remove this rule if running etcd 3.x."
+                comments: "This etcd_http_* metric comes from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose it only with --enable-v2=true."
               - name: Etcd member communication slow
                 description: Etcd member communication slowing down, 99th percentile is over 0.15s
                 query: "histogram_quantile(0.99, sum(rate(etcd_network_peer_round_trip_time_seconds_bucket[5m])) by (instance, le)) > 0.15"
@@ -6008,7 +6017,7 @@ groups:
                 severity: warning
                 for: 10m
                 comments: |
-                  This metric may not exist in all GitLab versions. Verify against your GitLab installation.
+                  This metric exists since GitLab 13.11 (released 2021-04-22). Verify against your GitLab installation.
               - name: GitLab rack uncaught errors
                 description: "GitLab is experiencing uncaught errors in the Rack layer on {{ $labels.instance }} ({{ $value }}/s)."
                 query: "rate(rack_uncaught_errors_total[5m]) > 0.05"
@@ -6366,16 +6375,18 @@ groups:
           - name: Embedded exporter
             slug: embedded-exporter
             comments: |
-              The rules that read coredns_proxy_* need CoreDNS 1.11.0 or later. Older versions name these metrics coredns_forward_*.
+              The rules that read coredns_proxy_* need CoreDNS 1.11.0 (released 2023-08-08) or later. The queries also match the coredns_forward_* names of older versions.
             rules:
               #
               # Availability
               #
               - name: CoreDNS Forward Plugin SERVFAIL Rate Critical
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests forwarded to upstream {{ $labels.to }}, indicating the upstream resolver is largely unreachable or broken.
-                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03'
+                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
                 severity: critical
                 for: 10m
+                comments: |
+                  CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
               #
               # Performance and errors (RED)
               #
@@ -6397,11 +6408,12 @@ groups:
                 for: 10m
               - name: CoreDNS Forward Plugin High Latency
                 description: CoreDNS 99th percentile latency forwarding requests to upstream {{ $labels.to }} is {{ $value }}s, indicating the upstream resolver is slow or overloaded.
-                query: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (pod, instance, rcode)) > 4'
+                query: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (pod, instance, rcode)) > 4 or histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (pod, instance, rcode)) > 4'
                 severity: critical
                 for: 10m
                 comments: |
                   4s threshold is a rough default; depends on your upstream resolver's performance and network path — adjust based on your baseline.
+                  CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
               - name: CoreDNS Forward All Upstreams Broken
                 description: CoreDNS health checks have failed for every configured upstream server, meaning forwarded DNS queries can no longer be resolved.
                 query: "sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total[5m])) > 0"
@@ -6414,14 +6426,18 @@ groups:
                 for: 10m
               - name: CoreDNS Forward Plugin SERVFAIL Rate High
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests forwarded to upstream {{ $labels.to }}, indicating the upstream resolver is unhealthy.
-                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01'
+                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
                 severity: warning
                 for: 10m
+                comments: |
+                  CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
               - name: CoreDNS Forward Upstream Healthcheck Failing
                 description: CoreDNS health checks are failing for upstream server {{ $labels.to }}, which may be removed from the forwarding rotation if it stays unhealthy.
-                query: 'sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0'
+                query: 'sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0 or sum without (pod, instance) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
                 severity: warning
                 for: 10m
+                comments: |
+                  CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
 
       - name: Freeswitch
         logo: /images/services/freeswitch.svg
@@ -6829,15 +6845,11 @@ groups:
                 query: "sum(cilium_unreachable_nodes{}) by (pod) > 0"
                 severity: warning
                 for: 15m
-                comments: |
-                  Metric name depends on Cilium version. Use cilium_unreachable_nodes (older) or cilium_node_connectivity_status (1.14+).
               - name: Cilium agent unreachable health endpoints
                 description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} health endpoint(s). Node-to-node health probes are failing."
                 query: "sum(cilium_unreachable_health_endpoints{}) by (pod) > 0"
                 severity: warning
                 for: 15m
-                comments: |
-                  Metric name depends on Cilium version. Use cilium_unreachable_health_endpoints (older) or cilium_node_connectivity_status (1.14+).
               #
               # Resource saturation (USE)
               #
@@ -6899,8 +6911,6 @@ groups:
                 query: "sum(cilium_controllers_failing{}) by (pod) > 0"
                 severity: warning
                 for: 5m
-                comments: |
-                  Metric name depends on Cilium version. Use cilium_controllers_failing (older) or cilium_controllers_runs_total (1.14+).
               # Endpoints
               - name: Cilium agent endpoint failures
                 description: "Cilium agent {{ $labels.pod }} has {{ $value }} endpoint(s) in invalid state."
@@ -6980,9 +6990,17 @@ groups:
                 severity: warning
                 for: 10m
                 comments: |
-                  The status label was removed from this metric in Cilium v1.13; the counter is only
+                  The status label was removed from this metric in Cilium v1.13 (released 2023-02-15); the counter is only
                   incremented on interface-creation calls, so any nonzero rate here reflects operator
                   IPAM activity, not necessarily failures specifically.
+              - name: Cilium operator IPAM interface creation failures
+                description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted."
+                query: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by () > 0.05'
+                severity: warning
+                for: 10m
+                comments: |
+                  The status label only exists before Cilium 1.13.0 (released 2023-02-15).
+                  The empty alternative in status!~"success|" keeps newer versions, which lack the label, from matching.
               # API and K8s client
               - name: Cilium agent API errors
                 description: "Cilium agent {{ $labels.pod }} API is returning 5xx errors ({{ $labels.return_code }}). Agent may be unhealthy."
@@ -7289,7 +7307,7 @@ groups:
             comments: |
               longhorn-manager exposes these metrics on port 9500 of every node (service longhorn-backend).
               Each manager reports the volumes, disks and backups owned by its node.
-              Since Longhorn v1.11, longhorn_volume_robustness and longhorn_volume_state carry the value in a `state` label (1 for the current one).
+              Since Longhorn v1.11 (released 2026-01-29), longhorn_volume_robustness and longhorn_volume_state carry the value in a `state` label (1 for the current one).
               Before v1.11 they were a single series with a numeric value: robustness 2 is degraded and 3 is faulted.
             rules:
               #
@@ -7337,7 +7355,7 @@ groups:
                 query: "longhorn_disk_health == 0"
                 severity: warning
                 comments: |
-                  longhorn_disk_health exists since Longhorn v1.11 and only for disks with SMART data.
+                  longhorn_disk_health exists since Longhorn v1.11 (released 2026-01-29) and only for disks with SMART data.
               #
               # Performance and errors (RED)
               #
@@ -7353,7 +7371,7 @@ groups:
                 query: "time() - longhorn_volume_last_backup_at > 86400 + 3600 and longhorn_volume_last_backup_at > 0"
                 severity: warning
                 comments: |
-                  longhorn_volume_last_backup_at exists since Longhorn v1.11. It is 0 for a volume that was never backed up, which this rule ignores.
+                  longhorn_volume_last_backup_at exists since Longhorn v1.11 (released 2026-01-29). It is 0 for a volume that was never backed up, which this rule ignores.
                   25h fits a daily recurring backup job. Set it a bit above the interval of your slowest job.
 
       - name: Minio
@@ -7412,7 +7430,7 @@ groups:
                 severity: critical
                 for: 5m
                 comments: |
-                  velero_backup_location_status_gauge exists since Velero v1.17.
+                  velero_backup_location_status_gauge exists since Velero v1.17 (released 2025-09-15).
               #
               # Performance and errors (RED)
               #
@@ -7443,7 +7461,7 @@ groups:
                 query: "increase(velero_repo_maintenance_failure_total[6h]) > 0"
                 severity: warning
                 comments: |
-                  velero_repo_maintenance_failure_total exists since Velero v1.18.
+                  velero_repo_maintenance_failure_total exists since Velero v1.18 (released 2026-03-06).
               #
               # Capacity and trend
               #
@@ -7453,7 +7471,7 @@ groups:
                 severity: warning
                 comments: |
                   25h fits a daily schedule. Set it a bit above the interval of your slowest schedule.
-                  Since Velero v1.19, velero_schedule_expected_interval_seconds carries each schedule interval:
+                  Since Velero v1.19 (released 2026-11-23), velero_schedule_expected_interval_seconds carries each schedule interval:
                   time() - velero_backup_last_successful_timestamp{schedule!=""} > 2 * velero_schedule_expected_interval_seconds
 
   - name: Cloud providers
@@ -7693,12 +7711,13 @@ groups:
               #
               - name: Azure API read rate limit approaching
                 description: "Azure API read rate limit for subscription {{ $labels.subscriptionID }} is running low ({{ $value }} remaining)."
-                query: 'azurerm_api_ratelimit{type="reads"} < 100'
+                query: 'azurerm_api_ratelimit{type="reads"} < 100 or azurerm_ratelimit{type="read"} < 100'
                 severity: warning
                 comments: |
                   Azure Resource Manager enforces rate limits per subscription.
                   The threshold of 100 remaining calls is a rough default. Adjust based on your
                   scrape interval and number of monitored resources.
+                  azure-metrics-exporter before 22.2.0 (released 2022-02-11) exposes azurerm_ratelimit{type="read"}.
               - name: Azure API write rate limit approaching
                 description: "Azure API write rate limit for subscription {{ $labels.subscriptionID }} is running low ({{ $value }} remaining)."
                 query: 'azurerm_api_ratelimit{type="writes"} < 50'
@@ -8316,7 +8335,7 @@ groups:
             comments: |
               Most rules below apply to any Tempo deployment. A subset (live-store health, and any
               rule mentioning distributor Kafka-produce, block-builder, or backend-scheduler
-              lag/ownership) instead requires Tempo v3.0+'s Kafka-based ingest architecture
+              lag/ownership) instead requires Tempo v3.0+'s (released 2026-05-28) Kafka-based ingest architecture
               (distributor -> Kafka -> block-builder/live-store). On a classic/monolithic Tempo
               deployment those specific metrics won't exist and their rules will simply stay inactive.
             rules:
@@ -8460,7 +8479,7 @@ groups:
                   Threshold of 100 blocks per compactor instance. Adjust based on your environment.
               - name: Tempo metrics generator service graphs dropping spans
                 description: Tempo metrics generator is dropping {{ printf "%.2f" $value }}% of spans in service graphs for {{ $labels.job }}.
-                query: '100 * sum by (job) (rate(tempo_metrics_generator_processor_service_graphs_dropped_spans_total[5m])) / sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0.5 and sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0'
+                query: '100 * sum by (job) (rate(tempo_metrics_generator_processor_service_graphs_dropped_spans[5m])) / sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0.5 and sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0'
                 severity: warning
                 for: 15m
               - name: Tempo memcached errors elevated
@@ -8999,7 +9018,7 @@ groups:
                 query: 'otelcol_exporter_queue_size / ignoring(data_type) group_left() (max without (data_type) (otelcol_exporter_queue_capacity) > 0) > 0.8'
                 severity: warning
                 comments: |
-                  Since collector v0.119.0, the capacity has a data_type label like the queue size. The query supports both.
+                  Since collector v0.119.0 (released 2025-02-04), the capacity has a data_type label like the queue size. The query supports both.
               - name: OpenTelemetry Collector processor refused spans
                 description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing spans ({{ $value | humanize }}/s), likely due to backpressure."
                 query: 'rate(otelcol_processor_refused_spans[5m]) > 0.05'
@@ -9007,7 +9026,7 @@ groups:
                 for: 5m
                 comments: |
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
-                  These processor metrics are deprecated since collector v0.110.0.
+                  These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
               - name: OpenTelemetry Collector processor refused metric points
                 description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing metric points ({{ $value | humanize }}/s), likely due to backpressure."
                 query: 'rate(otelcol_processor_refused_metric_points[5m]) > 0.05'
@@ -9015,7 +9034,7 @@ groups:
                 for: 5m
                 comments: |
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
-                  These processor metrics are deprecated since collector v0.110.0.
+                  These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
               - name: OpenTelemetry Collector exporter enqueue failed spans
                 description: OpenTelemetry Collector exporter {{ $labels.exporter }} is dropping {{ $value | humanize }}/s spans because its sending queue is full and rejects new items before they can be queued.
                 query: "rate(otelcol_exporter_enqueue_failed_spans[5m]) > 0.05"
@@ -9117,7 +9136,7 @@ groups:
               These rules target Jaeger v1.x metrics (jaeger_* prefix).
               Jaeger v1 reached end-of-life on December 31, 2025.
               For Jaeger v2+, use the "Embedded exporter (v2+)" rules instead.
-              Note: jaeger-agent was deprecated in v1.35 and removed in v2.0.
+              Note: jaeger-agent was deprecated in v1.35 (released 2022-05-30) and removed in v2.0.
               Jaeger 2.0.0, the cut-off between the legacy and v2+ rules, was released on 2024-11-10.
             rules:
               #
@@ -9293,7 +9312,7 @@ groups:
                 query: "deployment_status == 4"
                 severity: critical
                 comments: |
-                  Requires graph-node >= 0.37.0. The deployment_status gauge (1=starting, 2=running,
+                  Requires graph-node >= 0.37.0 (released 2025-03-05). The deployment_status gauge (1=starting, 2=running,
                   3=stopped, 4=failed) replaced the older deployment_failed metric, which was removed.
               - name: Store connection slow
                 description: "Store connection is too slow to `{{$labels.pool}}` pool, `{{$labels.shard}}` shard in Graph node `{{$labels.instance}}`"
@@ -9359,11 +9378,11 @@ groups:
               #
               - name: vLLM KV cache almost full (> 90%)
                 description: "KV cache usage of {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizePercentage }}. New requests wait in the queue and running ones get preempted."
-                query: "vllm:kv_cache_usage_perc > 0.90"
+                query: "vllm:kv_cache_usage_perc > 0.90 or vllm:gpu_cache_usage_perc > 0.90"
                 severity: warning
                 for: 15m
                 comments: |
-                  vLLM V0 and releases before the V1 engine exposed this gauge as `vllm:gpu_cache_usage_perc`.
+                  vLLM 0.9.2 (released 2025-07-07) renamed `vllm:gpu_cache_usage_perc` to this name, and 0.12.0 (released 2025-12-03) removed the old one.
               - name: vLLM requests preempted
                 description: "vLLM is preempting {{ $value | humanize }} requests/s for {{ $labels.model_name }} on {{ $labels.instance }}. Preempted requests are recomputed because the KV cache ran out."
                 query: "sum by (instance, model_name) (rate(vllm:num_preemptions_total[5m])) > 0.1"
@@ -9387,7 +9406,7 @@ groups:
                 severity: warning
                 for: 5m
                 comments: |
-                  The `error` finish reason only exists in recent vLLM releases. Older versions do not emit it and the rule stays silent.
+                  The `error` finish reason exists since vLLM 0.13.0 (released 2025-12-19). Older versions do not emit it and the rule stays silent.
               - name: vLLM high time to first token
                 description: "Time to first token p95 for {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizeDuration }}."
                 query: "histogram_quantile(0.95, sum by (le, instance, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2"
