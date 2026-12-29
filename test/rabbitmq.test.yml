@@ -184,3 +184,51 @@ tests:
     exp_samples:
     - labels: '{rabbitmq_cluster="a"}'
       value: 1
+- name: each cluster runs its own Erlang release
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentErlangVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples: []
+- name: cluster a mixes Erlang releases
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentErlangVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1

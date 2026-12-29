@@ -3213,6 +3213,13 @@ groups:
                 query: 'count by (job, rabbitmq_cluster) (count by (job, rabbitmq_cluster, rabbitmq_version) (rabbitmq_build_info * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) > 1'
                 severity: warning
                 for: 1h
+              - name: RabbitMQ instances different Erlang versions
+                description: Running different Erlang versions in the same RabbitMQ cluster, usually left by a partial upgrade.
+                query: 'count by (job, rabbitmq_cluster) (count by (job, rabbitmq_cluster, erlang_version) (rabbitmq_build_info * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  erlang_version is the OTP major release, so a patch-level difference is not detected.
               - name: RabbitMQ too many ready messages
                 description: RabbitMQ too many ready messages on queue {{ $labels.queue }} ({{ $value }})
                 query: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_ready * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
