@@ -1,0 +1,8 @@
+groups:
+  - name: fixture
+    rules:
+      - record: fixture:one
+        expr: vector(1)
+      # always firing: gives the alert queue and sender something to send
+      - alert: FixtureAlwaysFiring
+        expr: vector(1)

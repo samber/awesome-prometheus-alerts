@@ -1,0 +1,15 @@
+# Neither Hadoop nor jmx_exporter publishes a configuration. This one maps every bean attribute to
+# hadoop_<service>_<attribute>{name="<bean>"}, the shape of the rule queries.
+lowercaseOutputName: true
+rules:
+  # Root queue only: the child queue beans would repeat the same series.
+  - pattern: 'Hadoop<service=ResourceManager, name=(QueueMetrics), q0=root><>(\w+)'
+    name: hadoop_resourcemanager_$2
+    labels:
+      name: $1
+    type: GAUGE
+  - pattern: 'Hadoop<service=(\w+), name=(\w+)><>(\w+)'
+    name: hadoop_$1_$3
+    labels:
+      name: $2
+    type: GAUGE

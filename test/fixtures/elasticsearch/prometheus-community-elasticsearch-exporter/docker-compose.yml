@@ -1,0 +1,29 @@
+name: elasticsearch-prometheus-community-elasticsearch-exporter
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+
+  # Writes and searches documents. The replica cannot be allocated on a single node: unassigned shards, yellow cluster.
+  seed:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["bash", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - elasticsearch
+
+  exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:v1.11.0
+    command:
+      - "--es.uri=http://elasticsearch:9200"
+    ports:
+      - "127.0.0.1:20260:9114"
+    restart: on-failure
+    depends_on:
+      - elasticsearch

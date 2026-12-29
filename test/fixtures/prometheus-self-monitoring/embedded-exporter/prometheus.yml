@@ -1,0 +1,25 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+  # DNS discovery refreshes, unlike static_configs: it emits prometheus_sd_refresh_failures_total.
+  - job_name: node
+    dns_sd_configs:
+      - names: ["node-exporter"]
+        type: A
+        port: 9100

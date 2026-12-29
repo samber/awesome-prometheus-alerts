@@ -1,0 +1,22 @@
+name: jaeger-embedded-exporter
+
+services:
+  # all-in-one with the built-in in-memory storage
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    environment:
+      # bind every endpoint, metrics on 8888 included, outside the container loopback
+      JAEGER_LISTEN_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:21170:8888"
+    restart: on-failure
+
+  # writes spans, then reads them back: storage and query metrics appear only after both
+  seed:
+    image: python:3.13-bookworm
+    command: ["python", "-u", "/seed.py", "http://jaeger:4318", "http://jaeger:16686"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    depends_on:
+      - jaeger
+    restart: on-failure

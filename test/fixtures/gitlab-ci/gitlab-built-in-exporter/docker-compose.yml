@@ -1,0 +1,39 @@
+name: gitlab-ci-gitlab-built-in-exporter
+
+# Ports: Puma exporter, Sidekiq exporter, gitlab-exporter.
+# First boot takes several minutes and about 4 GB of RAM.
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:19.7.0-ce.0
+    shm_size: 256m
+    environment:
+      GITLAB_POST_RECONFIGURE_SCRIPT: /bin/bash /fixture/seed.sh
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost'
+        gitlab_rails['initial_root_password'] = 'fixture-only-Zq81-not-a-secret'
+        gitlab_rails['monitoring_whitelist'] = ['0.0.0.0/0']
+        # slimmed Omnibus: the bundled Prometheus and unrelated exporters stay off
+        prometheus['enable'] = false
+        alertmanager['enable'] = false
+        node_exporter['enable'] = false
+        redis_exporter['enable'] = false
+        postgres_exporter['enable'] = false
+        gitlab_kas['enable'] = false
+        puma['worker_processes'] = 2
+        sidekiq['concurrency'] = 10
+        postgresql['shared_buffers'] = '256MB'
+        puma['exporter_enabled'] = true
+        puma['exporter_address'] = '0.0.0.0'
+        puma['exporter_port'] = 8083
+        sidekiq['metrics_enabled'] = true
+        sidekiq['listen_address'] = '0.0.0.0'
+        sidekiq['listen_port'] = 8082
+        gitlab_exporter['listen_address'] = '0.0.0.0'
+        gitlab_exporter['listen_port'] = '9168'
+    volumes:
+      - ./:/fixture:ro
+    ports:
+      - "127.0.0.1:20720:8083"
+      - "127.0.0.1:20721:8082"
+      - "127.0.0.1:20722:9168"
+    restart: on-failure

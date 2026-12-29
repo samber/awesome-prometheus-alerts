@@ -1,0 +1,50 @@
+name: clickhouse-embedded-exporter
+
+# Two replicas and Keeper: the replication metrics need them.
+services:
+  keeper:
+    image: clickhouse/clickhouse-keeper:26.12.10.4
+    volumes:
+      - ./keeper.xml:/etc/clickhouse-keeper/keeper_config.d/fixture.xml:ro
+
+  clickhouse1:
+    image: clickhouse/clickhouse-server:26.12.10.4
+    hostname: clickhouse1
+    mem_limit: 2g # without a limit, CGroupMemoryTotal is 0
+    environment:
+      CLICKHOUSE_PASSWORD: fake-password
+      REPLICA: "1"
+    volumes:
+      - ./server.xml:/etc/clickhouse-server/config.d/fixture.xml:ro
+    ports:
+      - "127.0.0.1:20310:9363"
+    restart: on-failure
+    depends_on:
+      - keeper
+
+  clickhouse2:
+    image: clickhouse/clickhouse-server:26.12.10.4
+    hostname: clickhouse2
+    mem_limit: 2g # without a limit, CGroupMemoryTotal is 0
+    environment:
+      CLICKHOUSE_PASSWORD: fake-password
+      REPLICA: "2"
+    volumes:
+      - ./server.xml:/etc/clickhouse-server/config.d/fixture.xml:ro
+    ports:
+      - "127.0.0.1:20311:9363"
+    restart: on-failure
+    depends_on:
+      - keeper
+
+  # Creates a replicated table and inserts rows, so that the replicas exchange parts.
+  seed:
+    image: clickhouse/clickhouse-server:26.12.10.4
+    volumes:
+      - ./seed.sql:/seed.sql:ro
+    # The image has no shell.
+    entrypoint: ["clickhouse", "client", "--host", "clickhouse1", "--password", "fake-password", "--queries-file", "/seed.sql"]
+    restart: on-failure
+    depends_on:
+      - clickhouse1
+      - clickhouse2

@@ -1,0 +1,12 @@
+name: nvidia-gpu-nvidia-dcgm-exporter
+
+services:
+  # Missing hardware: an NVIDIA GPU with its driver and the NVIDIA Container Toolkit. No simulator fits in a small
+  # fixture, so without a GPU the exporter starts and serves no DCGM_FI_* series.
+  # On a GPU host, uncomment the two lines below.
+  dcgm-exporter:
+    image: nvidia/dcgm-exporter:4.8.0-4.10.0-distroless
+    # gpus: all
+    # cap_add: [SYS_ADMIN] # profiling metrics, as upstream documents
+    ports:
+      - "127.0.0.1:20040:9400"

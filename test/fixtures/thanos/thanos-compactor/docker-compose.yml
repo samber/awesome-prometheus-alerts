@@ -1,0 +1,51 @@
+name: thanos-thanos-compactor
+
+services:
+  blocks:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    # root: writes to the anonymous volume read by the thanos services
+    user: root
+    volumes:
+      - /blocks
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        awk -v now="$$(date +%s)" 'BEGIN { print "# TYPE demo gauge"; for (t = now - 345600; t < now - 7200; t += 60) printf "demo{i=\"a\"} 1 %d\n", t; print "# EOF" }' > /tmp/demo.om
+        promtool tsdb create-blocks-from openmetrics /tmp/demo.om /blocks
+
+  upload:
+    image: quay.io/thanos/thanos:v0.42.5
+    user: root
+    volumes:
+      - /bucket
+    volumes_from:
+      - blocks
+    command:
+      - tools
+      - bucket
+      - upload-blocks
+      - --path=/blocks
+      - --label=replica="a"
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /bucket}}"
+    depends_on:
+      blocks:
+        condition: service_completed_successfully
+
+  compactor:
+    image: quay.io/thanos/thanos:v0.42.5
+    user: root
+    volumes_from:
+      - upload
+    command:
+      - compact
+      - --wait
+      - --wait-interval=30s
+      - --consistency-delay=0s
+      - --data-dir=/tmp/compact
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /bucket}}"
+    ports:
+      - "127.0.0.1:21020:10902"
+    depends_on:
+      upload:
+        condition: service_completed_successfully
+    restart: on-failure

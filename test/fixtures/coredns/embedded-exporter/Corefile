@@ -1,0 +1,15 @@
+.:53 {
+    errors
+    prometheus 0.0.0.0:9153
+    forward . 127.0.0.1:5353
+}
+
+# Stand-in upstream resolver: SERVFAIL for fail.example, an A record for everything else.
+.:5353 {
+    template IN ANY fail.example {
+        rcode SERVFAIL
+    }
+    template IN A . {
+        answer "{{ .Name }} 60 IN A 192.0.2.1"
+    }
+}

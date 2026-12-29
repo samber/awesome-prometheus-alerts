@@ -1,0 +1,69 @@
+name: spinnaker-embedded-exporter
+
+# Only the services whose metrics the rules read, without clouddriver (needs a cloud account).
+services:
+  redis:
+    image: redis:8.4.0
+
+  # answers the one Jenkins call igor polls
+  fake-jenkins:
+    image: python:3.13.7-bookworm
+    command: ["python3", "-m", "http.server", "8000", "--directory", "/srv"]
+    volumes:
+      - ./jenkins:/srv:ro
+
+  orca:
+    build:
+      context: .
+      args:
+        SERVICE: orca
+    environment:
+      JAVA_OPTS: -Xmx768m
+    volumes:
+      - ./orca-local.yml:/opt/spinnaker/config/orca-local.yml:ro
+    ports:
+      - "127.0.0.1:20750:8083"
+    restart: on-failure
+    depends_on:
+      - redis
+
+  gate:
+    build:
+      context: .
+      args:
+        SERVICE: gate
+    environment:
+      JAVA_OPTS: -Xmx768m
+    volumes:
+      - ./gate-local.yml:/opt/spinnaker/config/gate-local.yml:ro
+    ports:
+      - "127.0.0.1:20751:8084"
+    restart: on-failure
+    depends_on:
+      - redis
+
+  igor:
+    build:
+      context: .
+      args:
+        SERVICE: igor
+    environment:
+      JAVA_OPTS: -Xmx768m
+    volumes:
+      - ./igor-local.yml:/opt/spinnaker/config/igor-local.yml:ro
+    ports:
+      - "127.0.0.1:20752:8088"
+    restart: on-failure
+    depends_on:
+      - redis
+
+  # sends an orchestration through orca and requests through gate
+  seed:
+    image: python:3.13.7-bookworm
+    command: ["python3", "-u", "/seed.py"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    restart: on-failure
+    depends_on:
+      - orca
+      - gate

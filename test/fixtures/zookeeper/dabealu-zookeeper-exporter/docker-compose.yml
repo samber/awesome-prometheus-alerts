@@ -1,0 +1,41 @@
+name: zookeeper-dabealu-zookeeper-exporter
+
+# Three members: a standalone node never elects a leader, and the leader rules count one per ensemble.
+services:
+  zk-1:
+    image: zookeeper:3.9.7
+    hostname: zk-1
+    environment: &env
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=zk-1:2888:3888;2181 server.2=zk-2:2888:3888;2181 server.3=zk-3:2888:3888;2181
+      # The exporter reads these four-letter commands, which are disabled by default.
+      ZOO_4LW_COMMANDS_WHITELIST: mntr,ruok
+    restart: on-failure
+
+  zk-2:
+    image: zookeeper:3.9.7
+    hostname: zk-2
+    environment:
+      <<: *env
+      ZOO_MY_ID: 2
+    restart: on-failure
+
+  zk-3:
+    image: zookeeper:3.9.7
+    hostname: zk-3
+    environment:
+      <<: *env
+      ZOO_MY_ID: 3
+    restart: on-failure
+
+  exporter:
+    image: dabealu/zookeeper-exporter:v0.1.13
+    platform: linux/amd64 # no arm64 image
+    command: ["-zk-hosts=zk-1:2181,zk-2:2181,zk-3:2181"]
+    ports:
+      - "127.0.0.1:20370:9141"
+    restart: on-failure
+    depends_on:
+      - zk-1
+      - zk-2
+      - zk-3

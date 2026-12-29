@@ -1,0 +1,23 @@
+name: sidekiq-strech-sidekiq-exporter
+
+services:
+  redis:
+    image: redis:8.2
+
+  worker:
+    build: .
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    restart: on-failure
+
+  exporter:
+    image: strech/sidekiq-prometheus-exporter:0.5.0
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:20570:9292"
+    depends_on:
+      - redis
+    restart: on-failure

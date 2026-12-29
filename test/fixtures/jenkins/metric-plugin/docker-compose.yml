@@ -1,0 +1,11 @@
+name: jenkins-metric-plugin
+
+services:
+  jenkins:
+    build: .
+    environment:
+      # skip the setup wizard: /prometheus/ stays readable without a token
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+    ports:
+      - "127.0.0.1:20690:8080"
+    restart: on-failure

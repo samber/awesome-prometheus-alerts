@@ -1,0 +1,44 @@
+name: solr-embedded-exporter
+
+services:
+  zookeeper:
+    image: zookeeper:3.9.7
+
+  solr:
+    image: solr:9.11.0
+    environment:
+      ZK_HOST: zookeeper:2181
+      SOLR_HEAP: 512m
+    restart: on-failure
+    depends_on:
+      - zookeeper
+
+  # Creates a collection, then indexes and queries it, for the collection and core metrics.
+  seed:
+    image: solr:9.11.0
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["bash", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - solr
+
+  # The Prometheus exporter shipped in the Solr image.
+  exporter:
+    image: solr:9.11.0
+    entrypoint: ["/opt/solr/prometheus-exporter/bin/solr-exporter"]
+    command:
+      - "-p"
+      - "9854"
+      - "-z"
+      - "zookeeper:2181"
+      - "-f"
+      - "/opt/solr/prometheus-exporter/conf/solr-exporter-config.xml"
+      - "-s"
+      - "10"
+    ports:
+      - "127.0.0.1:20330:9854"
+    # Started before Solr has created its ZooKeeper nodes, the exporter fails but never exits: wait for the seed.
+    depends_on:
+      seed:
+        condition: service_completed_successfully

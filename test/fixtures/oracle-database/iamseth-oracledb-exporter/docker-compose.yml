@@ -1,0 +1,20 @@
+name: oracle-database-iamseth-oracledb-exporter
+
+services:
+  oracle:
+    # Slim tag: the full image does not fit on the disk of the machine that verified this fixture.
+    image: gvenzl/oracle-free:23.26.3-slim
+    environment:
+      ORACLE_PASSWORD: fake_password
+
+  oracledb-exporter:
+    image: ghcr.io/iamseth/oracledb_exporter:0.6.0
+    # No arm64 image.
+    platform: linux/amd64
+    environment:
+      # Connect to the root container: a pluggable database has no rows in v$resource_limit.
+      DATA_SOURCE_NAME: "oracle://system:fake_password@oracle:1521/FREE"
+    ports:
+      - "127.0.0.1:20170:9161"
+    depends_on:
+      - oracle

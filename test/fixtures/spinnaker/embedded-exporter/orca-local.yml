@@ -1,0 +1,25 @@
+# Loads the observability plugin and exposes /aop-prometheus on the service port.
+spinnaker:
+  extensibility:
+    plugins-root-path: /opt/spinnaker/plugins
+    plugins:
+      Armory.ObservabilityPlugin:
+        enabled: true
+        version: 3.0.0
+        config:
+          metrics:
+            prometheus:
+              enabled: true
+management:
+  endpoints.web:
+    exposure.include: health,info,aop-prometheus
+redis:
+  connection: redis://redis:6379
+services:
+  redis.baseUrl: redis://redis:6379
+resilience4j.circuitbreaker.instances:
+  fixture: {}
+queue.zombie-check.enabled: true
+# orca builds a Fiat client even with authorization off
+services.fiat.enabled: false
+services.fiat.baseUrl: http://localhost:7003

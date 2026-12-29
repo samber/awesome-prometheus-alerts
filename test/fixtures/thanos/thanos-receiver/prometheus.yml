@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  # also the meta-monitoring source of the head series limiter
+  - job_name: thanos-receive
+    static_configs:
+      - targets: ["receive-0:10902", "receive-1:10902"]
+remote_write:
+  - url: http://receive-0:19291/api/v1/receive

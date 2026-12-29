@@ -17,6 +17,7 @@ Users can also share their own rule files with `npx awesome-prometheus-alerts sh
 - **`_data/rules.yml`** — The single source of truth for all alerting rules. This is the main file contributors edit. It is NOT a valid Prometheus config; the site renders each rule into copy-pasteable Prometheus alert format.
 - **`site/`** — Astro + TypeScript static site that renders the rules into browsable pages and per-exporter downloads. Its file layout and dev/build/lint commands live in **`site/CLAUDE.md`**.
 - **`dist/rules/`** — Pre-built downloadable rule files organized by service/exporter (referenced in the site for `wget` commands).
+- **`test/fixtures/`** — One Docker Compose stack per exporter, to scrape real metrics. See "Exporter Fixtures" below.
 - **`cli/`** — `awesome-prometheus-alerts` npm package: `npx awesome-prometheus-alerts share <paths...>` uploads a user's own rule files. See **`cli/CLAUDE.md`**.
 - **`server/`** — Upload endpoint: Supabase Edge Function validating uploads and storing them in Supabase Storage under `<date>/<hostname>/<time>Z/`. See **`server/CLAUDE.md`**.
 
@@ -299,6 +300,51 @@ When a rule change adds a `test/<service>.test.yml` fixture, document its produc
 
 - Insert the entry at the position of its exporter in `_data/rules.yml` (category, then service, then exporter order). Example: `mysqld_exporter` (MySQL) goes between `dcgm-exporter` (NVIDIA GPU, an earlier category) and `CloudNativePG` (same category, listed after MySQL).
 - Never append to the end of the list: concurrent PRs then edit the same lines and conflict on every rebase.
+
+## Exporter Fixtures
+
+`test/fixtures/<service>/<exporter>/docker-compose.yml` runs the real service with its real exporter. Scrape it to
+prove that the metric and label names of a query exist: the synthetic samples of `test/*.test.yml` cannot.
+
+### Layout
+
+- Name `<service>` with the logo slug rule (see "Naming fields"), e.g. `host-and-hardware`. Use the exporter `slug` unchanged for `<exporter>`.
+- Keep each folder self-contained: repeat YAML between sibling exporters, never share a base file. Put config files next to `docker-compose.yml`.
+- Set the top-level `name:` to `<service>-<exporter>`. Without it, every `embedded-exporter` folder shares one Compose project.
+- Skip exporters that only run inside Kubernetes (e.g. Karpenter, Cilium, Istio): they have no fixture yet.
+
+### Ports
+
+- Publish only the ports that serve metrics, as `"127.0.0.1:<host>:<container>"`. For an embedded exporter, publish the service port that serves metrics.
+- Give each exporter its own block of 10 host ports, from 20000 up. Publish one port per member when each cluster member serves metrics.
+- Never reuse a host port in another folder. The first blocks follow the exporter order of `_data/rules.yml`; gaps belong to exporters without a fixture.
+- Take the block after the highest one in use for a new exporter. Never renumber existing blocks.
+
+### Services
+
+- Pin every image to a released version, the latest that the exporter block covers. Use the last v1 release for a v1 block.
+- Prefer official, non-alpine images. Add a small `Dockerfile` only when no public image exists. Set `platform: linux/amd64` when no arm64 image exists.
+- Build a cluster only when a rule reads a metric that a single node never emits (replication, quorum, partitions), at the smallest size that emits it.
+- Add a one-shot seed container when a metric appears only after activity, e.g. a queued message or a proxied request.
+- Order startup with `depends_on` and `restart: on-failure`. Add no healthcheck, custom network or data volume.
+- Add `privileged`, capabilities or host mounts only when the exporter needs them, with a comment saying why.
+- Write credentials inline and obviously fake. Never commit a real one.
+
+### Hardware, licensed and cloud services
+
+- Use a simulator when one exists, e.g. `vcsim` for VMware.
+- Without a simulator, write a small fake of the upstream API or device, modelled on its documented responses, and let the real exporter read it.
+- When a fake would not stay small, run the real exporter with placeholder credentials, and name what is missing in a comment.
+- Never serve a handwritten metrics file: it proves nothing about the exporter.
+
+### Verification
+
+1. Run `docker compose config -q`.
+2. Start the stack and scrape every published port.
+3. Compare the scrape with the metric names, label names and label values of the queries, and with each `$labels.x` of the descriptions.
+4. Explain each missing metric: wrong name, needs an event, or needs hardware or an account. Read the exporter source before calling a name wrong.
+   Source confirmation is enough for error metrics: do not inject failures. Report names of older versions as not checked.
+5. Stop the stack with `docker compose down -v`.
 
 ## Query Validation
 

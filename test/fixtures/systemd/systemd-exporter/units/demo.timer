@@ -1,0 +1,6 @@
+[Timer]
+OnActiveSec=1s
+Unit=demo-job.service
+
+[Install]
+WantedBy=timers.target

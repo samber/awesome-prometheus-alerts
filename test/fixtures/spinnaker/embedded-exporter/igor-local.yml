@@ -1,0 +1,26 @@
+# Loads the observability plugin and exposes /aop-prometheus on the service port.
+spinnaker:
+  extensibility:
+    plugins-root-path: /opt/spinnaker/plugins
+    plugins:
+      Armory.ObservabilityPlugin:
+        enabled: true
+        version: 3.0.0
+        config:
+          metrics:
+            prometheus:
+              enabled: true
+management:
+  endpoints.web:
+    exposure.include: health,info,aop-prometheus
+redis:
+  connection: redis://redis:6379
+services:
+  redis.baseUrl: redis://redis:6379
+jenkins:
+  enabled: true
+  masters:
+    - name: fixture
+      address: http://fake-jenkins:8000
+      username: fake
+      password: fake

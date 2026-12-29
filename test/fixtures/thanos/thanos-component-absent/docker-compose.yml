@@ -1,0 +1,86 @@
+name: thanos-thanos-component-absent
+
+# one instance of each component: the rules read only "up", which Prometheus adds at scrape time
+services:
+  compact:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - compact
+      - --wait
+      - --data-dir=/tmp/compact
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    ports:
+      - "127.0.0.1:21090:10902"
+    restart: on-failure
+
+  query:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - query
+    ports:
+      - "127.0.0.1:21091:10902"
+    restart: on-failure
+
+  receive:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - receive
+      - --tsdb.path=/tmp/tsdb
+      - --label=receive="0"
+    ports:
+      - "127.0.0.1:21092:10902"
+    restart: on-failure
+
+  rule:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - rule
+      - --data-dir=/tmp/rule
+      - --query=query:10902
+    ports:
+      - "127.0.0.1:21093:10902"
+    restart: on-failure
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.min-block-duration=2h
+      - --storage.tsdb.max-block-duration=2h
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  sidecar:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - sidecar
+      - --prometheus.url=http://prometheus:9090
+      - --tsdb.path=/tmp
+    ports:
+      - "127.0.0.1:21094:10902"
+    depends_on:
+      - prometheus
+    restart: on-failure
+
+  store:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - store
+      - --data-dir=/tmp/store
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    ports:
+      - "127.0.0.1:21095:10902"
+    restart: on-failure
+
+  bucket-replicate:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - tools
+      - bucket
+      - replicate
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+      - "--objstore-to.config={type: FILESYSTEM, config: {directory: /tmp/replica}}"
+    ports:
+      - "127.0.0.1:21096:10902"
+    restart: on-failure

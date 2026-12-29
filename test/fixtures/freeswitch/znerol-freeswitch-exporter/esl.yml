@@ -1,0 +1,3 @@
+default:
+  port: 8021
+  password: fixture-fake-password

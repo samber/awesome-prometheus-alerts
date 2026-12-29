@@ -1,0 +1,27 @@
+name: google-cloud-stackdriver-stackdriver-exporter
+
+services:
+  fake-api:
+    build:
+      context: .
+      target: fake-api
+
+  stackdriver-exporter:
+    build:
+      context: .
+      target: exporter
+    command:
+      - "--google.project-ids=fake-project"
+      - "--monitoring.metrics-prefixes=pubsub.googleapis.com/subscription"
+      # The API endpoint becomes https://monitoring.fake.test/.
+      - "--google.universe-domain=fake.test"
+    environment:
+      # Credentials come from the metadata server, so no service account key is needed.
+      GCE_METADATA_HOST: fake-api:80
+    links:
+      - "fake-api:monitoring.fake.test"
+    depends_on:
+      - fake-api
+    restart: on-failure
+    ports:
+      - "127.0.0.1:20990:9255"

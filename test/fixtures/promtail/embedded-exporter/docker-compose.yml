@@ -1,0 +1,18 @@
+name: promtail-embedded-exporter
+
+services:
+  # Promtail is end-of-life: 3.6.11 is its last published release.
+  promtail:
+    image: grafana/promtail:3.6.11
+    entrypoint: ["sh", "/start.sh"]
+    volumes:
+      - ./start.sh:/start.sh:ro
+      - ./promtail.yaml:/etc/promtail/fixture.yaml:ro
+    ports:
+      - "127.0.0.1:21110:9080"
+    depends_on: [loki]
+    restart: on-failure
+
+  # Push target: gives Promtail's client request metrics.
+  loki:
+    image: grafana/loki:3.7.11

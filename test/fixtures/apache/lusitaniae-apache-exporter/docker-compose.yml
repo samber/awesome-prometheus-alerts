@@ -1,0 +1,26 @@
+name: apache-lusitaniae-apache-exporter
+
+services:
+  apache:
+    image: httpd:2.4.72
+    command: ["httpd-foreground", "-c", "Include /usr/local/apache2/conf/status.conf"]
+    volumes:
+      - ./status.conf:/usr/local/apache2/conf/status.conf:ro
+    restart: on-failure
+
+  # Sends traffic so that the access and duration counters move.
+  seed:
+    image: httpd:2.4.72
+    command: ["ab", "-n", "500", "-c", "5", "http://apache/"]
+    restart: on-failure
+    depends_on:
+      - apache
+
+  exporter:
+    image: lusotycoon/apache-exporter:v1.1.3
+    command: ["--scrape_uri=http://apache/server-status?auto"]
+    ports:
+      - "127.0.0.1:20430:9117"
+    restart: on-failure
+    depends_on:
+      - apache

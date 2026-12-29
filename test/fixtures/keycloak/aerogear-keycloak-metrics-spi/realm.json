@@ -1,0 +1,26 @@
+{
+  "realm": "fixture",
+  "enabled": true,
+  "registrationAllowed": true,
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging", "metrics-listener"],
+  "clients": [
+    {
+      "clientId": "app",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost/callback"]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.com",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Fixture",
+      "credentials": [{ "type": "password", "value": "fake-password" }]
+    }
+  ]
+}

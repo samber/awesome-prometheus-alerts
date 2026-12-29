@@ -1,0 +1,21 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/21.4R0/junos">
+  <interface-information>
+    <physical-interface>
+      <name>ge-0/0/0</name>
+      <admin-status>up</admin-status>
+      <oper-status>up</oper-status>
+      <snmp-index>501</snmp-index>
+      <description>uplink</description>
+      <mtu>1514</mtu>
+      <speed>1000mbps</speed>
+      <current-physical-address>02:00:00:00:00:01</current-physical-address>
+      <interface-flapped junos:seconds="86400">2026-01-01 00:00:00 UTC (1d 00:00 ago)</interface-flapped>
+      <traffic-statistics>
+        <input-bytes>123456789</input-bytes>
+        <output-bytes>987654321</output-bytes>
+        <input-packets>100000</input-packets>
+        <output-packets>800000</output-packets>
+      </traffic-statistics>
+    </physical-interface>
+  </interface-information>
+</rpc-reply>

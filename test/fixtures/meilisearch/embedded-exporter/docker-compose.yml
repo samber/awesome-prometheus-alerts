@@ -1,0 +1,22 @@
+name: meilisearch-embedded-exporter
+
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    environment:
+      # No master key: the development environment then serves /metrics without an API key.
+      # /metrics is behind an experimental feature.
+      MEILI_EXPERIMENTAL_ENABLE_METRICS: "true"
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:20280:7700"
+
+  # Indexes one document and searches it.
+  seed:
+    image: getmeili/meilisearch:v1.60.2
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["sh", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - meilisearch

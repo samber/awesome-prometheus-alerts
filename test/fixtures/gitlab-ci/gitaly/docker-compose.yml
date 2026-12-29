@@ -1,0 +1,34 @@
+name: gitlab-ci-gitaly
+
+# Port: Gitaly metrics listener.
+# First boot takes several minutes and about 4 GB of RAM.
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:19.7.0-ce.0
+    shm_size: 256m
+    environment:
+      GITLAB_POST_RECONFIGURE_SCRIPT: /bin/bash /fixture/seed.sh
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost'
+        gitlab_rails['initial_root_password'] = 'fixture-only-Zq81-not-a-secret'
+        gitlab_rails['monitoring_whitelist'] = ['0.0.0.0/0']
+        # slimmed Omnibus: the bundled Prometheus and unrelated exporters stay off
+        prometheus['enable'] = false
+        alertmanager['enable'] = false
+        node_exporter['enable'] = false
+        redis_exporter['enable'] = false
+        postgres_exporter['enable'] = false
+        gitlab_kas['enable'] = false
+        puma['worker_processes'] = 2
+        sidekiq['concurrency'] = 10
+        postgresql['shared_buffers'] = '256MB'
+        gitlab_rails['gitaly_token'] = 'fixture-gitaly-token'
+        gitaly['configuration'] = {
+          prometheus_listen_addr: '0.0.0.0:9236',
+          auth: { token: 'fixture-gitaly-token' },
+        }
+    volumes:
+      - ./:/fixture:ro
+    ports:
+      - "127.0.0.1:20740:9236"
+    restart: on-failure

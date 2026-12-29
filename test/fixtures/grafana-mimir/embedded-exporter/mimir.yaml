@@ -1,0 +1,71 @@
+multitenancy_enabled: false
+
+server:
+  http_listen_port: 8080
+  # A limit makes cortex_tcp_connections_limit non-zero.
+  http_listen_conn_limit: 1000
+
+ingester:
+  ring:
+    replication_factor: 1
+    min_ready_duration: 0s
+    final_sleep: 0s
+
+# Short block ranges: a block is cut, shipped, synced and compacted within minutes.
+blocks_storage:
+  backend: filesystem
+  filesystem:
+    dir: /tmp/mimir/blocks
+  tsdb:
+    dir: /tmp/mimir/tsdb
+    block_ranges_period: [1m]
+    ship_interval: 30s
+    head_compaction_interval: 30s
+    retention_period: 1h
+  bucket_store:
+    sync_dir: /tmp/mimir/tsdb-sync
+    sync_interval: 1m
+    metadata_cache:
+      backend: memcached
+      memcached:
+        addresses: dns+memcached:11211
+
+compactor:
+  data_dir: /tmp/mimir/compactor
+  compaction_interval: 1m
+  cleanup_interval: 1m
+  block_ranges: [2m, 4m]
+  first_level_compaction_wait_period: 0s
+
+store_gateway:
+  sharding_ring:
+    replication_factor: 1
+
+ruler:
+  alertmanager_url: http://localhost:8080/alertmanager
+  rule_path: /tmp/mimir/ruler-tmp
+  evaluation_interval: 10s
+  poll_interval: 10s
+
+ruler_storage:
+  backend: local
+  local:
+    directory: /etc/mimir/rules
+
+alertmanager:
+  data_dir: /tmp/mimir/alertmanager
+  external_url: http://localhost:8080/alertmanager
+  fallback_config_file: /etc/mimir/alertmanager.yaml
+  sharding_ring:
+    replication_factor: 1
+
+alertmanager_storage:
+  backend: filesystem
+  filesystem:
+    dir: /tmp/mimir/alertmanager-storage
+
+runtime_config:
+  file: /etc/mimir/runtime.yaml
+
+usage_stats:
+  enabled: false

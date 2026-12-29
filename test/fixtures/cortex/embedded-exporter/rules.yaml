@@ -1,0 +1,7 @@
+groups:
+  - name: fixture
+    rules:
+      - record: fixture:one
+        expr: vector(1)
+      - alert: FixtureAlwaysFiring
+        expr: vector(1)

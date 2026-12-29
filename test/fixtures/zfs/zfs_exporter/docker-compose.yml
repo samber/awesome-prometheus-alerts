@@ -1,0 +1,8 @@
+name: zfs-zfs_exporter
+
+services:
+  # The Docker Desktop VM has no zfs module: fake zpool and zfs commands stand for a pool.
+  zfs-exporter:
+    build: .
+    ports:
+      - "127.0.0.1:20930:9134"

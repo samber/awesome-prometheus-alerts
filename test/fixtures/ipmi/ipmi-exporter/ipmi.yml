@@ -1,0 +1,9 @@
+modules:
+  default:
+    user: admin
+    pass: fakepassword
+    # ipmi_sim refuses the privilege level over LAN_2_0, so speak IPMI 1.5.
+    driver: LAN
+    privilege: admin
+    timeout: 10000
+    collectors: [bmc, ipmi, chassis, sel]

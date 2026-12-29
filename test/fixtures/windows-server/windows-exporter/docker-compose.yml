@@ -1,0 +1,13 @@
+name: windows-server-windows-exporter
+
+# UNTESTED: needs a Windows host, and was never started. The official image is built on the
+# Kubernetes HostProcess base image, which Microsoft documents as unusable by process or Hyper-V
+# isolated containers: expect Docker Compose to fail to run it.
+services:
+  windows-exporter:
+    image: ghcr.io/prometheus-community/windows-exporter:0.32.2
+    platform: windows/amd64 # no other platform
+    # diskdrive and time are read by the rules and are not enabled by default
+    command: ["--collectors.enabled=[defaults],diskdrive,time"]
+    ports:
+      - "127.0.0.1:20070:9182"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake zfs: "get -Hprt <type> -o name,property,value <properties> <pool>", one dataset per type.
+[ "$1" = get ] || exit 1
+for p in $(echo "$6" | tr , ' '); do
+  printf '%s\t%s\t%s\n' "$7/$3" "$p" 1024
+done

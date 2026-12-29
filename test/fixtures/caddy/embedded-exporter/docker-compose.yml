@@ -1,0 +1,35 @@
+name: caddy-embedded-exporter
+
+services:
+  backend:
+    image: nginx:1.29.4
+    volumes:
+      - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: on-failure
+
+  caddy:
+    image: caddy:2.11.9
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:20480:9180"
+    restart: on-failure
+    depends_on:
+      - backend
+
+  # Sends requests answered with 200, 404 and 500.
+  seed:
+    image: nginx:1.29.4
+    entrypoint:
+      - bash
+      - -c
+      - |
+        until curl -sf -o /dev/null http://caddy/; do sleep 1; done
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          curl -s -o /dev/null http://caddy/
+          curl -s -o /dev/null http://caddy/missing
+          curl -s -o /dev/null http://caddy/error
+        done
+    restart: on-failure
+    depends_on:
+      - caddy

@@ -1,0 +1,7 @@
+name: python-python-exporter
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:20560:8000"

@@ -1,0 +1,27 @@
+name: cloudflare-lablabs-cloudflare-exporter
+
+services:
+  # Fake of the Cloudflare REST and GraphQL APIs. The exporter hard-codes https://api.cloudflare.com
+  # for GraphQL, so the fake takes over that host name with its own certificate.
+  fake-api:
+    build:
+      context: .
+      target: fake
+    networks:
+      default:
+        aliases:
+          - api.cloudflare.com
+    restart: on-failure
+
+  exporter:
+    build:
+      context: .
+      target: exporter
+    environment:
+      CF_API_TOKEN: fake-token
+      SCRAPE_INTERVAL: "10"
+    ports:
+      - "127.0.0.1:20870:8080"
+    restart: on-failure
+    depends_on:
+      - fake-api

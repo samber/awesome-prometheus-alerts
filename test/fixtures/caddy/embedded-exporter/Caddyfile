@@ -1,0 +1,16 @@
+{
+	# HTTP request metrics are disabled by default.
+	metrics
+}
+
+:80 {
+	reverse_proxy backend:80 {
+		health_uri /
+		health_interval 5s
+	}
+}
+
+# Separate site: the admin endpoint only listens on localhost.
+:9180 {
+	metrics /metrics
+}

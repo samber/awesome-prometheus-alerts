@@ -1,0 +1,8 @@
+scheduler:
+  cron: "*/1 * * * *"
+  retention: 5
+  timeout: 60
+target:
+  host: "mongo"
+  port: 27017
+  database: "admin"

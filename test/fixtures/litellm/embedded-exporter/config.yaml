@@ -1,0 +1,11 @@
+model_list:
+  - model_name: claude-sonnet-4-5
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_base: http://fake-anthropic:8000
+      api_key: sk-ant-fake
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  # /metrics asks for an API key by default
+  require_auth_for_metrics_endpoint: false

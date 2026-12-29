@@ -1,0 +1,74 @@
+name: hadoop-jmx_exporter
+
+# HDFS and YARN, one daemon per container, each with the jmx_exporter Java agent on port 9404.
+services:
+  namenode:
+    build: .
+    platform: linux/amd64 # no arm64 image
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      <<: &conf
+        CORE-SITE.XML_fs.defaultFS: hdfs://namenode
+        HDFS-SITE.XML_dfs.namenode.rpc-address: namenode:8020
+        HDFS-SITE.XML_dfs.namenode.name.dir: /tmp/namenode
+        HDFS-SITE.XML_dfs.replication: "1"
+        YARN-SITE.XML_yarn.resourcemanager.hostname: resourcemanager
+        YARN-SITE.XML_yarn.nodemanager.resource.memory-mb: "2048"
+        CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.queues: default
+        CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.capacity: "100"
+      ENSURE_NAMENODE_DIR: /tmp/namenode
+      HDFS_NAMENODE_OPTS: -Xmx384m -javaagent:/opt/jmx/agent.jar=9404:/opt/jmx/config.yml
+    volumes:
+      - ./jmx.yml:/opt/jmx/config.yml:ro
+    ports:
+      - "127.0.0.1:20600:9404"
+    restart: on-failure
+
+  datanode:
+    build: .
+    platform: linux/amd64 # no arm64 image
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    environment:
+      <<: *conf
+      HDFS_DATANODE_OPTS: -Xmx384m -javaagent:/opt/jmx/agent.jar=9404:/opt/jmx/config.yml
+    volumes:
+      - ./jmx.yml:/opt/jmx/config.yml:ro
+    ports:
+      - "127.0.0.1:20601:9404"
+    restart: on-failure
+    depends_on:
+      - namenode
+
+  resourcemanager:
+    build: .
+    platform: linux/amd64 # no arm64 image
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    environment:
+      <<: *conf
+      YARN_RESOURCEMANAGER_OPTS: -Xmx384m -javaagent:/opt/jmx/agent.jar=9404:/opt/jmx/config.yml
+    volumes:
+      - ./jmx.yml:/opt/jmx/config.yml:ro
+    ports:
+      - "127.0.0.1:20602:9404"
+    restart: on-failure
+    depends_on:
+      - namenode
+
+  nodemanager:
+    build: .
+    platform: linux/amd64 # no arm64 image
+    hostname: nodemanager
+    command: ["yarn", "nodemanager"]
+    environment:
+      <<: *conf
+      YARN_NODEMANAGER_OPTS: -Xmx384m -javaagent:/opt/jmx/agent.jar=9404:/opt/jmx/config.yml
+    volumes:
+      - ./jmx.yml:/opt/jmx/config.yml:ro
+    ports:
+      - "127.0.0.1:20603:9404"
+    restart: on-failure
+    depends_on:
+      - resourcemanager

@@ -1,0 +1,44 @@
+name: mongodb-percona-mongodb-exporter
+
+# Two members: the replication rules compare a PRIMARY with a SECONDARY.
+services:
+  mongo-a:
+    image: mongo:8.0.40
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+
+  mongo-b:
+    image: mongo:8.0.40
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+
+  seed:
+    image: mongo:8.0.40
+    volumes:
+      - ./seed.js:/seed.js:ro
+    entrypoint: ["mongosh", "--host", "mongo-a", "/seed.js"]
+    restart: on-failure
+    depends_on:
+      - mongo-a
+      - mongo-b
+
+  exporter-a:
+    image: percona/mongodb_exporter:0.56.0
+    command:
+      - "--mongodb.uri=mongodb://mongo-a:27017/?directConnection=true"
+      - "--collect-all"
+      # The mongodb_mongod_replset_oplog_* names only exist in compatible mode.
+      - "--compatible-mode"
+    ports:
+      - "127.0.0.1:20230:9216"
+    depends_on:
+      - mongo-a
+
+  exporter-b:
+    image: percona/mongodb_exporter:0.56.0
+    command:
+      - "--mongodb.uri=mongodb://mongo-b:27017/?directConnection=true"
+      - "--collect-all"
+      - "--compatible-mode"
+    ports:
+      - "127.0.0.1:20231:9216"
+    depends_on:
+      - mongo-b

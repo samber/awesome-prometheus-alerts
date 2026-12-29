@@ -1,0 +1,7 @@
+name: jvm-jvm-exporter
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:20530:9400"

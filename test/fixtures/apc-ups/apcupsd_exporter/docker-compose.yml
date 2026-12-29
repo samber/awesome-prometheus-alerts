@@ -1,0 +1,19 @@
+name: apc-ups-apcupsd_exporter
+
+services:
+  # no UPS and no apcupsd dummy driver: a fake Network Information Server (NIS)
+  fake-apcupsd:
+    image: python:3.13-bookworm
+    command: ["python", "-u", "/fake_nis.py"]
+    volumes:
+      - ./fake_nis.py:/fake_nis.py:ro
+    restart: on-failure
+
+  apcupsd-exporter:
+    build: .
+    command: ["-apcupsd.addr=fake-apcupsd:3551"]
+    ports:
+      - "127.0.0.1:21190:9162"
+    depends_on:
+      - fake-apcupsd
+    restart: on-failure

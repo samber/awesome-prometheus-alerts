@@ -1,0 +1,49 @@
+name: thanos-thanos-query
+
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.min-block-duration=2h
+      - --storage.tsdb.max-block-duration=2h
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  sidecar:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - sidecar
+      - --prometheus.url=http://prometheus:9090
+      - --tsdb.path=/tmp
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    depends_on:
+      - prometheus
+    restart: on-failure
+
+  query:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - query
+      - --endpoint=dns+sidecar:10901
+    ports:
+      - "127.0.0.1:21030:10902"
+    depends_on:
+      - sidecar
+    restart: on-failure
+
+  # the request and latency series appear only once the query API has been called
+  seed:
+    image: quay.io/thanos/thanos:v0.42.5
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for i in 1 2 3 4 5 6; do
+          sleep 5
+          wget -qO- 'http://query:10902/api/v1/query?query=up'
+          wget -qO- "http://query:10902/api/v1/query_range?query=up&start=$$(($$(date +%s) - 300))&end=$$(date +%s)&step=15"
+        done
+    depends_on:
+      - query
+    restart: on-failure

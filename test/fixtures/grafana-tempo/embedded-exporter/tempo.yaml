@@ -1,0 +1,78 @@
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: "0.0.0.0:4318"
+
+memberlist:
+  abort_if_cluster_join_fails: false
+  join_members:
+    - distributor:7946
+    - live-store:7946
+
+ingest:
+  kafka:
+    address: kafka:9092
+    topic: tempo-ingest
+
+# Short cycles: blocks are cut, polled and compacted within minutes.
+block_builder:
+  consume_cycle_duration: 30s
+  assigned_partitions:
+    block-builder-0: [0]
+
+backend_worker:
+  backend_scheduler_addr: backend-scheduler:9095
+  ring:
+    kvstore:
+      store: memberlist
+
+querier:
+  frontend_worker:
+    frontend_address: query-frontend:9095
+
+metrics_generator:
+  storage:
+    path: /var/tempo/generator/wal
+
+overrides:
+  per_tenant_override_config: /etc/tempo/config-overrides.yaml
+  user_configurable_overrides:
+    enabled: true
+    client:
+      backend: local
+      local:
+        path: /var/tempo/overrides
+  defaults:
+    # "global" makes the distributors join a ring, which exports tempo_ring_members{name="distributor"}.
+    ingestion:
+      rate_strategy: global
+    metrics_generator:
+      processors: ["span-metrics", "service-graphs"]
+
+cache:
+  caches:
+    - roles:
+        - parquet-page
+        - parquet-footer
+        - parquet-column-idx
+        - bloom
+        - trace-id-index
+      memcached:
+        addresses: dns+memcached:11211
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal
+    blocklist_poll: 30s
+
+usage_report:
+  reporting_enabled: false

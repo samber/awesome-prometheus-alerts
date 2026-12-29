@@ -1,0 +1,25 @@
+http:
+  routers:
+    web:
+      entryPoints: [web]
+      rule: PathPrefix(`/`)
+      service: app
+    websecure:
+      entryPoints: [websecure]
+      rule: PathPrefix(`/`)
+      service: app
+      tls: {}
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://backend:80
+        # traefik_service_server_up only exists for health-checked services.
+        healthCheck:
+          path: /
+          interval: 5s
+
+tls:
+  certificates:
+    - certFile: /certs/tls.crt
+      keyFile: /certs/tls.key

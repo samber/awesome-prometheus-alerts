@@ -1,0 +1,24 @@
+name: keycloak-aerogear-keycloak-metrics-spi
+
+services:
+  # Metrics: /realms/fixture/metrics
+  keycloak:
+    build: .
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports:
+      - "127.0.0.1:20860:8080"
+    restart: on-failure
+
+  # Successful and failed logins, token refreshes, code exchanges and registrations.
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile.seed
+    command: ["python3", "-u", "/seed.py"]
+    volumes:
+      - ./seed.py:/seed.py:ro
+    restart: on-failure
+    depends_on:
+      - keycloak

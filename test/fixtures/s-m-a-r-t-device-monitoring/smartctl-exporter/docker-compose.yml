@@ -1,0 +1,12 @@
+name: s-m-a-r-t-device-monitoring-smartctl-exporter
+
+services:
+  # No disk exposes SMART data in a Docker VM: the exporter reads a fake smartctl, one NVMe and one SATA disk.
+  smartctl-exporter:
+    image: quay.io/prometheuscommunity/smartctl-exporter:v0.15.0
+    volumes:
+      - ./smartctl.sh:/fake/smartctl:ro
+    command:
+      - "--smartctl.path=/fake/smartctl"
+    ports:
+      - "127.0.0.1:20020:9633"

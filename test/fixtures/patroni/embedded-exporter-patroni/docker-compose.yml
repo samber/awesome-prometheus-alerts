@@ -1,0 +1,38 @@
+name: patroni-embedded-exporter-patroni
+
+# Two members, so that one is leader and the other reports patroni_primary 0.
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.7.5
+    command:
+      - etcd
+      - "--listen-client-urls=http://0.0.0.0:2379"
+      - "--advertise-client-urls=http://etcd:2379"
+
+  patroni-a:
+    build: .
+    environment:
+      PATRONI_NAME: patroni-a
+      PATRONI_RESTAPI_CONNECT_ADDRESS: patroni-a:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: patroni-a:5432
+    volumes:
+      - ./patroni.yml:/etc/patroni.yml:ro
+    ports:
+      - "127.0.0.1:20180:8008"
+    restart: on-failure
+    depends_on:
+      - etcd
+
+  patroni-b:
+    build: .
+    environment:
+      PATRONI_NAME: patroni-b
+      PATRONI_RESTAPI_CONNECT_ADDRESS: patroni-b:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: patroni-b:5432
+    volumes:
+      - ./patroni.yml:/etc/patroni.yml:ro
+    ports:
+      - "127.0.0.1:20181:8008"
+    restart: on-failure
+    depends_on:
+      - etcd

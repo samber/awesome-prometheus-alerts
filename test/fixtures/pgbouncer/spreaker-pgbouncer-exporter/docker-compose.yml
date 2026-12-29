@@ -1,0 +1,44 @@
+name: pgbouncer-spreaker-pgbouncer-exporter
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: fake-password
+      POSTGRES_DB: app
+
+  pgbouncer:
+    build: .
+    volumes:
+      - ./pgbouncer.ini:/etc/fixture/pgbouncer.ini:ro
+      - ./userlist.txt:/etc/fixture/userlist.txt:ro
+    restart: on-failure
+    depends_on:
+      - postgres
+
+  # Six clients on a pool of two keep server connections active and clients waiting.
+  load:
+    image: postgres:18.7
+    environment:
+      PGPASSWORD: fake-password
+    entrypoint:
+      - bash
+      - -c
+      - |
+        for i in 1 2 3 4 5 6; do
+          while true; do psql -h pgbouncer -p 6432 -U postgres -d app -qc 'SELECT pg_sleep(5)' || sleep 1; done &
+        done
+        wait
+    depends_on:
+      - pgbouncer
+
+  exporter:
+    # 2.1.2, the last release, has no image: it only bumps pyyaml and fixes a log format.
+    image: spreaker/prometheus-pgbouncer-exporter:2.1.1
+    platform: linux/amd64 # no arm64 image
+    volumes:
+      - ./exporter.yml:/etc/pgbouncer-exporter/config.yml:ro
+    ports:
+      - "127.0.0.1:20190:9127"
+    depends_on:
+      - pgbouncer

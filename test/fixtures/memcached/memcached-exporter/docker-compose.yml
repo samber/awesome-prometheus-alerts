@@ -1,0 +1,22 @@
+name: memcached-memcached-exporter
+
+services:
+  memcached:
+    image: memcached:1.6.47
+
+  seed:
+    image: memcached:1.6.47
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["bash", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - memcached
+
+  exporter:
+    image: prom/memcached-exporter:v0.18.0
+    command: ["--memcached.address=memcached:11211"]
+    ports:
+      - "127.0.0.1:20220:9150"
+    depends_on:
+      - memcached

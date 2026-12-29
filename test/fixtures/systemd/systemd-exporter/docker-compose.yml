@@ -1,0 +1,9 @@
+name: systemd-systemd-exporter
+
+services:
+  systemd:
+    build: .
+    # systemd needs to manage its own cgroups.
+    privileged: true
+    ports:
+      - "127.0.0.1:20130:9558"

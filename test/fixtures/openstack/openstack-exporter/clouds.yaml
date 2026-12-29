@@ -1,0 +1,12 @@
+# Fake credentials for the fake Keystone.
+clouds:
+  fake:
+    region_name: RegionOne
+    identity_api_version: 3
+    auth:
+      auth_url: http://fake-openstack:5000/v3
+      username: fake
+      password: fake
+      project_name: fake
+      user_domain_name: Default
+      project_domain_name: Default

@@ -1,0 +1,20 @@
+name: loki-embedded-exporter
+
+services:
+  # Single binary: every component, the compactor included, exposes its metrics on one port.
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki/config.yaml:ro
+    ports:
+      - "127.0.0.1:21100:3100"
+
+  # Pushes one log line and runs one query every second.
+  traffic:
+    image: busybox:1.37
+    volumes:
+      - ./traffic.sh:/traffic.sh:ro
+    command: ["sh", "/traffic.sh"]
+    depends_on: [loki]
+    restart: on-failure

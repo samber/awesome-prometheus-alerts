@@ -1,0 +1,28 @@
+name: thanos-thanos-sidecar
+
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.min-block-duration=2h
+      - --storage.tsdb.max-block-duration=2h
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      # prometheus_tsdb_data_replay_duration_seconds comes from Prometheus itself
+      - "127.0.0.1:21051:9090"
+
+  sidecar:
+    image: quay.io/thanos/thanos:v0.42.5
+    command:
+      - sidecar
+      - --prometheus.url=http://prometheus:9090
+      - --tsdb.path=/tmp
+      - "--objstore.config={type: FILESYSTEM, config: {directory: /tmp/bucket}}"
+    ports:
+      - "127.0.0.1:21050:10902"
+    depends_on:
+      - prometheus
+    restart: on-failure

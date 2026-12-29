@@ -1,0 +1,22 @@
+name: opensearch-opensearch-project-opensearch-prometheus-exporter
+
+services:
+  opensearch:
+    build: .
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:20270:9200"
+
+  # Writes documents, so that the write thread pool and indexing metrics move.
+  seed:
+    build: .
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["bash", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - opensearch

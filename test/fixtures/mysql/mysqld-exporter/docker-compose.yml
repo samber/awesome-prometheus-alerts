@@ -1,0 +1,81 @@
+name: mysql-mysqld-exporter
+
+services:
+  primary:
+    image: mysql:9.7.4
+    environment:
+      MYSQL_ROOT_PASSWORD: fake-password
+    command: ["--server-id=1", "--gtid-mode=ON", "--enforce-gtid-consistency=ON"]
+
+  replica:
+    image: mysql:9.7.4
+    environment:
+      MYSQL_ROOT_PASSWORD: fake-password
+    command: ["--server-id=2", "--gtid-mode=ON", "--enforce-gtid-consistency=ON"]
+
+  # Single node Galera cluster: only Galera emits the wsrep_* status.
+  galera:
+    image: mariadb:11.8.10
+    environment:
+      MARIADB_ROOT_PASSWORD: fake-password
+    command:
+      - "--wsrep-on=ON"
+      - "--wsrep-provider=/usr/lib/galera/libgalera_smm.so"
+      - "--wsrep-cluster-address=gcomm://"
+      - "--wsrep-new-cluster"
+      - "--binlog-format=ROW"
+
+  # Starts replication and writes the pt-heartbeat row.
+  seed:
+    image: mysql:9.7.4
+    volumes:
+      - ./seed.sh:/seed.sh:ro
+    entrypoint: ["sh", "/seed.sh"]
+    restart: on-failure
+    depends_on:
+      - primary
+      - replica
+
+  primary-exporter:
+    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: fake-password
+    command:
+      - "--mysqld.address=primary:3306"
+      - "--mysqld.username=root"
+      # Both collectors are disabled by default.
+      - "--collect.heartbeat"
+      - "--collect.info_schema.innodb_metrics"
+    ports:
+      - "127.0.0.1:20140:9104"
+    restart: on-failure
+    depends_on:
+      - primary
+
+  replica-exporter:
+    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: fake-password
+    command:
+      - "--mysqld.address=replica:3306"
+      - "--mysqld.username=root"
+      - "--collect.heartbeat"
+      - "--collect.info_schema.innodb_metrics"
+    ports:
+      - "127.0.0.1:20141:9104"
+    restart: on-failure
+    depends_on:
+      - replica
+
+  galera-exporter:
+    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: fake-password
+    command:
+      - "--mysqld.address=galera:3306"
+      - "--mysqld.username=root"
+    ports:
+      - "127.0.0.1:20142:9104"
+    restart: on-failure
+    depends_on:
+      - galera

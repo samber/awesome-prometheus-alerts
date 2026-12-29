@@ -1,0 +1,21 @@
+name: cassandra-instaclustr-cassandra-exporter
+
+services:
+  cassandra:
+    build: .
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      JVM_EXTRA_OPTS: -javaagent:/opt/cassandra/lib/cassandra-exporter-agent.jar
+    ports:
+      - "127.0.0.1:20290:9500"
+
+  # Writes, deletes and reads rows: table, request and tombstone metrics.
+  seed:
+    image: cassandra:4.1.12
+    volumes:
+      - ./seed.cql:/seed.cql:ro
+    entrypoint: ["cqlsh", "cassandra", "-f", "/seed.cql"]
+    restart: on-failure
+    depends_on:
+      - cassandra

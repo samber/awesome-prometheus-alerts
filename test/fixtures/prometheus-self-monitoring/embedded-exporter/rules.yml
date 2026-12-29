@@ -1,0 +1,6 @@
+groups:
+  - name: fixture
+    rules:
+      # Always firing, so that Prometheus sends notifications to Alertmanager.
+      - alert: DeadMansSwitch
+        expr: vector(1)

@@ -1,0 +1,21 @@
+name: process-exporter-process-exporter
+
+services:
+  # Processes to watch: the exporter shares the PID namespace of this container.
+  workload:
+    image: debian:trixie
+    command: ["sh", "-c", "while :; do sleep 2 & wait; done"]
+
+  process-exporter:
+    image: ncabatoff/process-exporter:0.8.7
+    # Read the file descriptors and IO counters of the processes of the other container.
+    pid: "service:workload"
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+      - ./process-exporter.yml:/config/process-exporter.yml:ro
+    command: ["--config.path=/config/process-exporter.yml"]
+    ports:
+      - "127.0.0.1:20120:9256"
+    depends_on:
+      - workload
