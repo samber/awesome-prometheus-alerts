@@ -393,7 +393,7 @@ These are the most frequent issues raised during code review on this repo:
 - Don't add unnecessary aggregation (`avg()`, `avg_over_time()`) on metrics that are local to a single node/instance. Only aggregate when the alert is cluster-wide.
 - Report each deployment on its own. The same exporter often runs in several jobs or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
   - Give every aggregation a `by()`, and start it with `job`.
-  - Never group or join by any label (e.g. `cluster`, `namespace`, `pod`) unless the exporter sets it on that very metric, even for Kubernetes-only tools. Check its docs or source. Only exceptions: `job` and `instance`, which Prometheus always sets.
+  - Never group or join by any label (e.g. `namespace`, `pod`) unless the exporter sets it on that very metric, even for Kubernetes-only tools. Check its docs or source. Only exceptions: `job` and `instance`, which Prometheus always sets.
   - Keep the identity labels the exporter sets itself: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
   - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
