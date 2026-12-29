@@ -93,6 +93,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [CoreDNS 1.15.0 pkg/proxy/metrics.go, lines 11–26](https://github.com/coredns/coredns/blob/v1.15.0/plugin/pkg/proxy/metrics.go#L11-L26):
   the forward plugin reports each upstream with `proxy_name="forward"` and `to`. The request histogram
   also has `rcode`, so its `_count` replaces the old `coredns_forward_responses_total`.
+- [Vault v2.2.3 vault/core_metrics.go](https://github.com/hashicorp/vault/blob/v2.2.3/vault/core_metrics.go):
+  `vault_core_active` is 1 on the active node and 0 on a standby, with a `cluster` label holding the Vault
+  cluster name. Checked with `test/fixtures/hashicorp-vault`: a sealed node stops emitting it.
 - [External Secrets Operator v2.15.0 esmetrics.go, lines 127–172](https://github.com/external-secrets/external-secrets/blob/v2.15.0/pkg/controllers/externalsecret/esmetrics/esmetrics.go#L127-L172)
   and [runtime/metrics/metrics.go, lines 34–52](https://github.com/external-secrets/external-secrets/blob/v2.15.0/runtime/metrics/metrics.go#L34-L52):
   the Ready condition keeps one series per status, 1 for the current one and 0 for the

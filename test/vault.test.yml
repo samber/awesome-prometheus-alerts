@@ -1,0 +1,30 @@
+# Vault 2.2.3: vault_core_active carries the `cluster` label set by Vault itself, and a sealed node
+# stops emitting it.
+rule_files:
+- rules/hashicorp-vault/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: two clusters under one job, one without an active node
+  interval: 1m
+  input_series:
+  - series: vault_core_active{instance="10.0.0.1:8200",job="vault",cluster="vault-cluster-a"}
+    values: 0x15
+  - series: vault_core_active{instance="10.0.0.2:8200",job="vault",cluster="vault-cluster-b"}
+    values: 1x15
+  promql_expr_test:
+  - expr: ALERTS{alertname="VaultClusterHealth",alertstate="firing"}
+    eval_time: 10m
+    exp_samples:
+    - labels: ALERTS{alertname="VaultClusterHealth",alertstate="firing",cluster="vault-cluster-a",job="vault",severity="critical"}
+      value: 1
+- name: standby nodes of a healthy cluster
+  interval: 1m
+  input_series:
+  - series: vault_core_active{instance="10.0.0.1:8200",job="vault",cluster="vault-cluster-a"}
+    values: 1x15
+  - series: vault_core_active{instance="10.0.0.2:8200",job="vault",cluster="vault-cluster-a"}
+    values: 0x15
+  promql_expr_test:
+  - expr: ALERTS{alertname="VaultClusterHealth",alertstate="firing"}
+    eval_time: 10m
+    exp_samples: []

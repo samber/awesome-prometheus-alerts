@@ -6550,9 +6550,11 @@ groups:
                 query: "vault_core_unsealed == 0"
                 severity: critical
                 for: 1m
+              # `cluster` is set by Vault itself, not by Kubernetes: without it, two Vault clusters
+              # scraped under one job would hide each other.
               - name: Vault cluster health
                 description: "Vault cluster has no active node — the cluster cannot serve requests."
-                query: "sum by (cluster, namespace, job) (vault_core_active) < 1"
+                query: "sum by (cluster, job) (vault_core_active) < 1"
                 severity: critical
                 for: 5m
               # Each side must be compared to its threshold before the or. rate() drops __name__, so both
