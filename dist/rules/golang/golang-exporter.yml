@@ -6,9 +6,10 @@ groups:
   rules:
 
     # rate(go_gc_duration_seconds_sum) approximates the fraction of wall-clock time spent in GC.
-    # This replaces go_memstats_gc_cpu_fraction which was removed in client_golang v1.12+.
+    # go_memstats_gc_cpu_fraction covers client_golang before 1.12.0 (released 2022-01-19).
+    # Since 1.12.0, programs built with Go 1.17+ export it as a constant 0, and 1.24.0 (released 2026-07-20) removed it.
     - alert: GoGcCpuFractionHigh
-      expr: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05'
+      expr: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -79,9 +80,10 @@ groups:
         description: "Go application has too many goroutines (> 1000), potential goroutine leak\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # quantile="1" is the maximum observed GC pause in the current summary window, not p99.
+    # Prometheus 3.0.0 (released 2024-11-14) stores it as "1.0"; 2.x stores "1" for text-format scrapes.
     # A single outlier pause can push this above 1s. The for: 5m ensures the max stays elevated.
     - alert: GoGcDurationHigh
-      expr: 'go_gc_duration_seconds{quantile="1.0"} > 1'
+      expr: 'go_gc_duration_seconds{quantile=~"1|1.0"} > 1'
       for: 5m
       labels:
         severity: warning

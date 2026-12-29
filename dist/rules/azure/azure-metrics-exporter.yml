@@ -11,8 +11,9 @@ groups:
     # Azure Resource Manager enforces rate limits per subscription.
     # The threshold of 100 remaining calls is a rough default. Adjust based on your
     # scrape interval and number of monitored resources.
+    # azure-metrics-exporter before 22.2.0 (released 2022-02-11) exposes azurerm_ratelimit{type="read"}.
     - alert: AzureApiReadRateLimitApproaching
-      expr: 'azurerm_api_ratelimit{type="reads"} < 100'
+      expr: 'azurerm_api_ratelimit{type="reads"} < 100 or azurerm_ratelimit{type="read"} < 100'
       for: 0m
       labels:
         severity: warning

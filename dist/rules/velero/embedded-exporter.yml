@@ -5,7 +5,7 @@ groups:
   
   rules:
 
-    # velero_backup_location_status_gauge exists since Velero v1.17.
+    # velero_backup_location_status_gauge exists since Velero v1.17 (released 2025-09-15).
     - alert: VeleroBackupStorageLocationUnavailable
       expr: 'velero_backup_location_status_gauge == 0'
       for: 5m
@@ -61,7 +61,7 @@ groups:
         summary: Velero restore failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A Velero restore failed. Check `velero restore logs` for the cause.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # velero_repo_maintenance_failure_total exists since Velero v1.18.
+    # velero_repo_maintenance_failure_total exists since Velero v1.18 (released 2026-03-06).
     - alert: VeleroRepositoryMaintenanceFailed
       expr: 'increase(velero_repo_maintenance_failure_total[6h]) > 0'
       for: 0m
@@ -72,7 +72,7 @@ groups:
         description: "Velero maintenance job for repository {{ $labels.repository_name }} failed. Without maintenance the repository keeps unreferenced data and keeps growing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 25h fits a daily schedule. Set it a bit above the interval of your slowest schedule.
-    # Since Velero v1.19, velero_schedule_expected_interval_seconds carries each schedule interval:
+    # Since Velero v1.19 (released 2026-11-23), velero_schedule_expected_interval_seconds carries each schedule interval:
     # time() - velero_backup_last_successful_timestamp{schedule!=""} > 2 * velero_schedule_expected_interval_seconds
     - alert: VeleroNoRecentSuccessfulBackup
       expr: 'time() - velero_backup_last_successful_timestamp{schedule!=""} > 86400 + 3600'

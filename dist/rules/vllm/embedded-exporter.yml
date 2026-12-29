@@ -7,9 +7,9 @@ groups:
   
   rules:
 
-    # vLLM V0 and releases before the V1 engine exposed this gauge as `vllm:gpu_cache_usage_perc`.
+    # vLLM 0.9.2 (released 2025-07-07) renamed `vllm:gpu_cache_usage_perc` to this name, and 0.12.0 (released 2025-12-03) removed the old one.
     - alert: VllmKvCacheAlmostFull(>90%)
-      expr: 'vllm:kv_cache_usage_perc > 0.90'
+      expr: 'vllm:kv_cache_usage_perc > 0.90 or vllm:gpu_cache_usage_perc > 0.90'
       for: 15m
       labels:
         severity: warning
@@ -37,7 +37,7 @@ groups:
         summary: vLLM requests queueing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} requests are waiting for {{ $labels.model_name }} on {{ $labels.instance }}. The engine is saturated.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # The `error` finish reason only exists in recent vLLM releases. Older versions do not emit it and the rule stays silent.
+    # The `error` finish reason exists since vLLM 0.13.0 (released 2025-12-19). Older versions do not emit it and the rule stays silent.
     - alert: VllmRequestErrors
       expr: 'sum by (instance, model_name) (rate(vllm:request_success_total{finished_reason="error"}[5m])) / sum by (instance, model_name) (rate(vllm:request_success_total[5m])) > 0.01 and sum by (instance, model_name) (rate(vllm:request_success_total[5m])) > 0'
       for: 5m

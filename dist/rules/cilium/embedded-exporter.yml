@@ -5,7 +5,6 @@ groups:
   
   rules:
 
-    # Metric name depends on Cilium version. Use cilium_unreachable_nodes (older) or cilium_node_connectivity_status (1.14+).
     - alert: CiliumAgentUnreachableNodes
       expr: 'sum(cilium_unreachable_nodes{}) by (pod) > 0'
       for: 15m
@@ -15,7 +14,6 @@ groups:
         summary: Cilium agent unreachable nodes{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} node(s). Check network connectivity and node health.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Metric name depends on Cilium version. Use cilium_unreachable_health_endpoints (older) or cilium_node_connectivity_status (1.14+).
     - alert: CiliumAgentUnreachableHealthEndpoints
       expr: 'sum(cilium_unreachable_health_endpoints{}) by (pod) > 0'
       for: 15m
@@ -107,7 +105,6 @@ groups:
         summary: Cilium KVStoreMesh sync errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium KVStoreMesh from {{ $labels.source_cluster }} is experiencing kvstore sync errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Metric name depends on Cilium version. Use cilium_controllers_failing (older) or cilium_controllers_runs_total (1.14+).
     - alert: CiliumAgentFailingControllers
       expr: 'sum(cilium_controllers_failing{}) by (pod) > 0'
       for: 5m
@@ -237,7 +234,7 @@ groups:
         summary: Cilium operator low available IPAM IPs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator IPAM IP pool is over 90% utilized. Allocate more IPs to avoid exhaustion.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # The status label was removed from this metric in Cilium v1.13; the counter is only
+    # The status label was removed from this metric in Cilium v1.13 (released 2023-02-15); the counter is only
     # incremented on interface-creation calls, so any nonzero rate here reflects operator
     # IPAM activity, not necessarily failures specifically.
     - alert: CiliumOperatorIpamInterfaceCreationRateHigh
@@ -248,6 +245,17 @@ groups:
       annotations:
         summary: Cilium operator IPAM interface creation rate high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator is creating IPAM network interfaces at a high rate. This indicates churn and may correlate with IPAM issues depending on your Cilium version.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # The status label only exists before Cilium 1.13.0 (released 2023-02-15).
+    # The empty alternative in status!~"success|" keeps newer versions, which lack the label, from matching.
+    - alert: CiliumOperatorIpamInterfaceCreationFailures
+      expr: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by () > 0.05'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Cilium operator IPAM interface creation failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentApiErrors
       expr: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (pod, return_code) > 0.05'

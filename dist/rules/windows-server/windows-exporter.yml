@@ -14,8 +14,10 @@ groups:
         summary: Windows Server CPU Usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "CPU Usage is more than 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # windows_memory_physical_* exists since windows_exporter 0.29.0 (released 2024-09-20).
+    # windows_exporter 0.31.0 (released 2025-07-05) removed windows_os_physical_memory_free_bytes and windows_cs_physical_memory_bytes, used by older versions.
     - alert: WindowsServerMemoryUsage
-      expr: '100 - ((windows_memory_physical_free_bytes / windows_memory_physical_total_bytes) * 100) > 90'
+      expr: '100 - ((windows_memory_physical_free_bytes / windows_memory_physical_total_bytes) * 100) > 90 or 100 - ((windows_os_physical_memory_free_bytes / windows_cs_physical_memory_bytes) * 100) > 90'
       for: 2m
       labels:
         severity: warning
@@ -60,8 +62,10 @@ groups:
         summary: Windows Server collector Error{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Collector {{ $labels.collector }} was not successful\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # windows_service_status only exists before windows_exporter 0.29.0 (released 2024-09-20).
+    # "or ignoring (state, status)" keeps a single alert for a service matching both conditions on those versions.
     - alert: WindowsServerServiceStatus
-      expr: 'windows_service_state{state="running"} == 0'
+      expr: 'windows_service_state{state="running"} == 0 or ignoring (state, status) windows_service_status{status="ok"} != 1'
       for: 1m
       labels:
         severity: critical

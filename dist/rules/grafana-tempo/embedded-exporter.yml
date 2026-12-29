@@ -4,7 +4,7 @@ groups:
 
   # Most rules below apply to any Tempo deployment. A subset (live-store health, and any
   # rule mentioning distributor Kafka-produce, block-builder, or backend-scheduler
-  # lag/ownership) instead requires Tempo v3.0+'s Kafka-based ingest architecture
+  # lag/ownership) instead requires Tempo v3.0+'s (released 2026-05-28) Kafka-based ingest architecture
   # (distributor -> Kafka -> block-builder/live-store). On a classic/monolithic Tempo
   # deployment those specific metrics won't exist and their rules will simply stay inactive.
   
@@ -226,7 +226,7 @@ groups:
         description: "There are too many outstanding compaction blocks for {{ $labels.instance }}. Consider increasing compactor resources.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoMetricsGeneratorServiceGraphsDroppingSpans
-      expr: '100 * sum by (job) (rate(tempo_metrics_generator_processor_service_graphs_dropped_spans_total[5m])) / sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0.5 and sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0'
+      expr: '100 * sum by (job) (rate(tempo_metrics_generator_processor_service_graphs_dropped_spans[5m])) / sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0.5 and sum by (job) (rate(tempo_metrics_generator_spans_received_total[5m])) > 0'
       for: 15m
       labels:
         severity: warning

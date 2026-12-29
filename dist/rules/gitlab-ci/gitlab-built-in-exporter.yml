@@ -184,7 +184,7 @@ groups:
         summary: GitLab CI pipeline creation slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab CI pipeline creation p95 latency is above 30 seconds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # This metric may not exist in all GitLab versions. Verify against your GitLab installation.
+    # This metric exists since GitLab 13.11 (released 2021-04-22). Verify against your GitLab installation.
     - alert: GitlabCiPipelineFailuresIncreasing
       expr: 'deriv(gitlab_ci_pipeline_failure_reasons[5m]) > 0.05'
       for: 10m

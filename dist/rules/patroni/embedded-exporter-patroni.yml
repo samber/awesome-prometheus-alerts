@@ -6,8 +6,9 @@ groups:
   rules:
 
     # 1m delay allows a restart without triggering an alert.
+    # Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
     - alert: PatroniHasNoLeader
-      expr: '(max by (scope) (patroni_primary) < 1) and (max by (scope) (patroni_standby_leader) < 1)'
+      expr: '(max by (scope) ({__name__=~"patroni_primary|patroni_master"}) < 1) and (max by (scope) (patroni_standby_leader) < 1)'
       for: 1m
       labels:
         severity: critical

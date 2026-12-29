@@ -83,7 +83,7 @@ groups:
         summary: Etcd high number of failed GRPC requests critical{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% GRPC request failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x.
+    # These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true.
     - alert: EtcdHighNumberOfFailedHttpRequestsCritical
       expr: 'sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0'
       for: 2m
@@ -124,7 +124,7 @@ groups:
         summary: Etcd GRPC requests slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GRPC requests slowing down, 99th percentile is over 0.15s\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # These etcd_http_* metrics are from the etcd v2 API and do not exist in etcd 3.x. Remove these rules if running etcd 3.x.
+    # These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true.
     - alert: EtcdHighNumberOfFailedHttpRequestsWarning
       expr: 'sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0'
       for: 2m
@@ -134,7 +134,7 @@ groups:
         summary: Etcd high number of failed HTTP requests warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 1% HTTP failure detected in Etcd\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # This etcd_http_* metric is from the etcd v2 API and does not exist in etcd 3.x. Remove this rule if running etcd 3.x.
+    # This etcd_http_* metric comes from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose it only with --enable-v2=true.
     - alert: EtcdHttpRequestsSlow
       expr: 'histogram_quantile(0.99, rate(etcd_http_successful_duration_seconds_bucket[1m])) > 0.15'
       for: 2m

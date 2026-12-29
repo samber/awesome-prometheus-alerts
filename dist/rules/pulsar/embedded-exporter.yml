@@ -36,10 +36,10 @@ groups:
         summary: Pulsar topic very large backlog storage size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The topic backlog storage size is over 20 GB\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # pulsar_storage_write_latency_le_overflow is the overflow bucket of Pulsar's non-standard histogram.
+    # pulsar_storage_write_latency_overflow is the overflow bucket of Pulsar's non-standard histogram.
     # It counts write operations exceeding all defined latency bounds (> 1000ms).
     - alert: PulsarHighWriteLatency
-      expr: 'sum(pulsar_storage_write_latency_le_overflow > 0) by (topic)'
+      expr: 'sum(pulsar_storage_write_latency_overflow > 0) by (topic)'
       for: 1h
       labels:
         severity: critical

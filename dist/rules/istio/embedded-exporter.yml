@@ -44,7 +44,7 @@ groups:
         summary: Istio Pilot high push error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+. This alert only applies to Istio < 1.8.
+    # Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+ (released 2020-11-19). This alert only applies to Istio < 1.8.
     - alert: IstioMixerPrometheusDispatchesLow
       expr: 'sum(rate(mixer_runtime_dispatches_total{adapter=~"prometheus"}[1m])) < 180'
       for: 1m

@@ -227,7 +227,7 @@ groups:
         description: "The PostgreSQL replication lag is high (> 5s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
-    # PostgreSQL 17 moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
+    # PostgreSQL 17 (released 2024-09-26) moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
     - alert: PostgresqlTooManyCheckpointsRequested
       expr: '(rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) / (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) < 0.5 and (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) > 0) or (rate(pg_stat_checkpointer_num_timed_total[5m]) / (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) < 0.5 and (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) > 0)'
       for: 5m
@@ -237,7 +237,7 @@ groups:
         summary: Postgresql too many checkpoints requested{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than half of the checkpoints on {{ $labels.instance }} are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
+    # pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14, released 2021-09-30). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
     - alert: PostgresqlSslCompressionActive
       expr: 'sum by (instance) (pg_stat_ssl_compression) > 0'
       for: 0m

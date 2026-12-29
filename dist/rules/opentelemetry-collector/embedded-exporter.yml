@@ -109,7 +109,7 @@ groups:
         summary: OpenTelemetry Collector exporter failed log records{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenTelemetry Collector failing to send {{ $value | humanize }}/s log records via {{ $labels.exporter }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Since collector v0.119.0, the capacity has a data_type label like the queue size. The query supports both.
+    # Since collector v0.119.0 (released 2025-02-04), the capacity has a data_type label like the queue size. The query supports both.
     - alert: OpentelemetryCollectorExporterQueueNearlyFull
       expr: 'otelcol_exporter_queue_size / ignoring(data_type) group_left() (max without (data_type) (otelcol_exporter_queue_capacity) > 0) > 0.8'
       for: 0m
@@ -120,7 +120,7 @@ groups:
         description: "OpenTelemetry Collector exporter {{ $labels.exporter }} queue is over 80% full\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
-    # These processor metrics are deprecated since collector v0.110.0.
+    # These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
     - alert: OpentelemetryCollectorProcessorRefusedSpans
       expr: 'rate(otelcol_processor_refused_spans[5m]) > 0.05'
       for: 5m
@@ -131,7 +131,7 @@ groups:
         description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing spans ({{ $value | humanize }}/s), likely due to backpressure.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
-    # These processor metrics are deprecated since collector v0.110.0.
+    # These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
     - alert: OpentelemetryCollectorProcessorRefusedMetricPoints
       expr: 'rate(otelcol_processor_refused_metric_points[5m]) > 0.05'
       for: 5m

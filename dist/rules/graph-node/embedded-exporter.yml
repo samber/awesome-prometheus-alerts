@@ -51,7 +51,7 @@ groups:
         summary: Store connection very slow{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Store connection is very slow to `{{$labels.pool}}` pool, `{{$labels.shard}}` shard in Graph node `{{$labels.instance}}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Requires graph-node >= 0.37.0. The deployment_status gauge (1=starting, 2=running,
+    # Requires graph-node >= 0.37.0 (released 2025-03-05). The deployment_status gauge (1=starting, 2=running,
     # 3=stopped, 4=failed) replaced the older deployment_failed metric, which was removed.
     - alert: SubgraphDeploymentFailed
       expr: 'deployment_status == 4'

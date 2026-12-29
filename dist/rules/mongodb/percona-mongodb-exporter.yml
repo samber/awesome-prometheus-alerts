@@ -47,7 +47,7 @@ groups:
 
     # mongodb_rs_myState (this node's replica set state) is exposed in default mode.
     # Restricted to == 1 (PRIMARY) so the alert fires once per election, from the new primary's series, instead of on every member state transition (e.g. a secondary's restart/resync cycle).
-    # Older exporters (or --compatible-mode) instead expose mongodb_mongod_replset_my_state.
+    # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_mongod_replset_my_state.
     - alert: MongodbReplicaSetPrimaryChanged
       expr: 'changes(mongodb_rs_myState[10m]) > 0 and mongodb_rs_myState == 1'
       for: 2m
@@ -77,7 +77,7 @@ groups:
         description: "MongoDB replication headroom is <= 0\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # mongodb_rs_members_optimeDate is exposed in default mode; its value is in milliseconds, hence the /1000 to compare seconds.
-    # Older exporters (or --compatible-mode) instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
+    # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
     - alert: MongodbReplicationLag(percona)
       expr: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
       for: 0m
@@ -128,7 +128,7 @@ groups:
         description: "WiredTiger available write tickets on {{ $labels.instance }} have dropped to {{ $value }}, which causes write requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # mongodb_ss_uptime (from serverStatus.uptime) is exposed in default mode.
-    # Older exporters (or --compatible-mode) instead expose mongodb_instance_uptime_seconds.
+    # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_instance_uptime_seconds.
     - alert: MongodbInstanceRecentlyRestarted
       expr: 'mongodb_ss_uptime < 300'
       for: 0m

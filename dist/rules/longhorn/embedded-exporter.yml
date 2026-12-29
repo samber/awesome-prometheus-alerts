@@ -4,7 +4,7 @@ groups:
 
   # longhorn-manager exposes these metrics on port 9500 of every node (service longhorn-backend).
   # Each manager reports the volumes, disks and backups owned by its node.
-  # Since Longhorn v1.11, longhorn_volume_robustness and longhorn_volume_state carry the value in a `state` label (1 for the current one).
+  # Since Longhorn v1.11 (released 2026-01-29), longhorn_volume_robustness and longhorn_volume_state carry the value in a `state` label (1 for the current one).
   # Before v1.11 they were a single series with a numeric value: robustness 2 is degraded and 3 is faulted.
   
   rules:
@@ -66,7 +66,7 @@ groups:
         summary: Longhorn disk almost full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn disk {{ $labels.disk }} on node {{ $labels.node }} is {{ $value | humanizePercentage }} full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # longhorn_disk_health exists since Longhorn v1.11 and only for disks with SMART data.
+    # longhorn_disk_health exists since Longhorn v1.11 (released 2026-01-29) and only for disks with SMART data.
     - alert: LonghornDiskUnhealthy
       expr: 'longhorn_disk_health == 0'
       for: 0m
@@ -85,7 +85,7 @@ groups:
         summary: Longhorn backup failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Longhorn backup {{ $labels.backup }} of volume {{ $labels.volume }} is in error state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # longhorn_volume_last_backup_at exists since Longhorn v1.11. It is 0 for a volume that was never backed up, which this rule ignores.
+    # longhorn_volume_last_backup_at exists since Longhorn v1.11 (released 2026-01-29). It is 0 for a volume that was never backed up, which this rule ignores.
     # 25h fits a daily recurring backup job. Set it a bit above the interval of your slowest job.
     - alert: LonghornVolumeBackupTooOld
       expr: 'time() - longhorn_volume_last_backup_at > 86400 + 3600 and longhorn_volume_last_backup_at > 0'

@@ -81,7 +81,7 @@ groups:
         description: "Node memory usage is < 20% for 1 week. Consider reducing memory space. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Please add ignored mountpoints in node_exporter parameters like
-    # "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2),
+    # "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2, released 2021-07-15),
     # or "--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|run)($|/)" (node_exporter < 1.2,
     # deprecated since 1.2 and slated for removal in node_exporter 2.x).
     # Same rule using "node_filesystem_free_bytes" will fire when disk fills for non-root users.
@@ -104,7 +104,7 @@ groups:
         description: "Disk is almost running out of available inodes (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Please add ignored mountpoints in node_exporter parameters like
-    # "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2),
+    # "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run)($|/)" (node_exporter >= 1.2, released 2021-07-15),
     # or "--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|run)($|/)" (node_exporter < 1.2,
     # deprecated since 1.2 and slated for removal in node_exporter 2.x).
     # Same rule using "node_filesystem_free_bytes" will fire when disk fills for non-root users.

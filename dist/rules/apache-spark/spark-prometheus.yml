@@ -4,7 +4,7 @@ groups:
 
   # Spark exposes metrics via two built-in endpoints:
   # - PrometheusServlet: master/worker/driver metrics at /metrics/prometheus/ (ports 8080, 8081, 4040)
-  # - PrometheusResource: executor metrics at /metrics/executors/prometheus/ (port 4040, requires spark.ui.prometheus.enabled=true in Spark 3.x)
+  # - PrometheusResource: executor metrics at /metrics/executors/prometheus/ (port 4040, requires spark.ui.prometheus.enabled=true in Spark 3.x, 3.0.0 released 2020-06-18)
   # Metric names from PrometheusServlet include a dynamic namespace (application ID), making static PromQL queries challenging.
   # Configuration: spark.metrics.conf.*.sink.prometheusServlet.class=org.apache.spark.metrics.sink.PrometheusServlet
   
