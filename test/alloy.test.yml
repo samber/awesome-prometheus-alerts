@@ -1,0 +1,80 @@
+# Alloy: alloy_build_info has no cluster or namespace label. Two agents share one job.
+rule_files:
+- rules/grafana-alloy/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one of two agents stops reporting
+  interval: 1m
+  input_series:
+  - series: 'alloy_build_info{job="alloy",instance="a"}'
+    values: '1x5 stale'
+  - series: 'alloy_build_info{job="alloy",instance="b"}'
+    values: '1x60'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GrafanaAlloyServiceDown",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{instance="a"}'
+      value: 1
+- name: a failing agent is not diluted by a busy healthy one
+  interval: 15s
+  input_series:
+  - series: 'otelcol_exporter_send_failed_spans_total{job="alloy",instance="a"}'
+    values: '0+10x100'
+  - series: 'otelcol_exporter_sent_spans_total{job="alloy",instance="a"}'
+    values: '0+90x100'
+  - series: 'otelcol_exporter_send_failed_spans_total{job="alloy",instance="b"}'
+    values: '0x100'
+  - series: 'otelcol_exporter_sent_spans_total{job="alloy",instance="b"}'
+    values: '0+100000x100'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GrafanaAlloyOpentelemetryExporterFailingToSendData",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{instance="a"}'
+      value: 1
+- name: slow component on one agent
+  interval: 1m
+  input_series:
+  - series: 'alloy_component_evaluation_slow_seconds{job="alloy",instance="a",controller_path="/",controller_id="",component_id="x"}'
+    values: '0+60x40'
+  - series: 'alloy_component_evaluation_slow_seconds{job="alloy",instance="b",controller_path="/",controller_id="",component_id="x"}'
+    values: '0x40'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GrafanaAlloySlowComponentEvaluations",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{instance="a"}'
+      value: 1
+- name: two clusters of different sizes each converge
+  interval: 1m
+  input_series:
+  - series: 'cluster_node_peers{job="alloy",instance="a",cluster_name="x",state="participant"}'
+    values: '2x30'
+  - series: 'cluster_node_peers{job="alloy",instance="b",cluster_name="x",state="participant"}'
+    values: '2x30'
+  - series: 'cluster_node_peers{job="alloy",instance="c",cluster_name="y",state="participant"}'
+    values: '3x30'
+  - series: 'cluster_node_peers{job="alloy",instance="d",cluster_name="y",state="participant"}'
+    values: '3x30'
+  promql_expr_test:
+  - expr: count by (cluster_name) (ALERTS{alertname="GrafanaAlloyClusterNotConverging",alertstate="firing"})
+    eval_time: 20m
+    exp_samples: []
+- name: one cluster disagrees on its peers
+  interval: 1m
+  input_series:
+  - series: 'cluster_node_peers{job="alloy",instance="a",cluster_name="x",state="participant"}'
+    values: '2x30'
+  - series: 'cluster_node_peers{job="alloy",instance="b",cluster_name="x",state="participant"}'
+    values: '1x30'
+  - series: 'cluster_node_peers{job="alloy",instance="c",cluster_name="y",state="participant"}'
+    values: '3x30'
+  - series: 'cluster_node_peers{job="alloy",instance="d",cluster_name="y",state="participant"}'
+    values: '3x30'
+  promql_expr_test:
+  - expr: count by (cluster_name) (ALERTS{alertname="GrafanaAlloyClusterNotConverging",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{cluster_name="x"}'
+      value: 1

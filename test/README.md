@@ -122,6 +122,10 @@ in the order of their exporters in `_data/rules.yml`:
   the Summary observes completed collections. A 15-minute average is not an in-flight
   duration; choose a window longer than the probe interval. The slow fixture completes
   a 400-second collection every 10 minutes, with exporter stats scraped every minute.
+- [Grafana Alloy controller/metrics.go](https://github.com/grafana/alloy/blob/main/internal/runtime/internal/controller/metrics.go)
+  and [ckit metrics.go](https://github.com/grafana/ckit/blob/main/metrics.go): slow evaluations carry `controller_path`,
+  `controller_id` and `component_id`; `cluster_node_*` metrics carry `cluster_name`; `alloy_build_info` has no
+  `cluster` or `namespace` label.
 - [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
