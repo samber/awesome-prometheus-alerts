@@ -204,7 +204,7 @@ groups:
                 severity: warning
               - name: Prometheus AlertManager config not synced
                 description: Configurations of AlertManager cluster instances are out of sync
-                query: 'count by (cluster, namespace, job) (count_values by (cluster, namespace, job) ("config_hash", alertmanager_config_hash)) > 1'
+                query: 'count by (job) (count_values by (job) ("config_hash", alertmanager_config_hash)) > 1'
                 severity: warning
                 for: 20m
                 comments: |
@@ -747,14 +747,14 @@ groups:
               #
               - name: Container High CPU utilization
                 description: 'Container CPU utilization is above 80% (current: {{ $value | printf "%.2f" }}%)'
-                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (cluster, namespace, job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (cluster, namespace, job, instance, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (cluster, namespace, job, instance, pod, container) > 0'
+                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
                 severity: warning
                 for: 2m
                 comments: |
                   Only fires for containers with explicit CPU limits. Containers without limits have cpu_quota=0, which is filtered out by the guard.
               - name: Container high throttle rate
                 description: "Container is being throttled ({{ $value | humanizePercentage }})"
-                query: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (cluster, job, instance, container, pod, namespace) / sum(rate(container_cpu_cfs_periods_total[5m])) by (cluster, job, instance, container, pod, namespace) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (cluster, job, instance, container, pod, namespace) > 0'
+                query: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (job, instance, container, pod, namespace) / sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > 0'
                 severity: warning
                 for: 5m
               - name: Container high low change CPU usage
@@ -765,7 +765,7 @@ groups:
                   25 percentage-point threshold is a rough default; acceptable CPU volatility depends on your workload's nature (bursty batch jobs vs steady services) — adjust based on your baseline.
               - name: Container Low CPU utilization
                 description: 'Container CPU utilization is under 20% for 1 week. Consider reducing the allocated CPU. (current: {{ $value | printf "%.2f" }}%)'
-                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (cluster, namespace, job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (cluster, namespace, job, instance, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (cluster, namespace, job, instance, pod, container) > 0'
+                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
                 severity: info
                 for: 7d
               - name: Container High Memory usage
@@ -1494,33 +1494,33 @@ groups:
               #
               - name: Postgresql bloat index high (> 80%)
                 description: "The index {{ $labels.idxname }} is bloated. You should execute `REINDEX INDEX CONCURRENTLY {{ $labels.idxname }};`"
-                query: "pg_bloat_btree_bloat_pct > 80 and on (cluster, namespace, job, instance, idxname) (pg_bloat_btree_real_size > 100000000)"
+                query: "pg_bloat_btree_bloat_pct > 80 and on (job, instance, idxname) (pg_bloat_btree_real_size > 100000000)"
                 severity: warning
                 for: 1h
                 comments: |
                   See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql bloat table high (> 80%)
                 description: "The table {{ $labels.relname }} is bloated. You should execute `VACUUM {{ $labels.relname }};`"
-                query: "pg_bloat_table_bloat_pct > 80 and on (cluster, namespace, job, instance, relname) (pg_bloat_table_real_size > 200000000)"
+                query: "pg_bloat_table_bloat_pct > 80 and on (job, instance, relname) (pg_bloat_table_real_size > 200000000)"
                 severity: warning
                 for: 1h
                 comments: |
                   See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql long-running transaction
                 description: A transaction on database {{ $labels.datname }} has been running for more than 2 minutes, which can hold locks, cause table bloat, and delay replication.
-                query: 'avg by (cluster, namespace, job, instance, datname) (pg_stat_activity_max_tx_duration{datname!~"template.*|postgres"}) > 2 * 60'
+                query: 'avg by (job, instance, datname) (pg_stat_activity_max_tx_duration{datname!~"template.*|postgres"}) > 2 * 60'
                 severity: warning
                 for: 2m
                 comments: |
                   2 minutes is a rough default; normal transaction duration depends on your workload (OLTP vs batch/reporting queries) — adjust based on your baseline.
               - name: Postgresql low cache hit rate
                 description: PostgreSQL buffer cache hit rate for database {{ $labels.datname }} is {{ $value | humanizePercentage }}, below the 98% target, indicating heavy disk I/O; consider increasing shared_buffers.
-                query: 'sum by (cluster, namespace, job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) / (sum by (cluster, namespace, job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) + sum by (cluster, namespace, job, instance, datname) (rate(pg_stat_database_blks_read{datname!~"template.*|postgres",datid!="0"}[5m]))) < 0.98 and (sum by (cluster, namespace, job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) + sum by (cluster, namespace, job, instance, datname) (rate(pg_stat_database_blks_read{datname!~"template.*|postgres",datid!="0"}[5m]))) > 0'
+                query: 'sum by (job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) / (sum by (job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) + sum by (job, instance, datname) (rate(pg_stat_database_blks_read{datname!~"template.*|postgres",datid!="0"}[5m]))) < 0.98 and (sum by (job, instance, datname) (rate(pg_stat_database_blks_hit{datname!~"template.*|postgres",datid!="0"}[5m])) + sum by (job, instance, datname) (rate(pg_stat_database_blks_read{datname!~"template.*|postgres",datid!="0"}[5m]))) > 0'
                 severity: warning
                 for: 5m
               - name: Postgresql not enough connections
                 description: PostgreSQL instance should have more connections (> 5)
-                query: 'sum by (cluster, namespace, job, instance, datname) (pg_stat_activity_count{datname!~"template.*|postgres"}) < 5'
+                query: 'sum by (job, instance, datname) (pg_stat_activity_count{datname!~"template.*|postgres"}) < 5'
                 severity: critical
                 for: 2m
                 comments: |
@@ -1754,7 +1754,7 @@ groups:
               #
               - name: Patroni has no Leader
                 description: A leader node (neither primary nor standby) cannot be found inside the cluster {{ $labels.scope }}
-                query: '(max by (cluster, namespace, job, scope) ({__name__=~"patroni_primary|patroni_master"}) < 1) and (max by (cluster, namespace, job, scope) (patroni_standby_leader) < 1)'
+                query: '(max by (job, scope) ({__name__=~"patroni_primary|patroni_master"}) < 1) and (max by (job, scope) (patroni_standby_leader) < 1)'
                 severity: critical
                 for: 1m
                 comments: |
@@ -1933,11 +1933,11 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Redis missing master
                 description: Redis cluster has no node marked as master.
-                query: 'group by (cluster, namespace, job) (redis_instance_info) unless group by (cluster, namespace, job) (redis_instance_info{role="master"})'
+                query: 'group by (job) (redis_instance_info) unless group by (job) (redis_instance_info{role="master"})'
                 severity: critical
               - name: Redis too many masters
                 description: Redis cluster has too many nodes marked as master.
-                query: 'count by (cluster, namespace, job) (redis_instance_info{role="master"}) > 1'
+                query: 'count by (job) (redis_instance_info{role="master"}) > 1'
                 severity: critical
                 for: 1m
                 comments: |
@@ -2144,7 +2144,7 @@ groups:
                   1m delay allows a restart without triggering an alert.
               - name: MongoDB replica set has no primary
                 description: MongoDB replica set {{ $labels.job }} has no writable primary, so all writes will fail until a new primary is elected.
-                query: 'sum by (cluster, namespace, job, rs_nm) (mongodb_ss_repl_isWritablePrimary) == 0'
+                query: 'sum by (job, rs_nm) (mongodb_ss_repl_isWritablePrimary) == 0'
                 severity: critical
                 for: 1m
               - name: MongoDB replica set primary changed
@@ -2169,13 +2169,13 @@ groups:
               #
               - name: MongoDB replication headroom
                 description: MongoDB replication headroom is <= 0
-                query: 'avg by (cluster, namespace, job, instance) (mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp) - avg by (cluster, namespace, job, instance) (mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (cluster, namespace, job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) <= 0'
+                query: 'avg by (job, instance) (mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp) - avg by (job, instance) (mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) <= 0'
                 severity: critical
                 comments: |
                   This query mixes old (mongodb_mongod_*) and new (mongodb_rs_*) metric names. It requires the Percona exporter to run with --compatible-mode to expose both.
               - name: MongoDB replication lag (Percona)
                 description: Mongodb replication lag is more than 30s
-                query: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (cluster, namespace, job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
+                query: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
                 severity: warning
                 comments: |
                   mongodb_rs_members_optimeDate is exposed in default mode; its value is in milliseconds, hence the /1000 to compare seconds.
@@ -2254,7 +2254,7 @@ groups:
               #
               - name: MongoDB replication lag (DCU)
                 description: Mongodb replication lag is more than 10s
-                query: 'avg by (cluster, namespace, job, set) (mongodb_replset_member_optime_date{state="PRIMARY"}) - avg by (cluster, namespace, job, set) (mongodb_replset_member_optime_date{state="SECONDARY"}) > 10'
+                query: 'avg by (job, set) (mongodb_replset_member_optime_date{state="PRIMARY"}) - avg by (job, set) (mongodb_replset_member_optime_date{state="SECONDARY"}) > 10'
                 severity: critical
                 comments: |
                   10s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
@@ -2412,14 +2412,14 @@ groups:
                   Threshold of 10ms (0.01s) per indexing operation is a rough default. Adjust based on your document size and cluster performance.
               - name: Elasticsearch High Indexing Rate
                 description: "The indexing rate on Elasticsearch cluster is higher than the threshold."
-                query: "sum by (cluster, namespace, job) (rate(elasticsearch_indices_indexing_index_total[1m]))> 10000"
+                query: "sum by (job) (rate(elasticsearch_indices_indexing_index_total[1m]))> 10000"
                 severity: warning
                 for: 5m
                 comments: |
                   Threshold of 10000 ops/s is a rough default. Adjust based on your cluster capacity and expected workload.
               - name: Elasticsearch High Query Rate
                 description: "The query rate on Elasticsearch cluster is higher than the threshold."
-                query: "sum by (cluster, namespace, job) (rate(elasticsearch_indices_search_query_total[1m])) > 100"
+                query: "sum by (job) (rate(elasticsearch_indices_search_query_total[1m])) > 100"
                 severity: warning
                 for: 5m
                 comments: |
@@ -3081,7 +3081,7 @@ groups:
               #
               - name: Solr shard has no leader
                 description: Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no elected leader and cannot accept writes until a new leader is elected.
-                query: "max by (cluster, namespace, job, instance, collection, shard) (solr_collections_shard_leader) < 1"
+                query: "max by (job, instance, collection, shard) (solr_collections_shard_leader) < 1"
                 severity: critical
                 for: 2m
               #
@@ -3089,17 +3089,17 @@ groups:
               #
               - name: Solr high JVM heap usage
                 description: Solr node {{ $labels.base_url }} is using more than 90% of its JVM heap, which can lead to node instability, stop-the-world GC pauses, or OutOfMemory crashes.
-                query: 'sum by (cluster, namespace, job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="used"}) / sum by (cluster, namespace, job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="max"}) > 0.9'
+                query: 'sum by (job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="used"}) / sum by (job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="max"}) > 0.9'
                 severity: warning
                 for: 5m
               - name: Solr disk space very low
                 description: Solr node {{ $labels.base_url }} has less than 10% usable disk space remaining, an imminent risk of index corruption or write failures.
-                query: 'min by (cluster, namespace, job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (cluster, namespace, job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.1'
+                query: 'min by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.1'
                 severity: critical
                 for: 10m
               - name: Solr disk space low
                 description: Solr node {{ $labels.base_url }} has less than 20% usable disk space remaining, risking index corruption if it fills up.
-                query: 'min by (cluster, namespace, job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (cluster, namespace, job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.2'
+                query: 'min by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.2'
                 severity: warning
                 for: 10m
               #
@@ -3119,7 +3119,7 @@ groups:
                 severity: critical
               - name: Solr shard has no active replica
                 description: Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.
-                query: 'max by (cluster, namespace, job, instance, collection, shard) (solr_collections_replica_state) < 1'
+                query: 'max by (job, instance, collection, shard) (solr_collections_replica_state) < 1'
                 severity: critical
                 for: 5m
                 comments: |
@@ -3127,7 +3127,7 @@ groups:
                   would empty the set when no replica is active, so count() would return nothing and never fire.
               - name: Solr blocked or deadlocked JVM threads
                 description: Solr node {{ $labels.base_url }} has blocked or deadlocked JVM threads, indicating the JVM may be stuck and unable to serve requests.
-                query: 'max by (cluster, namespace, job, instance, base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
+                query: 'max by (job, instance, base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
                 severity: critical
                 for: 2m
               - name: Solr query errors
@@ -3150,7 +3150,7 @@ groups:
               #
               - name: RabbitMQ node down
                 description: Less than 3 nodes running in RabbitMQ cluster
-                query: "sum by (cluster, namespace, job) (rabbitmq_build_info) < 3"
+                query: "sum by (job) (rabbitmq_build_info) < 3"
                 severity: critical
                 for: 1m
                 comments: |
@@ -3192,7 +3192,7 @@ groups:
                   1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
               - name: RabbitMQ high connection churn
                 description: "{{ $value | humanizePercentage }} of RabbitMQ connections are being opened or closed per second, indicating clients use short-lived connections instead of long-lived ones, which wastes CPU and file descriptors."
-                query: "(sum by (cluster, namespace, job) (rate(rabbitmq_connections_closed_total[5m])) + sum by (cluster, namespace, job) (rate(rabbitmq_connections_opened_total[5m]))) / sum by (cluster, namespace, job) (rabbitmq_connections) > 0.1 and sum by (cluster, namespace, job) (rabbitmq_connections) >= 100"
+                query: "(sum by (job) (rate(rabbitmq_connections_closed_total[5m])) + sum by (job) (rate(rabbitmq_connections_opened_total[5m]))) / sum by (job) (rabbitmq_connections) > 0.1 and sum by (job) (rabbitmq_connections) >= 100"
                 severity: warning
                 for: 10m
               #
@@ -3207,19 +3207,19 @@ groups:
                   1m delay allows a restart without triggering an alert.
               - name: RabbitMQ instances different versions
                 description: Running different version of RabbitMQ in the same cluster, can lead to failure.
-                query: "count by (cluster, namespace, job) (count(rabbitmq_build_info) by (cluster, namespace, job, rabbitmq_version)) > 1"
+                query: "count by (job) (count(rabbitmq_build_info) by (job, rabbitmq_version)) > 1"
                 severity: warning
                 for: 1h
               - name: RabbitMQ too many ready messages
                 description: RabbitMQ too many ready messages on queue {{ $labels.queue }} ({{ $value }})
-                query: "sum(rabbitmq_queue_messages_ready) BY (cluster, namespace, job, queue) > 1000"
+                query: "sum(rabbitmq_queue_messages_ready) BY (job, queue) > 1000"
                 severity: warning
                 for: 1m
                 comments: |
                   1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput — adjust based on your workload.
               - name: RabbitMQ too many unack messages
                 description: Too many unacknowledged messages on queue {{ $labels.queue }} ({{ $value }})
-                query: "sum(rabbitmq_queue_messages_unacked) BY (cluster, namespace, job, queue) > 1000"
+                query: "sum(rabbitmq_queue_messages_unacked) BY (job, queue) > 1000"
                 severity: warning
                 for: 1m
                 comments: |
@@ -3260,7 +3260,7 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: RabbitMQ cluster down
                 description: Less than 3 nodes running in RabbitMQ cluster
-                query: "sum by (cluster, namespace, job) (rabbitmq_running) < 3"
+                query: "sum by (job) (rabbitmq_running) < 3"
                 severity: critical
                 for: 1m
                 comments: |
@@ -3359,11 +3359,11 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: Zookeeper missing leader
                 description: "Zookeeper cluster has no node marked as leader"
-                query: "sum by (cluster, namespace, job) (zk_server_leader) == 0"
+                query: "sum by (job) (zk_server_leader) == 0"
                 severity: critical
               - name: Zookeeper Too Many Leaders
                 description: "Zookeeper cluster has {{ $value }} nodes marked as leader (expected 1), indicating a split-brain"
-                query: "sum by (cluster, namespace, job) (zk_server_leader) > 1"
+                query: "sum by (job) (zk_server_leader) > 1"
                 severity: critical
               #
               # Performance and errors (RED)
@@ -3386,20 +3386,20 @@ groups:
               #
               - name: Kafka topics replicas
                 description: Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.
-                query: "min(kafka_topic_partition_in_sync_replica) by (cluster, namespace, job, instance, topic) < 3"
+                query: "min(kafka_topic_partition_in_sync_replica) by (job, instance, topic) < 3"
                 severity: critical
                 comments: |
                   3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
               - name: Kafka consumer group lag
                 description: Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)
-                query: "sum(kafka_consumergroup_lag) by (cluster, namespace, job, instance, consumergroup) > 10000"
+                query: "sum(kafka_consumergroup_lag) by (job, instance, consumergroup) > 10000"
                 severity: warning
                 for: 1m
                 comments: |
                   10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
               - name: Kafka consumer group lag increasing
                 description: Kafka consumer group {{ $labels.consumergroup }} lag on topic {{ $labels.topic }} is continuously increasing over the last 15 minutes, meaning the consumer is falling further behind even though the absolute lag threshold hasn't been crossed yet.
-                query: 'sum by (cluster, namespace, job, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
+                query: 'sum by (job, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
                 severity: warning
                 for: 15m
           - name: linkedin/Burrow
@@ -3431,7 +3431,7 @@ groups:
               #
               - name: Pulsar high ledger disk usage
                 description: "Observing Ledger Disk Usage (> 75%)"
-                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (cluster, namespace, job, kubernetes_pod_name) > 75
+                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75
                 severity: critical
                 for: 1h
                 comments: |
@@ -3442,21 +3442,21 @@ groups:
               #
               - name: Pulsar subscription very high number of backlog entries
                 description: "The number of subscription backlog entries is over 100k"
-                query: sum(pulsar_subscription_back_log) by (cluster, namespace, job, subscription) > 100000
+                query: sum(pulsar_subscription_back_log) by (job, subscription) > 100000
                 severity: critical
                 for: 1h
                 comments: |
                   100k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
               - name: Pulsar topic very large backlog storage size
                 description: "The topic backlog storage size is over 20 GB"
-                query: sum(pulsar_storage_size) by (cluster, namespace, job, topic) > 20*1024*1024*1024
+                query: sum(pulsar_storage_size) by (job, topic) > 20*1024*1024*1024
                 severity: critical
                 for: 1h
                 comments: |
                   20GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
               - name: Pulsar high write latency
                 description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)"
-                query: sum(pulsar_storage_write_latency_overflow > 0) by (cluster, namespace, job, topic)
+                query: sum(pulsar_storage_write_latency_overflow > 0) by (job, topic)
                 severity: critical
                 for: 1h
                 comments: |
@@ -3464,40 +3464,40 @@ groups:
                   It counts write operations exceeding all defined latency bounds (> 1000ms).
               - name: Pulsar read only bookies
                 description: "Observing Readonly Bookies"
-                query: count(bookie_SERVER_STATUS{} == 0) by (cluster, namespace, job, pod)
+                query: count(bookie_SERVER_STATUS{} == 0) by (job, pod)
                 severity: critical
                 for: 5m
               - name: Pulsar high number of function errors
                 description: "Pulsar function {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)"
-                query: sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (cluster, namespace, job, name) > 10
+                query: sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (job, name) > 10
                 severity: critical
                 for: 1m
                 comments: |
                   10/s is a rough default; absolute error count scales with your function's invocation volume — adjust based on your workload.
               - name: Pulsar high number of sink errors
                 description: "Pulsar sink {{ $labels.name }} has more than 10 errors per second ({{ $value | printf \"%.2f\" }}/s)"
-                query: sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (cluster, namespace, job, name) > 10
+                query: sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (job, name) > 10
                 severity: critical
                 for: 1m
                 comments: |
                   10/s is a rough default; absolute error count scales with your sink's throughput — adjust based on your workload.
               - name: Pulsar subscription high number of backlog entries
                 description: "The number of subscription backlog entries is over 5k"
-                query: sum(pulsar_subscription_back_log) by (cluster, namespace, job, subscription) > 5000
+                query: sum(pulsar_subscription_back_log) by (job, subscription) > 5000
                 severity: warning
                 for: 1h
                 comments: |
                   5k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
               - name: Pulsar topic large backlog storage size
                 description: "The topic backlog storage size is over 5 GB"
-                query: sum(pulsar_storage_size) by (cluster, namespace, job, topic) > 5*1024*1024*1024
+                query: sum(pulsar_storage_size) by (job, topic) > 5*1024*1024*1024
                 severity: warning
                 for: 1h
                 comments: |
                   5GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
               - name: Pulsar large message payload
                 description: "Pulsar topic {{ $labels.topic }} has {{ $value }} message entries exceeding the maximum size bucket (> 1MB)"
-                query: sum(pulsar_entry_size_le_overflow > 0) by (cluster, namespace, job, topic)
+                query: sum(pulsar_entry_size_le_overflow > 0) by (job, topic)
                 severity: warning
                 for: 1h
                 comments: |
@@ -3616,7 +3616,7 @@ groups:
                   5 in 5m is a rough default; JetStream API error volume correlates with client usage patterns (invalid configs, stream limits) — adjust based on your workload.
               - name: Nats JetStream accounts exceeded
                 description: JetStream has more than 100 active accounts
-                query: "sum by (cluster, namespace, job) (gnatsd_varz_jetstream_stats_accounts) > 100"
+                query: "sum by (job) (gnatsd_varz_jetstream_stats_accounts) > 100"
                 severity: warning
                 for: 5m
                 comments: |
@@ -3636,19 +3636,19 @@ groups:
               #
               - name: Nginx high HTTP 4xx error rate
                 description: Too many HTTP requests with status 4xx (> 5%)
-                query: 'sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total[1m])) > 0'
+                query: 'sum by (job, instance) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, instance) (rate(nginx_http_requests_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
               - name: Nginx high HTTP 5xx error rate
                 description: Too many HTTP requests with status 5xx (> 5%)
-                query: 'sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (cluster, namespace, job, instance) (rate(nginx_http_requests_total[1m])) > 0'
+                query: 'sum by (job, instance) (rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum by (job, instance) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, instance) (rate(nginx_http_requests_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: Nginx latency high
                 description: Nginx p99 latency is higher than 3 seconds
-                query: "histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (cluster, namespace, job, instance, host, node, le)) > 3"
+                query: "histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (job, instance, host, node, le)) > 3"
                 severity: warning
                 for: 2m
                 comments: |
@@ -3736,43 +3736,43 @@ groups:
               #
               - name: HAProxy high HTTP 4xx error rate backend
                 description: Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.proxy }}
-                query: ((sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate backend
                 description: Too many HTTP requests with status 5xx (> 5%) on backend {{ $labels.proxy }}
-                query: ((sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, proxy) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy high HTTP 4xx error rate server
                 description: Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}
-                query: ((sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate server
                 description: Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}
-                query: ((sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: ((sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy server response errors
                 description: Too many response errors to {{ $labels.server }} server (> 5%).
-                query: (sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_response_errors_total[1m])) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100 > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
+                query: (sum by (job, instance, server) (rate(haproxy_server_response_errors_total[1m])) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m]))) * 100 > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0
                 severity: critical
                 for: 1m
               - name: HAProxy backend connection errors
                 description: Too many connection errors to {{ $labels.proxy }} backend (> 100 req/s). Request throughput may be too high.
-                query: (sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_backend_connection_errors_total[1m]))) > 100
+                query: (sum by (job, instance, proxy) (rate(haproxy_backend_connection_errors_total[1m]))) > 100
                 severity: critical
                 for: 1m
                 comments: |
                   100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
               - name: HAProxy server connection errors
                 description: Too many connection errors to {{ $labels.proxy }} (> 100 req/s). Request throughput may be too high.
-                query: (sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_server_connection_errors_total[1m]))) > 100
+                query: (sum by (job, instance, proxy) (rate(haproxy_server_connection_errors_total[1m]))) > 100
                 severity: critical
                 comments: |
                   100 req/s is a rough default; scales with your request throughput — adjust based on your workload.
@@ -3785,12 +3785,12 @@ groups:
               # Compare it directly, never wrap it in rate().
               - name: HAProxy pending requests
                 description: Some HAProxy requests are pending on {{ $labels.proxy }} - {{ $value | printf "%.2f"}}
-                query: sum by (cluster, namespace, job, instance, proxy) (haproxy_backend_current_queue) > 0
+                query: sum by (job, instance, proxy) (haproxy_backend_current_queue) > 0
                 severity: warning
                 for: 2m
               - name: HAProxy retry high
                 description: High rate of retry on {{ $labels.proxy }} - {{ $value | printf "%.2f"}}
-                query: sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_backend_retry_warnings_total[1m])) > 10
+                query: sum by (job, instance, proxy) (rate(haproxy_backend_retry_warnings_total[1m])) > 10
                 severity: warning
                 for: 2m
                 comments: |
@@ -3811,7 +3811,7 @@ groups:
               #
               - name: HAProxy frontend security blocked requests
                 description: HAProxy is blocking requests for security reason
-                query: sum by (cluster, namespace, job, instance, proxy) (rate(haproxy_frontend_denied_connections_total[2m])) > 10
+                query: sum by (job, instance, proxy) (rate(haproxy_frontend_denied_connections_total[2m])) > 10
                 severity: warning
                 for: 2m
                 comments: |
@@ -3846,7 +3846,7 @@ groups:
                 severity: critical
               - name: HAProxy HTTP slowing down (v1)
                 description: Average request time is increasing
-                query: "avg by (cluster, namespace, job, instance, backend) (haproxy_backend_http_total_time_average_seconds) > 1"
+                query: "avg by (job, instance, backend) (haproxy_backend_http_total_time_average_seconds) > 1"
                 severity: warning
                 for: 1m
                 comments: |
@@ -3856,55 +3856,55 @@ groups:
               #
               - name: HAProxy high HTTP 4xx error rate backend (v1)
                 description: Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.backend }}
-                query: 'sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, instance, backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate backend (v1)
                 description: Too many HTTP requests with status 5xx (> 5%) on backend {{ $labels.backend }}
-                query: 'sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (cluster, namespace, job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, instance, backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, instance, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: HAProxy high HTTP 4xx error rate server (v1)
                 description: Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}
-                query: 'sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: HAProxy high HTTP 5xx error rate server (v1)
                 description: Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}
-                query: 'sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+                query: 'sum by (job, instance, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
                 severity: critical
                 for: 1m
               - name: HAProxy server response errors (v1)
                 description: Too many response errors to {{ $labels.server }} server (> 5%).
-                query: "sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0"
+                query: "sum by (job, instance, server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, instance, server) (rate(haproxy_server_http_responses_total[1m])) > 0"
                 severity: critical
                 for: 1m
               - name: HAProxy backend connection errors (v1)
                 description: Too many connection errors to {{ $labels.backend }} backend (> 100 req/s). Request throughput may be too high.
-                query: "sum by (cluster, namespace, job, instance, backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100"
+                query: "sum by (job, instance, backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100"
                 severity: critical
                 for: 1m
               - name: HAProxy server connection errors (v1)
                 description: Too many connection errors to {{ $labels.server }} server (> 100 req/s). Request throughput may be too high.
-                query: "sum by (cluster, namespace, job, instance, server) (rate(haproxy_server_connection_errors_total[1m])) > 100"
+                query: "sum by (job, instance, server) (rate(haproxy_server_connection_errors_total[1m])) > 100"
                 severity: critical
               - name: HAProxy backend max active session
                 description: HAProxy backend {{ $labels.backend }} is reaching session limit (> 80%).
-                query: "((sum by (cluster, namespace, job, instance, backend) (haproxy_backend_current_sessions * 100) / sum by (cluster, namespace, job, instance, backend) (haproxy_backend_limit_sessions))) > 80 and sum by (cluster, namespace, job, instance, backend) (haproxy_backend_limit_sessions) > 0"
+                query: "((sum by (job, instance, backend) (haproxy_backend_current_sessions * 100) / sum by (job, instance, backend) (haproxy_backend_limit_sessions))) > 80 and sum by (job, instance, backend) (haproxy_backend_limit_sessions) > 0"
                 severity: warning
                 for: 2m
               - name: HAProxy pending requests (v1)
                 description: Some HAProxy requests are pending on {{ $labels.backend }} backend
-                query: "sum by (cluster, namespace, job, instance, backend) (haproxy_backend_current_queue) > 0"
+                query: "sum by (job, instance, backend) (haproxy_backend_current_queue) > 0"
                 severity: warning
                 for: 2m
               - name: HAProxy retry high (v1)
                 description: High rate of retry on {{ $labels.backend }} backend
-                query: "sum by (cluster, namespace, job, instance, backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10"
+                query: "sum by (job, instance, backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10"
                 severity: warning
                 for: 2m
               - name: HAProxy server healthcheck failure (v1)
@@ -3916,7 +3916,7 @@ groups:
               #
               - name: HAProxy frontend security blocked requests (v1)
                 description: HAProxy is blocking requests for security reason
-                query: "sum by (cluster, namespace, job, instance, frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10"
+                query: "sum by (job, instance, frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10"
                 severity: warning
                 for: 2m
 
@@ -3934,7 +3934,7 @@ groups:
               #
               - name: Traefik service down
                 description: "All servers of Traefik service {{ $labels.service }} are down"
-                query: "max by (cluster, namespace, job, instance, service) (traefik_service_server_up) == 0"
+                query: "max by (job, instance, service) (traefik_service_server_up) == 0"
                 severity: critical
                 comments: |
                   max keeps one series per service and reads 0 once every server is down. count() counts series, not values,
@@ -3944,14 +3944,14 @@ groups:
               #
               - name: Traefik high HTTP 4xx error rate service
                 description: Traefik service 4xx error rate is above 5%
-                query: 'sum(rate(traefik_service_requests_total{code=~"4.*"}[3m])) by (cluster, namespace, job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (cluster, namespace, job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (cluster, namespace, job, instance, service) > 0'
+                query: 'sum(rate(traefik_service_requests_total{code=~"4.*"}[3m])) by (job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by service (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
               - name: Traefik high HTTP 5xx error rate service
                 description: Traefik service 5xx error rate is above 5%
-                query: 'sum(rate(traefik_service_requests_total{code=~"5.*"}[3m])) by (cluster, namespace, job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (cluster, namespace, job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (cluster, namespace, job, instance, service) > 0'
+                query: 'sum(rate(traefik_service_requests_total{code=~"5.*"}[3m])) by (job, instance, service) / sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) * 100 > 5 and sum(rate(traefik_service_requests_total[3m])) by (job, instance, service) > 0'
                 severity: critical
                 for: 1m
               #
@@ -3983,7 +3983,7 @@ groups:
               #
               - name: Traefik backend down
                 description: "All servers of Traefik backend {{ $labels.backend }} are down"
-                query: "max by (cluster, namespace, job, instance, backend) (traefik_backend_server_up) == 0"
+                query: "max by (job, instance, backend) (traefik_backend_server_up) == 0"
                 severity: critical
                 comments: |
                   max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
@@ -3993,14 +3993,14 @@ groups:
               #
               - name: Traefik high HTTP 4xx error rate backend
                 description: Traefik backend 4xx error rate is above 5%
-                query: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (cluster, namespace, job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (cluster, namespace, job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (cluster, namespace, job, instance, backend) > 0'
+                query: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) > 0'
                 severity: critical
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: Traefik high HTTP 5xx error rate backend
                 description: Traefik backend 5xx error rate is above 5%
-                query: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (cluster, namespace, job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (cluster, namespace, job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (cluster, namespace, job, instance, backend) > 0'
+                query: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (job, instance, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, instance, backend) > 0'
                 severity: critical
                 for: 1m
 
@@ -4197,7 +4197,7 @@ groups:
               #
               - name: Istio Pilot Duplicate Entry
                 description: Istio Pilot has detected {{ $value }} duplicate Envoy cluster(s), indicating misconfigured DestinationRules or ServiceEntries.
-                query: "sum by (cluster, namespace, job) (pilot_duplicate_envoy_clusters{}) > 0"
+                query: "sum by (job) (pilot_duplicate_envoy_clusters{}) > 0"
                 severity: critical
               # istio_build is an info-style gauge whose value is always 1, so it vanishes rather than
               # dropping to 0 when istiod stops. Only absent() detects the outage; istio_build < 1 or
@@ -4212,40 +4212,40 @@ groups:
                   Replace deployment="istio-ingressgateway" and namespace="istio-system" with the names of your ingress gateway deployment.
               - name: Istio Pilot high push error rate
                 description: Number of Istio Pilot push errors is too high (> 5%). Envoy sidecars might have outdated configuration.
-                query: "sum by (cluster, namespace, job) (rate(pilot_xds_push_errors[1m])) / sum by (cluster, namespace, job) (rate(pilot_xds_pushes[1m])) * 100 > 5 and sum by (cluster, namespace, job) (rate(pilot_xds_pushes[1m])) > 0"
+                query: "sum by (job) (rate(pilot_xds_push_errors[1m])) / sum by (job) (rate(pilot_xds_pushes[1m])) * 100 > 5 and sum by (job) (rate(pilot_xds_pushes[1m])) > 0"
                 severity: warning
                 for: 1m
               - name: Istio Mixer Prometheus dispatches low
                 description: Number of Mixer dispatches to Prometheus is too low. Istio metrics might not be being exported properly.
-                query: 'sum by (cluster, namespace, job) (rate(mixer_runtime_dispatches_total{adapter=~"prometheus"}[1m])) < 180'
+                query: 'sum by (job) (rate(mixer_runtime_dispatches_total{adapter=~"prometheus"}[1m])) < 180'
                 severity: warning
                 for: 1m
                 comments: |
                   Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+ (released 2020-11-19). This alert only applies to Istio < 1.8.
               - name: Istio high total request rate
                 description: Global request rate in the service mesh is unusually high ({{ $value | printf "%.2f" }} req/s).
-                query: 'sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) > 1000'
+                query: 'sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 1000'
                 severity: warning
                 for: 2m
                 comments: |
                   Threshold of 1000 req/s is a rough default. Adjust to your expected peak traffic.
               - name: Istio low total request rate
                 description: Global request rate in the service mesh is unusually low ({{ $value | printf "%.2f" }} req/s).
-                query: 'sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) < 100'
+                query: 'sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) < 100'
                 severity: warning
                 for: 2m
                 comments: |
                   Threshold of 100 req/s is a rough default. Adjust to your expected baseline traffic. This alert may fire on startup or low-traffic environments.
               - name: Istio high 4xx error rate
                 description: High percentage of HTTP 4xx responses in Istio ({{ $value | printf "%.1f" }}% > 5%).
-                query: 'sum by (cluster, job) (rate(istio_requests_total{reporter="destination", response_code=~"4.*"}[5m])) / sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
+                query: 'sum by (job) (rate(istio_requests_total{reporter="destination", response_code=~"4.*"}[5m])) / sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
                 severity: warning
                 for: 1m
                 comments: |
                   5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
               - name: Istio high 5xx error rate
                 description: High percentage of HTTP 5xx responses in Istio ({{ $value | printf "%.1f" }}% > 5%).
-                query: 'sum by (cluster, job) (rate(istio_requests_total{reporter="destination", response_code=~"5.*"}[5m])) / sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (cluster, job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
+                query: 'sum by (job) (rate(istio_requests_total{reporter="destination", response_code=~"5.*"}[5m])) / sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
                 severity: warning
                 for: 1m
               - name: Istio high request latency
@@ -4257,7 +4257,7 @@ groups:
                   100ms threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
               - name: Istio latency 99 percentile
                 description: "Istio p99 request latency is {{ $value }}ms (threshold: 1000ms)."
-                query: "histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket[1m])) by (cluster, job, destination_canonical_service, destination_workload_namespace, le)) > 1000"
+                query: "histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket[1m])) by (job, destination_canonical_service, destination_workload_namespace, le)) > 1000"
                 severity: warning
                 for: 1m
                 comments: |
@@ -4612,7 +4612,7 @@ groups:
               #
               - name: Sidekiq scheduling latency too high
                 description: Sidekiq jobs are taking more than 1min to be picked up. Users may be seeing delays in background processing.
-                query: "max by (cluster, namespace, job, instance) (sidekiq_queue_latency_seconds) > 60"
+                query: "max by (job, instance) (sidekiq_queue_latency_seconds) > 60"
                 severity: critical
                 comments: |
                   1 minute is a rough default; acceptable pickup latency depends on the balance between your job production rate and worker capacity — adjust based on your workload.
@@ -5342,7 +5342,7 @@ groups:
                 severity: critical
               - name: Etcd high number of failed GRPC requests critical
                 description: More than 5% GRPC request failure detected in Etcd
-                query: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) > 0.05 and sum(rate(grpc_server_handled_total[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) > 0'
+                query: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0.05 and sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0'
                 severity: critical
                 for: 2m
                 comments: |
@@ -5350,7 +5350,7 @@ groups:
                   responses and are deliberately excluded from the error rate.
               - name: Etcd high number of failed HTTP requests critical
                 description: More than 5% HTTP failure detected in Etcd
-                query: "sum(rate(etcd_http_failed_total[1m])) BY (cluster, namespace, job, method) / sum(rate(etcd_http_received_total[1m])) BY (cluster, namespace, job, method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (cluster, namespace, job, method) > 0"
+                query: "sum(rate(etcd_http_failed_total[1m])) BY (job, method) / sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0"
                 severity: critical
                 for: 2m
                 comments: "These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true."
@@ -5360,7 +5360,7 @@ groups:
                 severity: warning
               - name: Etcd high number of failed GRPC requests warning
                 description: More than 1% GRPC request failure detected in Etcd
-                query: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) > 0.01 and sum(rate(grpc_server_handled_total[1m])) BY (cluster, namespace, job, grpc_service, grpc_method) > 0'
+                query: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0.01 and sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0'
                 severity: warning
                 for: 2m
                 comments: |
@@ -5368,7 +5368,7 @@ groups:
                   responses and are deliberately excluded from the error rate.
               - name: Etcd GRPC requests slow
                 description: GRPC requests slowing down, 99th percentile is over 0.15s
-                query: 'histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket{grpc_method!="Defragment", grpc_type="unary"}[1m])) by (cluster, namespace, job, grpc_service, grpc_method, le)) > 0.15'
+                query: 'histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket{grpc_method!="Defragment", grpc_type="unary"}[1m])) by (job, grpc_service, grpc_method, le)) > 0.15'
                 severity: warning
                 for: 2m
                 comments: |
@@ -5378,7 +5378,7 @@ groups:
               # These rules only apply to etcd < 3.6 serving the v2 API.
               - name: Etcd high number of failed HTTP requests warning
                 description: More than 1% HTTP failure detected in Etcd
-                query: "sum(rate(etcd_http_failed_total[1m])) BY (cluster, namespace, job, method) / sum(rate(etcd_http_received_total[1m])) BY (cluster, namespace, job, method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (cluster, namespace, job, method) > 0"
+                query: "sum(rate(etcd_http_failed_total[1m])) BY (job, method) / sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0"
                 severity: warning
                 for: 2m
                 comments: "These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true."
@@ -5402,7 +5402,7 @@ groups:
                 for: 2m
               - name: Etcd peer communication failures
                 description: Etcd member is experiencing more than 0.01 failed peer sends per second to peer {{ $labels.To }}, which usually indicates the member is unreachable or network-partitioned.
-                query: "sum(rate(etcd_network_peer_sent_failures_total[1m])) by (cluster, namespace, job, To) > 0.01"
+                query: "sum(rate(etcd_network_peer_sent_failures_total[1m])) by (job, To) > 0.01"
                 severity: warning
                 for: 2m
               #
@@ -5515,7 +5515,7 @@ groups:
                 for: 5m
               - name: OpenStack Nova instances in ERROR state
                 description: "{{ $value }} Nova instances are in ERROR state"
-                query: 'sum by (cluster, namespace, job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
+                query: 'sum by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
                 severity: warning
                 for: 5m
               - name: OpenStack Cinder volumes in error state
@@ -5953,7 +5953,7 @@ groups:
               # HTTP request handling
               - name: GitLab high HTTP error rate
                 description: "GitLab is returning more than 5% HTTP 5xx errors."
-                query: 'sum by (cluster, namespace, job) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (cluster, namespace, job) (rate(http_requests_total[5m])) * 100 > 5 and sum by (cluster, namespace, job) (rate(http_requests_total[5m])) > 0'
+                query: 'sum by (job) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (job) (rate(http_requests_total[5m])) * 100 > 5 and sum by (job) (rate(http_requests_total[5m])) > 0'
                 severity: critical
                 for: 5m
                 comments: |
@@ -5962,7 +5962,7 @@ groups:
               # Puma web server
               - name: GitLab high HTTP request latency
                 description: "GitLab p95 HTTP request latency is above 10 seconds."
-                query: "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (cluster, namespace, job, le)) > 10"
+                query: "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (job, le)) > 10"
                 severity: warning
                 for: 5m
                 comments: |
@@ -5978,7 +5978,7 @@ groups:
                   A sustained failure rate indicates background processing issues.
               - name: GitLab Sidekiq queue too large
                 description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit."
-                query: "sum by (cluster, namespace, job) (sidekiq_running_jobs) >= sum by (cluster, namespace, job) (sidekiq_concurrency) * 0.9"
+                query: "sum by (job) (sidekiq_running_jobs) >= sum by (job) (sidekiq_concurrency) * 0.9"
                 severity: warning
                 for: 10m
                 comments: |
@@ -5986,7 +5986,7 @@ groups:
                   Consider scaling Sidekiq workers or increasing concurrency.
               - name: GitLab Sidekiq high job completion time
                 description: "More than 5% of observed GitLab Sidekiq jobs take longer than 300 seconds ({{ $value }}%)."
-                query: '100 * (sum by (cluster, namespace, job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (cluster, namespace, job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="300"}[5m]))) / sum by (cluster, namespace, job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
+                query: '100 * (sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="300"}[5m]))) / sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
                 severity: warning
                 for: 10m
                 comments: |
@@ -5995,7 +5995,7 @@ groups:
                   This rule measures the percentage of completed jobs above that boundary, not an interpolated p95.
               - name: GitLab Sidekiq high queue latency
                 description: "More than 5% of observed GitLab Sidekiq queue waits take longer than 60 seconds ({{ $value }}%)."
-                query: '100 * (sum by (cluster, namespace, job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum by (cluster, namespace, job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="60"}[5m]))) / sum by (cluster, namespace, job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
+                query: '100 * (sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="60"}[5m]))) / sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
                 severity: warning
                 for: 5m
                 comments: |
@@ -6006,7 +6006,7 @@ groups:
               # Database connection pool
               - name: GitLab CI pipeline creation slow
                 description: "GitLab CI pipeline creation p95 latency is above 30 seconds."
-                query: "histogram_quantile(0.95, sum(rate(gitlab_ci_pipeline_creation_duration_seconds_bucket[5m])) by (cluster, namespace, job, le)) > 30"
+                query: "histogram_quantile(0.95, sum(rate(gitlab_ci_pipeline_creation_duration_seconds_bucket[5m])) by (job, le)) > 30"
                 severity: warning
                 for: 5m
                 comments: |
@@ -6026,7 +6026,7 @@ groups:
               # Application version / deployment
               - name: GitLab version mismatch
                 description: "Multiple GitLab versions are running across the fleet."
-                query: 'count by (cluster, namespace) (count by (cluster, namespace, version) (gitlab_build_info)) > 1'
+                query: 'count(count by (version) (gitlab_build_info)) > 1'
                 severity: warning
                 comments: |
                   This may happen during a rolling deployment. If it persists, investigate incomplete upgrades.
@@ -6038,7 +6038,7 @@ groups:
                 for: 10m
               - name: GitLab Sidekiq queue not draining
                 description: GitLab Sidekiq queue {{ $labels.name }} has had a persistent backlog of {{ $value }} jobs for 30 minutes, suggesting a stuck or crashed worker class rather than transient load.
-                query: "sum by (cluster, namespace, job, name) (sidekiq_queue_size) > 0"
+                query: "sum by (job, name) (sidekiq_queue_size) > 0"
                 severity: warning
                 for: 30m
               #
@@ -6062,7 +6062,7 @@ groups:
               #
               - name: GitLab Workhorse high error rate
                 description: "GitLab Workhorse is returning more than 10% HTTP 5xx errors."
-                query: 'sum by (cluster, namespace, job) (rate(gitlab_workhorse_http_request_duration_seconds_count{code=~"5.."}[5m])) / sum by (cluster, namespace, job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) * 100 > 10 and sum by (cluster, namespace, job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) > 0'
+                query: 'sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count{code=~"5.."}[5m])) / sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) * 100 > 10 and sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) > 0'
                 severity: critical
                 for: 5m
                 comments: |
@@ -6070,7 +6070,7 @@ groups:
                   Threshold from GitLab Omnibus default rules: 10% for high-traffic instances.
               - name: GitLab Workhorse high latency
                 description: "GitLab Workhorse p95 request latency is above 10 seconds."
-                query: "histogram_quantile(0.95, sum(rate(gitlab_workhorse_http_request_duration_seconds_bucket[5m])) by (cluster, namespace, job, le)) > 10"
+                query: "histogram_quantile(0.95, sum(rate(gitlab_workhorse_http_request_duration_seconds_bucket[5m])) by (job, le)) > 10"
                 severity: warning
                 for: 5m
                 comments: |
@@ -6102,7 +6102,7 @@ groups:
               #
               - name: GitLab Gitaly resource exhausted
                 description: "Gitaly is returning ResourceExhausted errors, indicating overload ({{ $value }}%)."
-                query: 'sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
+                query: 'sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
                 severity: critical
                 for: 5m
                 comments: |
@@ -6118,7 +6118,7 @@ groups:
                   Check Gitaly service health and logs.
               - name: GitLab Gitaly high gRPC error rate
                 description: "Gitaly is returning more than 5% gRPC errors."
-                query: 'sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum by (cluster, namespace, job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
+                query: 'sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -6127,7 +6127,7 @@ groups:
                   job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
               - name: GitLab Gitaly high RPC latency
                 description: "Gitaly p95 unary RPC latency exceeds 1 second ({{ $value }}s)."
-                query: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (cluster, namespace, job, instance, le)) > 1'
+                query: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (job, instance, le)) > 1'
                 severity: warning
                 for: 5m
                 comments: |
@@ -6167,7 +6167,7 @@ groups:
                   0.05/s is a rough default; absolute dead-letter volume scales with your overall task throughput — adjust based on your workload.
               - name: Spinnaker polling monitor items over threshold
                 description: "Igor polling monitor {{ $labels.monitor }} for {{ $labels.partition }} has exceeded its item threshold, preventing pipeline triggers."
-                query: 'sum by (cluster, namespace, job, monitor, partition) (pollingMonitor_itemsOverThreshold) > 0'
+                query: 'sum by (job, monitor, partition) (pollingMonitor_itemsOverThreshold) > 0'
                 severity: critical
                 for: 5m
                 comments: |
@@ -6686,13 +6686,13 @@ groups:
               #
               - name: Keycloak no successful logins
                 description: "No successful logins in realm {{ $labels.realm }} for the last 15 minutes."
-                query: 'sum by (cluster, namespace, job, realm) (rate(keycloak_logins_total[15m])) == 0 and (sum by (cluster, namespace, job, realm) (rate(keycloak_logins_total[15m])) + sum by (cluster, namespace, job, realm) (rate(keycloak_failed_login_attempts_total[15m]))) > 0'
+                query: 'sum by (job, realm) (rate(keycloak_logins_total[15m])) == 0 and (sum by (job, realm) (rate(keycloak_logins_total[15m])) + sum by (job, realm) (rate(keycloak_failed_login_attempts_total[15m]))) > 0'
                 severity: critical
                 for: 5m
                 comments: Only fires when login attempts exist but none succeed — may indicate an authentication outage.
               - name: Keycloak high login failure rate
                 description: "More than 5% of login attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%)."
-                query: '(sum by (cluster, namespace, job, realm) (rate(keycloak_failed_login_attempts_total[5m])) / (sum by (cluster, namespace, job, realm) (rate(keycloak_logins_total[5m])) + sum by (cluster, namespace, job, realm) (rate(keycloak_failed_login_attempts_total[5m])))) * 100 > 5 and (sum by (cluster, namespace, job, realm) (rate(keycloak_logins_total[5m])) + sum by (cluster, namespace, job, realm) (rate(keycloak_failed_login_attempts_total[5m]))) > 0'
+                query: '(sum by (job, realm) (rate(keycloak_failed_login_attempts_total[5m])) / (sum by (job, realm) (rate(keycloak_logins_total[5m])) + sum by (job, realm) (rate(keycloak_failed_login_attempts_total[5m])))) * 100 > 5 and (sum by (job, realm) (rate(keycloak_logins_total[5m])) + sum by (job, realm) (rate(keycloak_failed_login_attempts_total[5m]))) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -6700,25 +6700,25 @@ groups:
                   A spike in failed logins may indicate a brute-force attack or misconfigured client.
               - name: Keycloak high token refresh error rate
                 description: "More than 10% of token refresh attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%)."
-                query: '(sum by (cluster, namespace, job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) / sum by (cluster, namespace, job, realm) (rate(keycloak_refresh_tokens_total[5m]))) * 100 > 10 and sum by (cluster, namespace, job, realm) (rate(keycloak_refresh_tokens_total[5m])) > 0'
+                query: '(sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) / sum by (job, realm) (rate(keycloak_refresh_tokens_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_refresh_tokens_total[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold of 10% is a rough default. High refresh token errors may indicate expired sessions or token store issues.
               - name: Keycloak high code-to-token exchange error rate
                 description: "More than 10% of code-to-token exchanges are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%)."
-                query: '(sum by (cluster, namespace, job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) / sum by (cluster, namespace, job, realm) (rate(keycloak_code_to_tokens_total[5m]))) * 100 > 10 and sum by (cluster, namespace, job, realm) (rate(keycloak_code_to_tokens_total[5m])) > 0'
+                query: '(sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) / sum by (job, realm) (rate(keycloak_code_to_tokens_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_code_to_tokens_total[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold of 10% is a rough default. Code-to-token failures may indicate misconfigured OAuth clients or replay attacks.
               - name: Keycloak high registration failure rate
                 description: "More than 10% of registration attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%)."
-                query: '(sum by (cluster, namespace, job, realm) (rate(keycloak_registrations_errors_total[5m])) / sum by (cluster, namespace, job, realm) (rate(keycloak_registrations_total[5m]))) * 100 > 10 and sum by (cluster, namespace, job, realm) (rate(keycloak_registrations_total[5m])) > 0'
+                query: '(sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) / sum by (job, realm) (rate(keycloak_registrations_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_registrations_total[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: Threshold of 10% is a rough default.
               - name: Keycloak slow request response time
                 description: "Keycloak {{ $labels.method }} requests are taking more than 2 seconds on average."
-                query: 'sum by (cluster, namespace, job, method) (rate(keycloak_request_duration_sum[5m])) / sum by (cluster, namespace, job, method) (rate(keycloak_request_duration_count[5m])) > 2000 and sum by (cluster, namespace, job, method) (rate(keycloak_request_duration_count[5m])) > 0'
+                query: 'sum by (job, method) (rate(keycloak_request_duration_sum[5m])) / sum by (job, method) (rate(keycloak_request_duration_count[5m])) > 2000 and sum by (job, method) (rate(keycloak_request_duration_count[5m])) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -7086,7 +7086,7 @@ groups:
               #
               - name: Ceph OSD down (>= 10%)
                 description: "{{ $value | humanize }}% of OSDs are down on the cluster, exceeding the safe threshold and putting data availability at risk."
-                query: "count by (cluster, namespace, job) (ceph_osd_up == 0) / count by (cluster, namespace, job) (ceph_osd_up) * 100 >= 10"
+                query: "count by (job) (ceph_osd_up == 0) / count by (job) (ceph_osd_up) * 100 >= 10"
                 severity: critical
               - name: Ceph PG down
                 description: Some Ceph placement groups are down. Please ensure that all the data are available.
@@ -7094,7 +7094,7 @@ groups:
                 severity: critical
               - name: Ceph monitor quorum at risk
                 description: Ceph monitor quorum is at the minimum required to stay operational; losing one more monitor will make the cluster inoperable for all clients.
-                query: '(ceph_health_detail{name="MON_DOWN"} == 1) * on(cluster, namespace, job) group_right() (count by (cluster, namespace, job) (ceph_mon_quorum_status == 1) == bool (floor(count by (cluster, namespace, job) (ceph_mon_metadata) / 2) + 1)) == 1'
+                query: '(ceph_health_detail{name="MON_DOWN"} == 1) * on(job) group_right() (count by (job) (ceph_mon_quorum_status == 1) == bool (floor(count by (job) (ceph_mon_metadata) / 2) + 1)) == 1'
                 severity: critical
                 for: 1m
               - name: Ceph OSD Down
@@ -7104,7 +7104,7 @@ groups:
                 for: 5m
               - name: Ceph monitor down
                 description: One or more Ceph monitors are down while quorum is still intact; losing an additional monitor would make the cluster inoperable.
-                query: "count by (cluster, namespace, job) (ceph_mon_quorum_status == 0) <= (count by (cluster, namespace, job) (ceph_mon_metadata) - floor(count by (cluster, namespace, job) (ceph_mon_metadata) / 2 + 1))"
+                query: "count by (job) (ceph_mon_quorum_status == 0) <= (count by (job) (ceph_mon_metadata) - floor(count by (job) (ceph_mon_metadata) / 2 + 1))"
                 severity: warning
                 for: 2m
               #
@@ -7693,7 +7693,7 @@ groups:
                 comments: Fires when more than 80% of the account's droplet limit is in use.
               - name: DigitalOcean monthly spend high
                 description: Estimated total DigitalOcean monthly cost (droplets + volumes + snapshots) is {{ $value }} USD, above the $100 budget threshold.
-                query: "sum by (cluster, namespace, job, instance) (digitalocean_droplet_price_monthly) + sum by (cluster, namespace, job, instance) (digitalocean_volume_size_bytes) / 1024 / 1024 / 1024 / 10 + sum by (cluster, namespace, job, instance) (digitalocean_snapshot_size_bytes) / 1024 / 1024 / 1024 / 20 > 100"
+                query: "sum by (job, instance) (digitalocean_droplet_price_monthly) + sum by (job, instance) (digitalocean_volume_size_bytes) / 1024 / 1024 / 1024 / 10 + sum by (job, instance) (digitalocean_snapshot_size_bytes) / 1024 / 1024 / 1024 / 20 > 100"
                 severity: warning
                 comments: The $100 threshold is an arbitrary default. Adjust based on your budget.
 
@@ -7906,7 +7906,7 @@ groups:
               #
               - name: Thanos Sidecar No Connection To Started Prometheus
                 description: "Thanos Sidecar {{$labels.instance}} is unhealthy."
-                query: 'thanos_sidecar_prometheus_up == 0 and on (cluster, namespace, pod) prometheus_tsdb_data_replay_duration_seconds != 0'
+                query: 'thanos_sidecar_prometheus_up == 0 and on (namespace, pod) prometheus_tsdb_data_replay_duration_seconds != 0'
                 severity: critical
                 for: 5m
               #
@@ -8239,7 +8239,7 @@ groups:
                 for: 15m
               - name: Cortex KV store failure
                 description: Cortex {{ $labels.pod }} is failing to talk to the ring KV store {{ $labels.kv_name }} (etcd/consul/memberlist), which ring-based components rely on to coordinate.
-                query: '(sum by (cluster, namespace, job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (cluster, namespace, job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (cluster, namespace, job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
+                query: '(sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
                 severity: critical
                 for: 5m
               - name: Cortex query-scheduler queries stuck
@@ -8371,19 +8371,19 @@ groups:
                 severity: critical
               - name: Tempo no tenant index builders
                 description: No tenant index builders for tenant {{ $labels.tenant }}. Tenant index will quickly become stale.
-                query: sum by (cluster, namespace, tenant) (tempodb_blocklist_tenant_index_builder) == 0 and on(cluster, namespace) max by (cluster, namespace) (tempodb_blocklist_length) > 0
+                query: sum by (tenant) (tempodb_blocklist_tenant_index_builder) == 0 and on() max(tempodb_blocklist_length) > 0
                 severity: critical
                 for: 5m
               - name: Tempo tenant index too old
                 description: Tenant index for {{ $labels.tenant }} is {{ $value }}s old.
-                query: max by (cluster, namespace, tenant) (tempodb_blocklist_tenant_index_age_seconds) > 600
+                query: max by (tenant) (tempodb_blocklist_tenant_index_age_seconds) > 600
                 severity: critical
                 for: 5m
                 comments: |
                   Threshold of 600s (10 minutes). Adjust based on your tenant index build interval.
               - name: Tempo block list rising quickly
                 description: Tempo blocklist length is up {{ printf "%.0f" $value }}% over the last 7 days. Consider scaling compactors.
-                query: (avg by (cluster, namespace) (tempodb_blocklist_length) / avg by (cluster, namespace) (tempodb_blocklist_length offset 7d) - 1) * 100 > 40 and avg by (cluster, namespace) (tempodb_blocklist_length offset 7d) > 0
+                query: (avg(tempodb_blocklist_length) / avg(tempodb_blocklist_length offset 7d) - 1) * 100 > 40 and avg(tempodb_blocklist_length offset 7d) > 0
                 severity: critical
                 for: 15m
                 comments: |
@@ -9341,7 +9341,7 @@ groups:
               #
               - name: LiteLLM provider spend over budget
                 description: "Cumulative spend for an LLM provider has exceeded the daily budget threshold. Replace the regex `(claude-|anthropic/).*` with your provider's model-name pattern. Useful as a soft-warning when `provider_budget_config` hard-cap is unavailable or disabled."
-                query: 'sum by (cluster, namespace, job) (increase(litellm_spend_metric_total{model=~"(claude-|anthropic/).*"}[24h])) > 1'
+                query: 'sum by (job) (increase(litellm_spend_metric_total{model=~"(claude-|anthropic/).*"}[24h])) > 1'
                 severity: warning
                 for: 5m
                 comments: |
@@ -9353,14 +9353,14 @@ groups:
               #
               - name: LiteLLM proxy failed requests rate high
                 description: "LiteLLM proxy is returning failed responses to clients (>5% error rate over 5min). Investigate downstream LLM provider availability or auth issues."
-                query: 'sum by (cluster, namespace, job) (rate(litellm_proxy_failed_requests_metric_total[5m])) / sum by (cluster, namespace, job) (rate(litellm_proxy_total_requests_metric_total[5m])) > 0.05'
+                query: 'sum by (job) (rate(litellm_proxy_failed_requests_metric_total[5m])) / sum by (job) (rate(litellm_proxy_total_requests_metric_total[5m])) > 0.05'
                 severity: warning
                 for: 10m
                 comments: |
                   5% threshold is a rough default; failures mix downstream provider outages (infra-side) with client-side auth/quota issues, and baselines vary by which LLM provider/model you route to — adjust based on your baseline.
               - name: LiteLLM request latency p95 high
                 description: "LiteLLM request total latency p95 exceeds 10 seconds over 5min. Check downstream LLM provider response-times and proxy queue-depth."
-                query: 'histogram_quantile(0.95, sum(rate(litellm_request_total_latency_metric_bucket[5m])) by (cluster, namespace, job, le)) > 10'
+                query: 'histogram_quantile(0.95, sum(rate(litellm_request_total_latency_metric_bucket[5m])) by (job, le)) > 10'
                 severity: warning
                 for: 10m
                 comments: |

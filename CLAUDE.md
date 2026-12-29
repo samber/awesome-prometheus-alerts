@@ -386,9 +386,10 @@ These are the most frequent issues raised during code review on this repo:
 - Prefer symptom-based alerts over cause-based alerts to reduce alert fatigue. Example: "service is unreachable" is better than "specific internal counter changed". Metrics like heap object count, allocation rate, or free heap slots are causes, not symptoms — prefer GC duration, latency, or error rate alerts instead.
 - Don't add unnecessary aggregation (`avg()`, `avg_over_time()`) on metrics that are local to a single node/instance. Only aggregate when the alert is cluster-wide.
 - Report each deployment on its own. The same exporter often runs in several jobs, clusters or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
-  - Give every aggregation a `by()`, and start it with `cluster, namespace, job`. A label missing from a setup groups as empty, so it costs nothing.
+  - Give every aggregation a `by()`, and start it with `job`.
+  - Do not add `cluster` or `namespace` for a tool that can run outside Kubernetes. Add them only for Kubernetes-only tools (kube-state-metrics, Cilium, cert-manager...), as `cluster, namespace, job`.
   - Add `instance` when each instance stands alone: databases, proxies, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
-  - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`). Drop `namespace` when it names the monitored workload rather than the deployment (`istio_requests_total`).
+  - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
   - Put the same labels in every `on()`. Otherwise two replica sets both named `rs0` abort the rule with `many-to-many matching not allowed`.
   - Never use `count(...) or vector(0)` to detect a missing member: `vector(0)` carries no labels, so it cannot name the deployment. Use `group by (<labels>) (x) unless group by (<labels>) (x{role="master"})`.
   - Skip these labels only when the grouping label is already globally unique, e.g. a Cloudflare `zone`.
@@ -401,7 +402,7 @@ These are the most frequent issues raised during code review on this repo:
 - For projection alerts ("resource X exhausted in N days", typically `predict_linear()`), fit the trend over a multi-day range window (e.g. `[3d]`/`[7d]`), not hours — a short window lets a transient spike or a daily cycle dominate the slope and produce wild over/under-estimates. And set the lead time generously: project at least 4 days ahead of the critical point (e.g. `predict_linear(node_filesystem_avail_bytes[3d], 4 * 24 * 3600) < 0`), so a breach forecast landing on a weekend or public holiday still surfaces while the team is around to act.
 - Remove unnecessary label filters (e.g., `job="cassandra"` or `cluster=~".*"`) that add noise without value.
 - Verify comparison operators match the intent — e.g., "high snapshot count" must use `> N`, not `< N`.
-- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (cluster, namespace, job, instance, service) (traefik_service_server_up) == 0`.
+- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (job, instance, service) (traefik_service_server_up) == 0`.
 - When dividing counters (e.g., error rate = errors / total), guard against division by zero with `and total > 0` or filter appropriately. This is the most common issue in new PRs — check every ratio query.
 - Filter out system/template databases explicitly in DB queries (e.g., PostgreSQL: add `datid!="0"` alongside `datname!~"template.*|postgres"`).
 - Never use `rate()` on a gauge metric — use `deriv()` instead. `rate()` is for monotonically increasing counters only.
