@@ -392,11 +392,15 @@ These are the most frequent issues raised during code review on this repo:
 - Prefer symptom-based alerts over cause-based alerts to reduce alert fatigue. Example: "service is unreachable" is better than "specific internal counter changed". Metrics like heap object count, allocation rate, or free heap slots are causes, not symptoms — prefer GC duration, latency, or error rate alerts instead.
 - Don't add unnecessary aggregation (`avg()`, `avg_over_time()`) on metrics that are local to a single node/instance. Only aggregate when the alert is cluster-wide.
 - Report each deployment on its own. The same exporter often runs in several jobs or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
+  - Map the layers first: one Prometheus server scrapes several jobs, a job several instances, and an instance may report several nodes (e.g. postgres_exporter watching several PostgreSQL nodes).
+  - Count service discovery as one more layer of abstraction and aggregation: it chooses which targets share a `job`, and relabeling can rewrite `job` and `instance`.
+  - Name the observed object (cluster, pool, node), then group by the labels that identify it: `job`, `instance`, node label. Adapt to each exporter and each question.
   - Give every aggregation a `by()`, and start it with `job`.
   - Never group or join by any label (e.g. `namespace`, `pod`) unless the exporter sets it on that very metric, even for Kubernetes-only tools. Check its docs or source. Only exceptions: `job` and `instance`, which Prometheus always sets.
   - Keep the identity labels the exporter sets itself: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
-  - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
+  - Embedded exporter: expect one node per instance most of the time, so `(job, instance)` identifies the node.
+  - Standalone exporter: check whether one instance reports several nodes. If so, `instance` names the exporter: add the node label the exporter sets, e.g. `server`.
   - Add `instance` when each instance stands alone: databases, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
   - Sum the replicas of a proxy (HAProxy, Nginx, Traefik): group by `job` and the pool name (`backend`, `proxy`, `service`, `host`), never `instance`, except if you want to measure a single proxy metric.
   - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
