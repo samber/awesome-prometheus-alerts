@@ -244,13 +244,13 @@ standalone exporter drops the service series without exposing a reachability met
 - Alert when a service metric seen recently is gone from a deployment:
 
   ```promql
-  group by (cluster, namespace, job) (present_over_time(etcd_server_has_leader[1d]))
-  unless on (cluster, namespace, job)
-  group by (cluster, namespace, job) (etcd_server_has_leader)
+  group by (job) (present_over_time(etcd_server_has_leader[1d]))
+  unless on (job)
+  group by (job) (etcd_server_has_leader)
   ```
 
-- Group by `(cluster, namespace, job)`, never by `instance`: pod IPs change on every reschedule, so a
-  per-instance presence check fires on normal cloud churn.
+- Group by `job`, never by `instance`: pod IPs change on every reschedule, so a per-instance presence check fires
+  on normal cloud churn.
 - Use the same service metric on both sides, never `up`: a standalone exporter keeps `up == 1` while the
   service series vanish.
 - State in `comments:` that the alert resolves itself once the outage outlasts the `[1d]` window.
@@ -258,8 +258,8 @@ standalone exporter drops the service series without exposing a reachability met
   name as a knob in `comments:`.
 
 Why it works: `present_over_time()` remembers which deployments emitted the metric, so a vanished deployment
-appears in the difference without naming its `job`. A label missing from a setup (e.g. `cluster`) groups as
-empty on both sides, so the join still matches.
+appears in the difference without hard-coding its `job`. Prometheus sets `job` on every scraped series, so the join
+works in any setup.
 
 ### Version differences
 
@@ -385,9 +385,9 @@ These are the most frequent issues raised during code review on this repo:
 ### Query design
 - Prefer symptom-based alerts over cause-based alerts to reduce alert fatigue. Example: "service is unreachable" is better than "specific internal counter changed". Metrics like heap object count, allocation rate, or free heap slots are causes, not symptoms — prefer GC duration, latency, or error rate alerts instead.
 - Don't add unnecessary aggregation (`avg()`, `avg_over_time()`) on metrics that are local to a single node/instance. Only aggregate when the alert is cluster-wide.
-- Report each deployment on its own. The same exporter often runs in several jobs, clusters or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
+- Report each deployment on its own. The same exporter often runs in several jobs or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
   - Give every aggregation a `by()`, and start it with `job`.
-  - Add `namespace` or `cluster` only when the exporter sets it on that very metric, checked in its docs or source. Otherwise it depends on the scrape config, even for Kubernetes-only tools.
+  - Never group or join by a label that only the scrape config provides (`cluster`, `namespace`, `pod`...), even for Kubernetes-only tools. Only `job` and `instance` always exist. Use any other label only when the exporter sets it on that very metric, checked in its docs or source.
   - Keep the identity labels the exporter sets itself: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
   - Add `server` when one exporter process can watch several servers, so `instance` names the exporter and not the node.
