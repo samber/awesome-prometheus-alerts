@@ -3144,13 +3144,16 @@ groups:
           - name: rabbitmq/rabbitmq-prometheus
             slug: rabbitmq-exporter
             doc_url: https://github.com/rabbitmq/rabbitmq-prometheus
+            comments: |
+              Cluster-wide rules group by rabbitmq_cluster, joined from rabbitmq_identity_info.
+              Give each cluster its own cluster_name, otherwise two clusters under one job are merged.
             rules:
               #
               # Availability
               #
               - name: RabbitMQ node down
                 description: Less than 3 nodes running in RabbitMQ cluster
-                query: "sum by (job) (rabbitmq_build_info) < 3"
+                query: 'count by (job, rabbitmq_cluster) (rabbitmq_identity_info) < 3'
                 severity: critical
                 for: 1m
                 comments: |
@@ -3192,7 +3195,7 @@ groups:
                   1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
               - name: RabbitMQ high connection churn
                 description: "{{ $value | humanizePercentage }} of RabbitMQ connections are being opened or closed per second, indicating clients use short-lived connections instead of long-lived ones, which wastes CPU and file descriptors."
-                query: "(sum by (job) (rate(rabbitmq_connections_closed_total[5m])) + sum by (job) (rate(rabbitmq_connections_opened_total[5m]))) / sum by (job) (rabbitmq_connections) > 0.1 and sum by (job) (rabbitmq_connections) >= 100"
+                query: '(sum by (job, rabbitmq_cluster) (rate(rabbitmq_connections_closed_total[5m]) * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) + sum by (job, rabbitmq_cluster) (rate(rabbitmq_connections_opened_total[5m]) * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) / sum by (job, rabbitmq_cluster) (rabbitmq_connections * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 0.1 and sum by (job, rabbitmq_cluster) (rabbitmq_connections * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) >= 100'
                 severity: warning
                 for: 10m
               #
@@ -3207,19 +3210,19 @@ groups:
                   1m delay allows a restart without triggering an alert.
               - name: RabbitMQ instances different versions
                 description: Running different version of RabbitMQ in the same cluster, can lead to failure.
-                query: "count by (job) (count(rabbitmq_build_info) by (job, rabbitmq_version)) > 1"
+                query: 'count by (job, rabbitmq_cluster) (count by (job, rabbitmq_cluster, rabbitmq_version) (rabbitmq_build_info * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) > 1'
                 severity: warning
                 for: 1h
               - name: RabbitMQ too many ready messages
                 description: RabbitMQ too many ready messages on queue {{ $labels.queue }} ({{ $value }})
-                query: "sum(rabbitmq_queue_messages_ready) BY (job, queue) > 1000"
+                query: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_ready * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
                 severity: warning
                 for: 1m
                 comments: |
                   1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput — adjust based on your workload.
               - name: RabbitMQ too many unack messages
                 description: Too many unacknowledged messages on queue {{ $labels.queue }} ({{ $value }})
-                query: "sum(rabbitmq_queue_messages_unacked) BY (job, queue) > 1000"
+                query: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_unacked * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
                 severity: warning
                 for: 1m
                 comments: |

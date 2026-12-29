@@ -61,6 +61,9 @@ in the order of their exporters in `_data/rules.yml`:
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
   `status_codes` has `code` and `node_name`, `requests` only `node_name`.
+- [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
+  `rabbitmq_identity_info` is 1 on every node and is the metric carrying `rabbitmq_cluster`, so cluster-wide
+  rules join on it.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
   the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
   `upstream_rq_completed` does not have.
