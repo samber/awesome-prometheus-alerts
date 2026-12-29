@@ -296,6 +296,8 @@ Reuse these verbatim where they apply, instead of rewording:
 
 All rule changes go in `_data/rules.yml`, following the field order and patterns in "Rules YAML Structure" and "YAML Authoring Conventions" above, validated per "Query Validation" and cross-checked against "Common Review Pitfalls" below. Never modify files in `dist/` — they are auto-generated on merge.
 
+Every new exporter block ships with its Docker Compose stack in the same PR, except for a SaaS platform. See "Exporter Fixtures" below.
+
 When a rule change adds a `test/<service>.test.yml` fixture, document its producer contract in `test/README.md`:
 
 - Insert the entry at the position of its exporter in `_data/rules.yml` (category, then service, then exporter order). Example: `mysqld_exporter` (MySQL) goes between `dcgm-exporter` (NVIDIA GPU, an earlier category) and `CloudNativePG` (same category, listed after MySQL).
@@ -306,12 +308,17 @@ When a rule change adds a `test/<service>.test.yml` fixture, document its produc
 `test/fixtures/<service>/<exporter>/docker-compose.yml` runs the real service with its real exporter. Scrape it to
 prove that the metric and label names of a query exist: the synthetic samples of `test/*.test.yml` cannot.
 
+### When to add one
+
+- Add a stack for every new exporter, in the PR that adds its block to `_data/rules.yml`.
+- Skip a SaaS platform that exposes the metrics itself: it is too hard to emulate. State in the PR how the metric names were checked instead.
+- Skip exporters that only run inside Kubernetes (e.g. Karpenter, Cilium, Istio): they have no fixture yet.
+
 ### Layout
 
 - Name `<service>` with the logo slug rule (see "Naming fields"), e.g. `host-and-hardware`. Use the exporter `slug` unchanged for `<exporter>`.
 - Keep each folder self-contained: repeat YAML between sibling exporters, never share a base file. Put config files next to `docker-compose.yml`.
 - Set the top-level `name:` to `<service>-<exporter>`. Without it, every `embedded-exporter` folder shares one Compose project.
-- Skip exporters that only run inside Kubernetes (e.g. Karpenter, Cilium, Istio): they have no fixture yet.
 
 ### Ports
 
