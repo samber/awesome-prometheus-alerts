@@ -124,6 +124,10 @@ in the order of their exporters in `_data/rules.yml`:
   cloud provider errors are counted per `controller`, `method`, `provider`, `error` and
   `nodepool`, and `Cluster.Synced()` sets `karpenter_cluster_state_synced` to 1 or 0 with no labels.
   `NodeClaimNotFoundError` and `InsufficientCapacityError` stay quiet.
+- [flux2-monitoring-example kube-state-metrics-config.yaml, lines 77–95](https://github.com/fluxcd/flux2-monitoring-example/blob/7ab65dc8b90f7a6751d88f18bbb4e1bee33bf334/monitoring/controllers/kube-prometheus-stack/kube-state-metrics-config.yaml#L77-L95)
+  and [source-controller v1.10.3 gitrepository_controller.go, lines 239–241](https://github.com/fluxcd/source-controller/blob/v1.10.3/internal/controller/gitrepository_controller.go#L239-L241):
+  `gotk_resource_info` is always 1 and carries the state in its `ready` label, so a state change ends one series
+  and starts another. A source that succeeds is checked again only after its `spec.interval`.
 - [GitLab 19.4.0 server_metrics.rb, lines 14–41](https://gitlab.com/gitlab-org/gitlab/-/blob/v19.4.0/lib/gitlab/sidekiq_middleware/server_metrics.rb#L14-41):
   the largest finite completion and queue-duration buckets are 300 and 60 seconds.
   The rules use a strict greater-than-5% tail-event policy above those boundaries, not
