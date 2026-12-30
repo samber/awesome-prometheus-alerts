@@ -3,7 +3,7 @@ name: apache-spark-spark-prometheus
 # Master, worker and driver serve their own metrics. The driver also serves those of the executors.
 services:
   master:
-    image: spark:4.3.0-java21-scala
+    image: spark:latest
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     environment:
       SPARK_DAEMON_MEMORY: 256m
@@ -14,7 +14,7 @@ services:
     restart: on-failure
 
   worker:
-    image: spark:4.3.0-java21-scala
+    image: spark:latest
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://master:7077
     environment:
       SPARK_DAEMON_MEMORY: 256m
@@ -30,7 +30,7 @@ services:
 
   # A long-running application: without one there are no driver or executor metrics.
   driver:
-    image: spark:4.3.0-java21-scala
+    image: spark:latest
     hostname: driver
     command: >
       /opt/spark/bin/spark-shell

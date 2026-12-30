@@ -1,6 +1,6 @@
 # No public image exists. The v1.0.0 release (2016) has no mongodb_up metric: build master at its last commit (2018).
-FROM golang:1.27 AS build
-ADD https://github.com/dcu/mongodb_exporter.git#8f53431089a13bc46f4f86533451c01b60582478 /src
+FROM golang:latest AS build
+ADD https://github.com/dcu/mongodb_exporter.git#master /src
 WORKDIR /src
 # The repository predates Go modules: pin the revisions of its glide.lock.
 RUN go mod init github.com/dcu/mongodb_exporter \
@@ -15,6 +15,6 @@ RUN go mod init github.com/dcu/mongodb_exporter \
     && go mod tidy \
     && CGO_ENABLED=0 go build -o /mongodb_exporter .
 
-FROM debian:13
+FROM debian:latest
 COPY --from=build /mongodb_exporter /usr/local/bin/mongodb_exporter
 ENTRYPOINT ["mongodb_exporter"]

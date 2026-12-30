@@ -3,12 +3,12 @@ name: clickhouse-embedded-exporter
 # Two replicas and Keeper: the replication metrics need them.
 services:
   keeper:
-    image: clickhouse/clickhouse-keeper:26.12.10.4
+    image: clickhouse/clickhouse-keeper:latest
     volumes:
       - ./keeper.xml:/etc/clickhouse-keeper/keeper_config.d/fixture.xml:ro
 
   clickhouse1:
-    image: clickhouse/clickhouse-server:26.12.10.4
+    image: clickhouse/clickhouse-server:latest
     hostname: clickhouse1
     mem_limit: 2g # without a limit, CGroupMemoryTotal is 0
     environment:
@@ -23,7 +23,7 @@ services:
       - keeper
 
   clickhouse2:
-    image: clickhouse/clickhouse-server:26.12.10.4
+    image: clickhouse/clickhouse-server:latest
     hostname: clickhouse2
     mem_limit: 2g # without a limit, CGroupMemoryTotal is 0
     environment:
@@ -39,7 +39,7 @@ services:
 
   # Creates a replicated table and inserts rows, so that the replicas exchange parts.
   seed:
-    image: clickhouse/clickhouse-server:26.12.10.4
+    image: clickhouse/clickhouse-server:latest
     volumes:
       - ./seed.sql:/seed.sql:ro
     # The image has no shell.

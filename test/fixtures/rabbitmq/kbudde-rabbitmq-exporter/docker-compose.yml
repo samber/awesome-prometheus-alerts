@@ -3,7 +3,7 @@ name: rabbitmq-kbudde-rabbitmq-exporter
 # Three nodes: the rules count running cluster members and partitions.
 services:
   rabbit-1:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-1
     # The nodes of a cluster must share one Erlang cookie.
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
@@ -12,7 +12,7 @@ services:
     restart: on-failure
 
   rabbit-2:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-2
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
     volumes:
@@ -20,7 +20,7 @@ services:
     restart: on-failure
 
   rabbit-3:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-3
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
     volumes:
@@ -29,7 +29,7 @@ services:
 
   # Creates the queues and the exchange named by the rules, with timestamped messages left unconsumed.
   seed:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["bash", "/seed.sh"]
@@ -38,7 +38,7 @@ services:
       - rabbit-1
 
   exporter:
-    image: kbudde/rabbitmq-exporter:1.0.0
+    image: kbudde/rabbitmq-exporter:latest
     environment:
       RABBIT_URL: http://rabbit-1:15672
       RABBIT_USER: admin

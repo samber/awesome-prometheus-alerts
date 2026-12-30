@@ -4,7 +4,7 @@ services:
   # Single binary with every component the rules read, the alertmanager included.
   # The ruler's recording rule is the write traffic.
   mimir:
-    image: grafana/mimir:3.2.8
+    image: grafana/mimir:latest
     command: ["-config.file=/etc/mimir/config.yaml", "-target=all,alertmanager"]
     volumes:
       - ./mimir.yaml:/etc/mimir/config.yaml:ro
@@ -17,10 +17,10 @@ services:
 
   # Metadata cache: gives the thanos_cache_* metrics.
   memcached:
-    image: memcached:1.6.39
+    image: memcached:latest
 
   traffic:
-    image: busybox:1.37
+    image: busybox:latest
     volumes:
       - ./traffic.sh:/traffic.sh:ro
     command: ["sh", "/traffic.sh"]

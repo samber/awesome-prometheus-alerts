@@ -3,13 +3,13 @@ name: nats-nats-exporter
 # One server is enough: varz and connz emit the route, leaf node and JetStream series without peers.
 services:
   nats:
-    image: nats:2.15.4
+    image: nats:latest
     command: ["--jetstream", "--http_port=8222", "--store_dir=/tmp/jetstream"]
     restart: on-failure
 
   # Creates a stream and publishes to it.
   seed:
-    image: natsio/nats-box:0.20.2
+    image: natsio/nats-box:latest
     command:
       - sh
       - -c
@@ -22,14 +22,14 @@ services:
 
   # Keeps one connection open for connz.
   subscriber:
-    image: natsio/nats-box:0.20.2
+    image: natsio/nats-box:latest
     command: ["nats", "-s", "nats://nats:4222", "sub", "orders"]
     restart: on-failure
     depends_on:
       - nats
 
   exporter:
-    image: natsio/prometheus-nats-exporter:0.20.3
+    image: natsio/prometheus-nats-exporter:latest
     # -healthz is required by the down and flapping rules.
     command: ["-healthz", "-varz", "-connz", "http://nats:8222"]
     ports:

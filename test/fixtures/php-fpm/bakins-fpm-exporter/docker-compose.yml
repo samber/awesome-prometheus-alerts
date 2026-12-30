@@ -2,11 +2,12 @@ name: php-fpm-bakins-fpm-exporter
 
 services:
   php:
-    image: php:8.4-fpm
+    image: php:fpm
     volumes:
       - ./status.conf:/usr/local/etc/php-fpm.d/zz-status.conf:ro
 
   exporter:
+    # No floating tag: pin the newest release.
     image: bakins/php-fpm-exporter:v0.6.1
     platform: linux/amd64 # no arm64 image
     command: ["--addr=0.0.0.0:8080", "--fastcgi=tcp://php:9000/status"]

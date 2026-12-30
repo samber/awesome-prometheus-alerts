@@ -4,7 +4,7 @@ name: netdata-embedded-exporter
 # The smartd_log_* and md_* rules need a disk with SMART data and an md RAID array: not available here.
 services:
   netdata:
-    image: netdata/netdata:v2.13.1
+    image: netdata/netdata:stable
     environment:
       DISABLE_TELEMETRY: "1"
     # the host mounts of the official install, read-only, so the CPU, RAM and disk collectors read the

@@ -6,7 +6,7 @@ name: blackbox-blackbox-exporter
 #   /probe?module=icmp&target=target
 services:
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.30.0
+    image: prom/blackbox-exporter:latest
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
     # allows unprivileged ICMP sockets for the icmp module
     sysctls:
@@ -20,7 +20,7 @@ services:
 
   # probed endpoint, HTTP and HTTPS with a throwaway self-signed certificate
   target:
-    image: nginx:1.31
+    image: nginx:latest
     command:
       - sh
       - -c

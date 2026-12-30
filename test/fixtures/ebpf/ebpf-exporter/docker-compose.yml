@@ -3,7 +3,7 @@ name: ebpf-ebpf-exporter
 # Needs a Linux kernel with BTF (/sys/kernel/btf/vmlinux), as in the Docker Desktop VM.
 services:
   ebpf-exporter:
-    image: ghcr.io/cloudflare/ebpf_exporter:v2.5.1
+    image: ghcr.io/cloudflare/ebpf_exporter:latest
     # configs bundled in the image
     command: ["--config.dir=/examples", "--config.names=timers,softirq-latency"]
     privileged: true # loads and attaches eBPF programs in the host kernel

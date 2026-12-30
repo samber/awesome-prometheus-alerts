@@ -2,11 +2,12 @@ name: thanos-thanos-ruler
 
 services:
   alertmanager:
-    image: quay.io/prometheus/alertmanager:v0.35.1
+    image: quay.io/prometheus/alertmanager:latest
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
 
   query:
+    # No floating tag: pin the newest release.
     image: quay.io/thanos/thanos:v0.42.5
     command:
       - query

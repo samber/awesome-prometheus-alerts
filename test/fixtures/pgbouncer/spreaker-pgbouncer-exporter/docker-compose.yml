@@ -2,7 +2,7 @@ name: pgbouncer-spreaker-pgbouncer-exporter
 
 services:
   postgres:
-    image: postgres:18.7
+    image: postgres:latest
     environment:
       POSTGRES_PASSWORD: fake-password
       POSTGRES_DB: app
@@ -18,7 +18,7 @@ services:
 
   # Six clients on a pool of two keep server connections active and clients waiting.
   load:
-    image: postgres:18.7
+    image: postgres:latest
     environment:
       PGPASSWORD: fake-password
     entrypoint:
@@ -34,7 +34,7 @@ services:
 
   exporter:
     # 2.1.2, the last release, has no image: it only bumps pyyaml and fixes a log format.
-    image: spreaker/prometheus-pgbouncer-exporter:2.1.1
+    image: spreaker/prometheus-pgbouncer-exporter:latest
     platform: linux/amd64 # no arm64 image
     volumes:
       - ./exporter.yml:/etc/pgbouncer-exporter/config.yml:ro

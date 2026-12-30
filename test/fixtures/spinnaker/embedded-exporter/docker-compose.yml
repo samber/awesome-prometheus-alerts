@@ -3,11 +3,11 @@ name: spinnaker-embedded-exporter
 # Only the services whose metrics the rules read, without clouddriver (needs a cloud account).
 services:
   redis:
-    image: redis:8.4.0
+    image: redis:latest
 
   # answers the one Jenkins call igor polls
   fake-jenkins:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python3", "-m", "http.server", "8000", "--directory", "/srv"]
     volumes:
       - ./jenkins:/srv:ro
@@ -59,7 +59,7 @@ services:
 
   # sends an orchestration through orca and requests through gate
   seed:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python3", "-u", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro

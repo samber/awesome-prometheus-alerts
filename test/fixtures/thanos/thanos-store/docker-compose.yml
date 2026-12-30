@@ -2,7 +2,7 @@ name: thanos-thanos-store
 
 services:
   blocks:
-    image: quay.io/prometheus/prometheus:v3.17.0
+    image: quay.io/prometheus/prometheus:latest
     # root: writes to the anonymous volume read by the thanos services
     user: root
     volumes:
@@ -14,6 +14,7 @@ services:
         promtool tsdb create-blocks-from openmetrics /tmp/demo.om /blocks
 
   upload:
+    # No floating tag: pin the newest release.
     image: quay.io/thanos/thanos:v0.42.5
     user: root
     volumes:

@@ -2,14 +2,14 @@ name: couchdb-gesellix-couchdb-prometheus-exporter
 
 services:
   couchdb:
-    image: couchdb:3.5.4
+    image: couchdb:latest
     environment:
       COUCHDB_USER: admin
       COUCHDB_PASSWORD: fake-password
 
   # Creates the system databases and a continuous replication, for the replicator job metrics.
   seed:
-    image: couchdb:3.5.4
+    image: couchdb:latest
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["bash", "/seed.sh"]
@@ -18,7 +18,7 @@ services:
       - couchdb
 
   exporter:
-    image: gesellix/couchdb-prometheus-exporter:v30.17.0
+    image: gesellix/couchdb-prometheus-exporter:latest
     platform: linux/amd64 # no arm64 image
     command:
       - "--couchdb.uri=http://couchdb:5984"

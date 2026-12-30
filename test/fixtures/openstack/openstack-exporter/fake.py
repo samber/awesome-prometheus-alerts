@@ -46,6 +46,8 @@ ROUTES = {
     "/identity/v3/groups": {"groups": [], "links": {}},
     "/identity/v3/regions": {"regions": [{"id": "RegionOne"}], "links": {}},
     # nova
+    "/compute": {"versions": [{"id": "v2.1", "status": "CURRENT", "version": "2.87", "min_version": "2.1",
+                               "links": [{"rel": "self", "href": BASE + "/compute/v2.1/"}]}]},
     "/compute/v2.1": {"version": {"id": "v2.1", "status": "CURRENT", "version": "2.87", "min_version": "2.1"}},
     "/compute/os-services": {"services": [
         {"id": 1, "binary": "nova-compute", "host": "compute1", "state": "up", "status": "enabled",
@@ -71,6 +73,8 @@ ROUTES = {
         "maxTotalInstances": 10, "totalInstancesUsed": 10}, "rate": []}},
     "/compute/os-simple-tenant-usage": {"tenant_usages": []},
     # neutron
+    "/neutron": {"versions": [{"id": "v2.0", "status": "CURRENT",
+                               "links": [{"rel": "self", "href": BASE + "/neutron/v2.0/"}]}]},
     "/neutron/v2.0/agents": {"agents": [
         {"id": "ag1", "host": "net1", "binary": "neutron-openvswitch-agent", "alive": True,
          "admin_state_up": True, "availability_zone": None},
@@ -94,12 +98,15 @@ ROUTES = {
          "external_gateway_info": {"network_id": "n1"}}]},
     "/neutron/v2.0/routers/r1/l3-agents": {"agents": []},
     # cinder
+    "/volumes": {"versions": [{"id": "v3.0", "status": "CURRENT", "version": "3.64", "min_version": "3.0",
+                               "links": [{"rel": "self", "href": BASE + "/volumes/v3/"}]}]},
     "/volumes/os-services": {"services": [
         {"binary": "cinder-volume", "host": "storage1@lvm", "state": "down", "status": "enabled",
          "zone": "nova", "disabled_reason": None}]},
     "/volumes/volumes/detail": {"volumes": [volume("v1", "available"), volume("v2", "error"),
                                             volume("v3", "error_deleting")]},
     "/volumes/snapshots": {"snapshots": []},
+    "/volumes/snapshots/detail": {"snapshots": []},
     "/volumes/scheduler-stats/get_pools": {"pools": [{"name": "storage1@lvm#pool", "capabilities": {
         "volume_backend_name": "lvm", "vendor_name": "Open Source",
         "free_capacity_gb": 50, "total_capacity_gb": 1000}}]},
@@ -107,6 +114,8 @@ ROUTES = {
         "id": TENANT, "gigabytes": {"in_use": 950, "limit": 1000, "reserved": 0},
         "backup_gigabytes": {"in_use": 0, "limit": 1000, "reserved": 0}}},
     # octavia: one DEGRADED and one ERROR load balancer
+    "/loadbalancer": {"versions": [{"id": "v2.0", "status": "CURRENT",
+                                    "links": [{"rel": "self", "href": BASE + "/loadbalancer/v2.0/"}]}]},
     "/loadbalancer/v2.0/lbaas/loadbalancers": {"loadbalancers": [
         {"id": f"lb-{s.lower()}", "name": f"lb-{s.lower()}", "project_id": TENANT, "operating_status": s,
          "provisioning_status": "ACTIVE", "provider": "amphora", "vip_address": "10.0.0.5"}
@@ -114,6 +123,8 @@ ROUTES = {
     "/loadbalancer/v2.0/lbaas/pools": {"pools": []},
     "/loadbalancer/v2.0/octavia/amphorae": {"amphorae": []},
     # placement
+    "/placement": {"versions": [{"id": "v1.0", "status": "CURRENT", "max_version": "1.39", "min_version": "1.0",
+                                 "links": [{"rel": "self", "href": ""}]}]},
     "/placement/resource_providers": {"resource_providers": [{"uuid": "rp1", "name": "compute1"}]},
     "/placement/resource_providers/rp1/inventories": {"inventories": {
         "VCPU": inventory(16, 4.0), "MEMORY_MB": inventory(65536, 1.0), "DISK_GB": inventory(1000, 1.0)}},
@@ -140,8 +151,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404, {})
 
     def do_GET(self):
-        path = urlsplit(self.path).path.rstrip("/")
-        if path in ROUTES:
+        url = urlsplit(self.path)
+        path = url.path.rstrip("/")
+        if path == f"/volumes/os-quota-sets/{TENANT}" and "usage=true" not in url.query:
+            # without usage=true, Cinder returns the limits as plain integers
+            usage = ROUTES[path]["quota_set"]
+            self.reply(200, {"quota_set": {k: v["limit"] if isinstance(v, dict) else v for k, v in usage.items()}})
+        elif path in ROUTES:
             self.reply(200, ROUTES[path])
         else:
             self.reply(404, {})

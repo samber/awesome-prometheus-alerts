@@ -6,7 +6,7 @@ services:
     build: ./junos
 
   exporter:
-    image: czerwonk/junos_exporter:0.17.6
+    image: czerwonk/junos_exporter:latest
     command:
       - /app/junos_exporter
       - -ssh.targets=junos

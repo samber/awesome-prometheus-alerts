@@ -3,7 +3,7 @@ name: zookeeper-dabealu-zookeeper-exporter
 # Three members: a standalone node never elects a leader, and the leader rules count one per ensemble.
 services:
   zk-1:
-    image: zookeeper:3.9.7
+    image: zookeeper:latest
     hostname: zk-1
     environment: &env
       ZOO_MY_ID: 1
@@ -13,7 +13,7 @@ services:
     restart: on-failure
 
   zk-2:
-    image: zookeeper:3.9.7
+    image: zookeeper:latest
     hostname: zk-2
     environment:
       <<: *env
@@ -21,7 +21,7 @@ services:
     restart: on-failure
 
   zk-3:
-    image: zookeeper:3.9.7
+    image: zookeeper:latest
     hostname: zk-3
     environment:
       <<: *env
@@ -29,7 +29,7 @@ services:
     restart: on-failure
 
   exporter:
-    image: dabealu/zookeeper-exporter:v0.1.13
+    image: dabealu/zookeeper-exporter:latest
     platform: linux/amd64 # no arm64 image
     command: ["-zk-hosts=zk-1:2181,zk-2:2181,zk-3:2181"]
     ports:

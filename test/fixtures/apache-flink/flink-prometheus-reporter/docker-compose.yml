@@ -3,7 +3,7 @@ name: apache-flink-flink-prometheus-reporter
 # The JobManager and the TaskManager each serve their own metrics on the reporter port.
 services:
   jobmanager:
-    image: flink:2.3.1-java17
+    image: flink:latest
     command: jobmanager
     environment:
       FLINK_PROPERTIES: |
@@ -15,7 +15,7 @@ services:
     restart: on-failure
 
   taskmanager:
-    image: flink:2.3.1-java17
+    image: flink:latest
     command: taskmanager
     environment:
       FLINK_PROPERTIES: |
@@ -31,7 +31,7 @@ services:
 
   # Submits a bundled example job, which checkpoints every 2 seconds: job and task metrics need a running job.
   submit:
-    image: flink:2.3.1-java17
+    image: flink:latest
     environment:
       FLINK_PROPERTIES: |
         rest.address: jobmanager

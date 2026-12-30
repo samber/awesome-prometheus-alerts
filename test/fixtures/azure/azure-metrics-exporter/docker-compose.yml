@@ -5,7 +5,7 @@ name: azure-azure-metrics-exporter
 # azurerm_api_ratelimit is reset after each read of /metrics: probe again before reading it again.
 services:
   fake:
-    image: python:3.13
+    image: python:latest
     command: ["python", "/fake_azure.py"]
     volumes:
       - ./fake_azure.py:/fake_azure.py:ro
@@ -13,7 +13,7 @@ services:
       - /certs
 
   exporter:
-    image: webdevops/azure-metrics-exporter:26.10.0
+    image: webdevops/azure-metrics-exporter:latest
     environment:
       # custom cloud: both the login and the management endpoints point to the fake
       AZURE_ENVIRONMENT: AzurePrivate

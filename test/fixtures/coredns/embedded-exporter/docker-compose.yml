@@ -2,7 +2,7 @@ name: coredns-embedded-exporter
 
 services:
   coredns:
-    image: coredns/coredns:1.15.0
+    image: coredns/coredns:latest
     command: ["-conf", "/etc/coredns/Corefile"]
     volumes:
       - ./Corefile:/etc/coredns/Corefile:ro
@@ -11,7 +11,7 @@ services:
 
   # Request, response and forward series appear only after queries.
   seed:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro

@@ -1,3 +1,3 @@
-FROM ruby:3.4
-RUN gem install prometheus_exporter -v 2.3.1
+FROM ruby:latest
+RUN gem install prometheus_exporter
 COPY app.rb /app.rb

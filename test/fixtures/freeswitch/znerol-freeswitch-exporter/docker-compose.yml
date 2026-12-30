@@ -4,7 +4,7 @@ name: freeswitch-znerol-freeswitch-exporter
 # Scrape: /esl?target=freeswitch
 services:
   freeswitch:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python", "/fake_esl.py"]
     volumes:
       - ./fake_esl.py:/fake_esl.py:ro

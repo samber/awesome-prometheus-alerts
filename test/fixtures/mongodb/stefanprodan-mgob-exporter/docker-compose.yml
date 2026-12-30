@@ -2,11 +2,11 @@ name: mongodb-stefanprodan-mgob-exporter
 
 services:
   mongo:
-    image: mongo:4.2.24
+    image: mongo:latest
 
   # Backs up every minute: the backup metrics appear after the first run.
   mgob:
-    image: stefanprodan/mgob:1.3
+    image: stefanprodan/mgob:latest
     platform: linux/amd64 # no arm64 image
     volumes:
       - ./fixture.yml:/config/fixture.yml:ro

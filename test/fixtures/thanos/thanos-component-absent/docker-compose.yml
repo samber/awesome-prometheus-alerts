@@ -3,6 +3,7 @@ name: thanos-thanos-component-absent
 # one instance of each component: the rules read only "up", which Prometheus adds at scrape time
 services:
   compact:
+    # No floating tag: pin the newest release.
     image: quay.io/thanos/thanos:v0.42.5
     command:
       - compact
@@ -42,7 +43,7 @@ services:
     restart: on-failure
 
   prometheus:
-    image: quay.io/prometheus/prometheus:v3.17.0
+    image: quay.io/prometheus/prometheus:latest
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus

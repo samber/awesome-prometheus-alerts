@@ -3,7 +3,7 @@ name: nomad-embedded-exporter
 # /v1/metrics of the server holds the job summaries and blocked evaluations. The client runs the allocations.
 services:
   server:
-    image: hashicorp/nomad:2.1.1
+    image: hashicorp/nomad:latest
     command: agent -config=/fixture/server.hcl
     volumes:
       - ./server.hcl:/fixture/server.hcl:ro
@@ -12,7 +12,7 @@ services:
     restart: on-failure
 
   client:
-    image: hashicorp/nomad:2.1.1
+    image: hashicorp/nomad:latest
     # cgroup v2 refuses controllers to a cgroup that holds processes, so move the shell out of the root one first.
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -29,7 +29,7 @@ services:
 
   # Registers one job that runs and one that no node can place, so that it stays queued and blocked.
   seed:
-    image: hashicorp/nomad:2.1.1
+    image: hashicorp/nomad:latest
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

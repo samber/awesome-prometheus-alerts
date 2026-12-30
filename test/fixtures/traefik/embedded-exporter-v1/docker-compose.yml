@@ -2,13 +2,14 @@ name: traefik-embedded-exporter-v1
 
 services:
   backend:
-    image: nginx:1.29.4
+    image: nginx:latest
     volumes:
       - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
     restart: on-failure
 
   traefik:
-    image: traefik:v1.7.34
+    # v1 rules: latest of the v1 line.
+    image: traefik:v1.7
     volumes:
       - ./traefik.toml:/etc/traefik/traefik.toml:ro
     ports:
@@ -19,7 +20,7 @@ services:
 
   # Sends requests answered with 200, 404 and 500.
   seed:
-    image: nginx:1.29.4
+    image: nginx:latest
     entrypoint:
       - bash
       - -c

@@ -1,7 +1,7 @@
 # The node_exporter systemd collector needs a running systemd: no public image ships both.
-FROM debian:trixie
+FROM debian:latest
 RUN apt-get update && apt-get install -y --no-install-recommends systemd dbus
-COPY --from=quay.io/prometheus/node-exporter:v1.13.1 /bin/node_exporter /usr/local/bin/node_exporter
+COPY --from=quay.io/prometheus/node-exporter:latest /bin/node_exporter /usr/local/bin/node_exporter
 COPY node-exporter.service /etc/systemd/system/node-exporter.service
 RUN systemctl enable node-exporter.service
 CMD ["/lib/systemd/systemd"]

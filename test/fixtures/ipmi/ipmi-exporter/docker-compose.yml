@@ -6,7 +6,7 @@ services:
 
   # Metrics of the simulated BMC: /ipmi?target=bmc&module=default
   ipmi-exporter:
-    image: quay.io/prometheuscommunity/ipmi-exporter:v1.11.1
+    image: quay.io/prometheuscommunity/ipmi-exporter:latest
     depends_on: [bmc]
     volumes:
       - ./ipmi.yml:/config.yml:ro

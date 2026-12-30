@@ -2,10 +2,11 @@ name: solr-embedded-exporter
 
 services:
   zookeeper:
-    image: zookeeper:3.9.7
+    image: zookeeper:latest
 
   solr:
-    image: solr:9.11.0
+    # Solr 10 removes solr-exporter.
+    image: solr:9
     environment:
       ZK_HOST: zookeeper:2181
       SOLR_HEAP: 512m
@@ -15,7 +16,7 @@ services:
 
   # Creates a collection, then indexes and queries it, for the collection and core metrics.
   seed:
-    image: solr:9.11.0
+    image: solr:9
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["bash", "/seed.sh"]
@@ -25,7 +26,7 @@ services:
 
   # The Prometheus exporter shipped in the Solr image.
   exporter:
-    image: solr:9.11.0
+    image: solr:9
     entrypoint: ["/opt/solr/prometheus-exporter/bin/solr-exporter"]
     command:
       - "-p"

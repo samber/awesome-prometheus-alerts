@@ -2,7 +2,7 @@ name: kafka-linkedin-kafka-exporter
 
 services:
   kafka-1:
-    image: apache/kafka:4.4.0
+    image: apache/kafka:latest
     environment:
       CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
       KAFKA_NODE_ID: 1
@@ -18,7 +18,7 @@ services:
     restart: on-failure
 
   kafka-2:
-    image: apache/kafka:4.4.0
+    image: apache/kafka:latest
     environment:
       CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
       KAFKA_NODE_ID: 2
@@ -34,7 +34,7 @@ services:
     restart: on-failure
 
   kafka-3:
-    image: apache/kafka:4.4.0
+    image: apache/kafka:latest
     environment:
       CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
       KAFKA_NODE_ID: 3
@@ -51,7 +51,7 @@ services:
 
   # Keeps producing 60 and consuming 30 messages, so that the group commits offsets and lags.
   seed:
-    image: apache/kafka:4.4.0
+    image: apache/kafka:latest
     environment:
       KAFKA_HEAP_OPTS: -Xmx128m
     command:
@@ -73,7 +73,7 @@ services:
 
   # Burrow refuses to start without ZooKeeper, even for a KRaft cluster.
   zookeeper:
-    image: zookeeper:3.9.7
+    image: zookeeper:latest
     environment:
       JVMFLAGS: -Xmx128m
     restart: on-failure

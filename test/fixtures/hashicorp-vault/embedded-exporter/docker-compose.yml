@@ -3,7 +3,7 @@ name: hashicorp-vault-embedded-exporter
 services:
   # Metrics: /v1/sys/metrics?format=prometheus
   vault:
-    image: hashicorp/vault:2.2.3
+    image: hashicorp/vault:latest
     command: server
     environment:
       SKIP_SETCAP: "true"
@@ -15,7 +15,7 @@ services:
 
   # Initialises and unseals the server, then creates the activity behind the metrics.
   init:
-    image: hashicorp/vault:2.2.3
+    image: hashicorp/vault:latest
     environment:
       VAULT_ADDR: http://vault:8200
     volumes:

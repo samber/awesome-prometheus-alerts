@@ -4,7 +4,7 @@ name: proxmox-ve-prometheus-pve-exporter
 # Scrape /pve?target=pve-api
 services:
   pve-api:
-    image: python:3.13
+    image: python:latest
     command:
       - sh
       - -c
@@ -13,7 +13,7 @@ services:
       - ./fake-api.py:/fake-api.py:ro
 
   pve-exporter:
-    image: prompve/prometheus-pve-exporter:3.12.0
+    image: prompve/prometheus-pve-exporter:latest
     environment:
       PVE_USER: fake@pve
       PVE_TOKEN_NAME: fake-token

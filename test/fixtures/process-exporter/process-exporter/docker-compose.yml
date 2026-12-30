@@ -3,11 +3,11 @@ name: process-exporter-process-exporter
 services:
   # Processes to watch: the exporter shares the PID namespace of this container.
   workload:
-    image: debian:trixie
+    image: debian:latest
     command: ["sh", "-c", "while :; do sleep 2 & wait; done"]
 
   process-exporter:
-    image: ncabatoff/process-exporter:0.8.7
+    image: ncabatoff/process-exporter:latest
     # Read the file descriptors and IO counters of the processes of the other container.
     pid: "service:workload"
     cap_add:

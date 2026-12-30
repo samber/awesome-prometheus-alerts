@@ -2,10 +2,10 @@ name: memcached-memcached-exporter
 
 services:
   memcached:
-    image: memcached:1.6.47
+    image: memcached:latest
 
   seed:
-    image: memcached:1.6.47
+    image: memcached:latest
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["bash", "/seed.sh"]
@@ -14,7 +14,7 @@ services:
       - memcached
 
   exporter:
-    image: prom/memcached-exporter:v0.18.0
+    image: prom/memcached-exporter:latest
     command: ["--memcached.address=memcached:11211"]
     ports:
       - "127.0.0.1:20220:9150"

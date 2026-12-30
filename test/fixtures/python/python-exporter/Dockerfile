@@ -1,4 +1,4 @@
-FROM python:3.13
-RUN pip install --no-cache-dir prometheus_client==0.27.0
+FROM python:latest
+RUN pip install --no-cache-dir prometheus_client
 COPY app.py /app.py
 CMD ["python", "/app.py"]

@@ -4,6 +4,7 @@ services:
   # Single binary with every component the rules read: ruler, alertmanager, compactor,
   # store-gateway and query-scheduler. The ruler's recording rule is the write traffic.
   cortex:
+    # No floating tag: pin the newest release.
     image: cortexproject/cortex:v1.22.0
     command: ["-config.file=/etc/cortex/config.yaml", "-target=all,query-scheduler"]
     volumes:
@@ -29,7 +30,7 @@ services:
       - "127.0.0.1:21121:9009"
 
   traffic:
-    image: busybox:1.37
+    image: busybox:latest
     volumes:
       - ./traffic.sh:/traffic.sh:ro
     command: ["sh", "/traffic.sh"]

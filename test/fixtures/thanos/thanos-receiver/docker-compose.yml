@@ -3,6 +3,7 @@ name: thanos-thanos-receiver
 # two receivers with replication factor 2: the replication and forward rules need a second node
 services:
   receive-0:
+    # No floating tag: pin the newest release.
     image: quay.io/thanos/thanos:v0.42.5
     command:
       - receive
@@ -41,7 +42,7 @@ services:
     restart: on-failure
 
   prometheus:
-    image: quay.io/prometheus/prometheus:v3.17.0
+    image: quay.io/prometheus/prometheus:latest
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:

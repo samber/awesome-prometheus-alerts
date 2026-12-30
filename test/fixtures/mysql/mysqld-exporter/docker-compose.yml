@@ -2,20 +2,20 @@ name: mysql-mysqld-exporter
 
 services:
   primary:
-    image: mysql:9.7.4
+    image: mysql:latest
     environment:
       MYSQL_ROOT_PASSWORD: fake-password
     command: ["--server-id=1", "--gtid-mode=ON", "--enforce-gtid-consistency=ON"]
 
   replica:
-    image: mysql:9.7.4
+    image: mysql:latest
     environment:
       MYSQL_ROOT_PASSWORD: fake-password
     command: ["--server-id=2", "--gtid-mode=ON", "--enforce-gtid-consistency=ON"]
 
   # Single node Galera cluster: only Galera emits the wsrep_* status.
   galera:
-    image: mariadb:11.8.10
+    image: mariadb:latest
     environment:
       MARIADB_ROOT_PASSWORD: fake-password
     command:
@@ -27,7 +27,7 @@ services:
 
   # Starts replication and writes the pt-heartbeat row.
   seed:
-    image: mysql:9.7.4
+    image: mysql:latest
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["sh", "/seed.sh"]
@@ -37,7 +37,7 @@ services:
       - replica
 
   primary-exporter:
-    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    image: quay.io/prometheus/mysqld-exporter:latest
     environment:
       MYSQLD_EXPORTER_PASSWORD: fake-password
     command:
@@ -53,7 +53,7 @@ services:
       - primary
 
   replica-exporter:
-    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    image: quay.io/prometheus/mysqld-exporter:latest
     environment:
       MYSQLD_EXPORTER_PASSWORD: fake-password
     command:
@@ -68,7 +68,7 @@ services:
       - replica
 
   galera-exporter:
-    image: quay.io/prometheus/mysqld-exporter:v0.21.0
+    image: quay.io/prometheus/mysqld-exporter:latest
     environment:
       MYSQLD_EXPORTER_PASSWORD: fake-password
     command:
