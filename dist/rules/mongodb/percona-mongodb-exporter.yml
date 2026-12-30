@@ -37,7 +37,7 @@ groups:
         description: "MongoDB replica member is not healthy\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MongodbReplicaSetHasNoPrimary
-      expr: 'sum(mongodb_ss_repl_isWritablePrimary) by (job) == 0'
+      expr: 'sum by (job, cl_id, rs_nm) (mongodb_ss_repl_isWritablePrimary) == 0'
       for: 1m
       labels:
         severity: critical
@@ -68,7 +68,7 @@ groups:
 
     # This query mixes old (mongodb_mongod_*) and new (mongodb_rs_*) metric names. It requires the Percona exporter to run with --compatible-mode to expose both.
     - alert: MongodbReplicationHeadroom
-      expr: 'sum(avg(mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp)) - sum(avg(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"})) <= 0'
+      expr: 'avg by (job, instance) (mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp) - avg by (job, instance) (mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) <= 0'
       for: 0m
       labels:
         severity: critical
@@ -79,7 +79,7 @@ groups:
     # mongodb_rs_members_optimeDate is exposed in default mode; its value is in milliseconds, hence the /1000 to compare seconds.
     # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
     - alert: MongodbReplicationLag(percona)
-      expr: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
+      expr: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
       for: 0m
       labels:
         severity: warning

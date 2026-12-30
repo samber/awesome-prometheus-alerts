@@ -168,7 +168,7 @@ groups:
 
     # Threshold of 10000 ops/s is a rough default. Adjust based on your cluster capacity and expected workload.
     - alert: ElasticsearchHighIndexingRate
-      expr: 'sum(rate(elasticsearch_indices_indexing_index_total[1m]))> 10000'
+      expr: 'sum by (job, cluster) (rate(elasticsearch_indices_indexing_index_total[1m]))> 10000'
       for: 5m
       labels:
         severity: warning
@@ -178,7 +178,7 @@ groups:
 
     # Threshold of 100 queries/s is very low for most production clusters. Adjust based on your expected query volume.
     - alert: ElasticsearchHighQueryRate
-      expr: 'sum(rate(elasticsearch_indices_search_query_total[1m])) > 100'
+      expr: 'sum by (job, cluster) (rate(elasticsearch_indices_search_query_total[1m])) > 100'
       for: 5m
       labels:
         severity: warning

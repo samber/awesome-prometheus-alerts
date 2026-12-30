@@ -109,7 +109,7 @@ groups:
     # Threshold is 5% of all requests returning server errors.
     # Check GitLab logs at /var/log/gitlab/ for root cause.
     - alert: GitlabHighHttpErrorRate
-      expr: 'sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) * 100 > 5 and sum(rate(http_requests_total[5m])) > 0'
+      expr: 'sum by (job) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (job) (rate(http_requests_total[5m])) * 100 > 5 and sum by (job) (rate(http_requests_total[5m])) > 0'
       for: 5m
       labels:
         severity: critical
@@ -119,7 +119,7 @@ groups:
 
     # Threshold of 10s may need adjustment based on your instance size and workload.
     - alert: GitlabHighHttpRequestLatency
-      expr: 'histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 10'
+      expr: 'histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (job, le)) > 10'
       for: 5m
       labels:
         severity: warning
@@ -141,7 +141,7 @@ groups:
     # When running jobs approach the concurrency limit, new jobs will queue up.
     # Consider scaling Sidekiq workers or increasing concurrency.
     - alert: GitlabSidekiqQueueTooLarge
-      expr: 'sum(sidekiq_running_jobs) >= sum(sidekiq_concurrency) * 0.9'
+      expr: 'sum by (job) (sidekiq_running_jobs) >= sum by (job) (sidekiq_concurrency) * 0.9'
       for: 10m
       labels:
         severity: warning
@@ -153,7 +153,7 @@ groups:
     # GitLab's largest finite completion bucket is 300 seconds, so p95 cannot exceed it.
     # This rule measures the percentage of completed jobs above that boundary, not an interpolated p95.
     - alert: GitlabSidekiqHighJobCompletionTime
-      expr: '100 * (sum by (worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="300"}[5m]))) / sum by (worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
+      expr: '100 * (sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="300"}[5m]))) / sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
       for: 10m
       labels:
         severity: warning
@@ -166,7 +166,7 @@ groups:
     # GitLab's largest finite queue-duration bucket is 60 seconds, so p95 cannot exceed it.
     # This rule measures the percentage of observed waits above that boundary, not an interpolated p95.
     - alert: GitlabSidekiqHighQueueLatency
-      expr: '100 * (sum(rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum(rate(sidekiq_jobs_queue_duration_seconds_bucket{le="60"}[5m]))) / sum(rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
+      expr: '100 * (sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="60"}[5m]))) / sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
       for: 5m
       labels:
         severity: warning
@@ -176,7 +176,7 @@ groups:
 
     # 30s threshold is a rough default; depends on your pipeline complexity and CI instance load — adjust based on your baseline.
     - alert: GitlabCiPipelineCreationSlow
-      expr: 'histogram_quantile(0.95, sum(rate(gitlab_ci_pipeline_creation_duration_seconds_bucket[5m])) by (le)) > 30'
+      expr: 'histogram_quantile(0.95, sum(rate(gitlab_ci_pipeline_creation_duration_seconds_bucket[5m])) by (job, le)) > 30'
       for: 5m
       labels:
         severity: warning
@@ -223,7 +223,7 @@ groups:
         description: "GitLab running threads on {{ $labels.instance }} have exceeded the expected maximum ({{ $value }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabSidekiqQueueNotDraining
-      expr: 'sum by (name) (sidekiq_queue_size) > 0'
+      expr: 'sum by (job, name) (sidekiq_queue_size) > 0'
       for: 30m
       labels:
         severity: warning

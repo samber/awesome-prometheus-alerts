@@ -28,7 +28,7 @@ groups:
 
     # 1m delay allows a restart without triggering an alert.
     - alert: RabbitmqClusterDown
-      expr: 'sum(rabbitmq_running) < 3'
+      expr: 'sum by (job, cluster) (rabbitmq_running) < 3'
       for: 1m
       labels:
         severity: critical

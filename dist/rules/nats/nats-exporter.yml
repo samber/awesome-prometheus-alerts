@@ -140,7 +140,7 @@ groups:
 
     # 100 is a rough default; account count scales with your multi-tenancy usage — adjust based on your deployment.
     - alert: NatsJetstreamAccountsExceeded
-      expr: 'sum(gnatsd_varz_jetstream_stats_accounts) > 100'
+      expr: 'sum by (job, server_id) (gnatsd_varz_jetstream_stats_accounts) > 100'
       for: 5m
       labels:
         severity: warning

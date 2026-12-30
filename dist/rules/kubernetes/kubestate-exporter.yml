@@ -25,7 +25,7 @@ groups:
 
     # Threshold should be customized for each cronjob name.
     - alert: KubernetesCronjobTooLong
-      expr: '(time() - kube_job_status_start_time) > 3600 and on (namespace, job_name) kube_job_status_active > 0'
+      expr: '(time() - kube_job_status_start_time) > 3600 and on (job, namespace, job_name) kube_job_status_active > 0'
       for: 0m
       labels:
         severity: warning
@@ -115,7 +115,7 @@ groups:
         description: "Persistent volume {{ $labels.persistentvolume }} is in bad state\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesPodNotHealthy
-      expr: 'sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0'
+      expr: 'sum by (job, namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0'
       for: 15m
       labels:
         severity: critical
@@ -183,7 +183,7 @@ groups:
 
     # 20% termination-rate threshold is a rough default; depends on your client request volume relative to API server flow-control settings (--max-requests-inflight) — adjust based on your baseline.
     - alert: KubernetesApiServerTerminatingRequests
-      expr: 'sum(rate(apiserver_request_terminations_total[10m])) / (sum(rate(apiserver_request_total[10m])) + sum(rate(apiserver_request_terminations_total[10m]))) > 0.20'
+      expr: 'sum by (job) (rate(apiserver_request_terminations_total[10m])) / (sum by (job) (rate(apiserver_request_total[10m])) + sum by (job) (rate(apiserver_request_terminations_total[10m]))) > 0.20'
       for: 2m
       labels:
         severity: critical
@@ -203,7 +203,7 @@ groups:
         description: "Node {{ $labels.node }} has been marked as unschedulable for more than 30 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesNodeOutOfPodCapacity
-      expr: 'sum by (node) ((kube_pod_status_phase{phase="Running"} == 1) + on(uid, instance) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
+      expr: 'sum by (job, node) ((kube_pod_status_phase{phase="Running"} == 1) + on(job, uid, instance) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (job, node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
       for: 2m
       labels:
         severity: warning
@@ -257,7 +257,7 @@ groups:
         description: "Volume under {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is expected to fill up within four days. Currently {{ $value | humanize }}% is available.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesHpaScaleInability
-      expr: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (horizontalpodautoscaler,namespace) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
+      expr: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, horizontalpodautoscaler, namespace) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
       for: 2m
       labels:
         severity: warning
@@ -397,7 +397,7 @@ groups:
 
     # The 50% time-at-minimum and 3-replica floor are rough defaults; some workloads are intentionally always at minimum — adjust based on your deployment's expected scaling behavior.
     - alert: KubernetesHpaUnderutilized
-      expr: 'max(quantile_over_time(0.5, kube_horizontalpodautoscaler_status_desired_replicas[1d]) == kube_horizontalpodautoscaler_spec_min_replicas) by (namespace, horizontalpodautoscaler) > 3'
+      expr: 'max(quantile_over_time(0.5, kube_horizontalpodautoscaler_status_desired_replicas[1d]) == kube_horizontalpodautoscaler_spec_min_replicas) by (job, namespace, horizontalpodautoscaler) > 3'
       for: 0m
       labels:
         severity: info

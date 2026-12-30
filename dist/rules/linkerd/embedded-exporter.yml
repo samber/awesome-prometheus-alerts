@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: LinkerdHighErrorRate
-      expr: 'sum(rate(response_total{classification="failure"}[1m])) by (deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (deployment, statefulset, daemonset) > 0'
+      expr: 'sum(rate(response_total{classification="failure"}[1m])) by (job, deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) > 0'
       for: 1m
       labels:
         severity: warning

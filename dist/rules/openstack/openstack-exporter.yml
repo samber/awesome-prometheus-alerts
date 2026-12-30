@@ -138,7 +138,7 @@ groups:
         description: "Load balancer {{ $labels.name }} ({{ $labels.id }}) operating status is {{ $labels.operating_status }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpenstackNovaInstancesInErrorState
-      expr: 'sum(openstack_nova_server_status{status="ERROR"}) > 0'
+      expr: 'sum by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
       for: 5m
       labels:
         severity: warning

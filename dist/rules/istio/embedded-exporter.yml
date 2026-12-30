@@ -16,7 +16,7 @@ groups:
         description: "Istio control plane component {{ $labels.component }} has stopped reporting, disrupting service discovery, configuration propagation, and traffic management across the mesh.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioPilotDuplicateEntry
-      expr: 'sum(pilot_duplicate_envoy_clusters{}) > 0'
+      expr: 'sum by (job) (pilot_duplicate_envoy_clusters{}) > 0'
       for: 0m
       labels:
         severity: critical
@@ -36,7 +36,7 @@ groups:
         description: "Istio ingress gateway has only {{ $value }} available pod(s), fewer than its desired replica count. Inbound traffic will likely be affected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioPilotHighPushErrorRate
-      expr: 'sum(rate(pilot_xds_push_errors[1m])) / sum(rate(pilot_xds_pushes[1m])) * 100 > 5 and sum(rate(pilot_xds_pushes[1m])) > 0'
+      expr: 'sum by (job) (rate(pilot_xds_push_errors[1m])) / sum by (job) (rate(pilot_xds_pushes[1m])) * 100 > 5 and sum by (job) (rate(pilot_xds_pushes[1m])) > 0'
       for: 1m
       labels:
         severity: warning
@@ -46,7 +46,7 @@ groups:
 
     # Mixer was deprecated in Istio 1.5 and removed in Istio 1.8+ (released 2020-11-19). This alert only applies to Istio < 1.8.
     - alert: IstioMixerPrometheusDispatchesLow
-      expr: 'sum(rate(mixer_runtime_dispatches_total{adapter=~"prometheus"}[1m])) < 180'
+      expr: 'sum by (job) (rate(mixer_runtime_dispatches_total{adapter=~"prometheus"}[1m])) < 180'
       for: 1m
       labels:
         severity: warning
@@ -56,7 +56,7 @@ groups:
 
     # Threshold of 1000 req/s is a rough default. Adjust to your expected peak traffic.
     - alert: IstioHighTotalRequestRate
-      expr: 'sum(rate(istio_requests_total{reporter="destination"}[5m])) > 1000'
+      expr: 'sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 1000'
       for: 2m
       labels:
         severity: warning
@@ -66,7 +66,7 @@ groups:
 
     # Threshold of 100 req/s is a rough default. Adjust to your expected baseline traffic. This alert may fire on startup or low-traffic environments.
     - alert: IstioLowTotalRequestRate
-      expr: 'sum(rate(istio_requests_total{reporter="destination"}[5m])) < 100'
+      expr: 'sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) < 100'
       for: 2m
       labels:
         severity: warning
@@ -76,7 +76,7 @@ groups:
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
     - alert: IstioHigh4xxErrorRate
-      expr: 'sum(rate(istio_requests_total{reporter="destination", response_code=~"4.*"}[5m])) / sum(rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum(rate(istio_requests_total{reporter="destination"}[5m])) > 0'
+      expr: 'sum by (job) (rate(istio_requests_total{reporter="destination", response_code=~"4.*"}[5m])) / sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
       for: 1m
       labels:
         severity: warning
@@ -85,7 +85,7 @@ groups:
         description: "High percentage of HTTP 4xx responses in Istio ({{ $value | printf \"%.1f\" }}% > 5%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: IstioHigh5xxErrorRate
-      expr: 'sum(rate(istio_requests_total{reporter="destination", response_code=~"5.*"}[5m])) / sum(rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum(rate(istio_requests_total{reporter="destination"}[5m])) > 0'
+      expr: 'sum by (job) (rate(istio_requests_total{reporter="destination", response_code=~"5.*"}[5m])) / sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) * 100 > 5 and sum by (job) (rate(istio_requests_total{reporter="destination"}[5m])) > 0'
       for: 1m
       labels:
         severity: warning
@@ -105,7 +105,7 @@ groups:
 
     # 1000ms threshold is a rough default; acceptable latency varies by service and your SLO — adjust based on your baseline.
     - alert: IstioLatency99Percentile
-      expr: 'histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket[1m])) by (destination_canonical_service, destination_workload_namespace, le)) > 1000'
+      expr: 'histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket[1m])) by (job, destination_canonical_service, destination_workload_namespace, le)) > 1000'
       for: 1m
       labels:
         severity: warning

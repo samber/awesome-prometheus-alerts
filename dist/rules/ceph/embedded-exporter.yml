@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: CephOsdDown(>=10%)
-      expr: 'count(ceph_osd_up == 0) / count(ceph_osd_up) * 100 >= 10'
+      expr: 'count by (job) (ceph_osd_up == 0) / count by (job) (ceph_osd_up) * 100 >= 10'
       for: 0m
       labels:
         severity: critical
@@ -24,7 +24,7 @@ groups:
         description: "Some Ceph placement groups are down. Please ensure that all the data are available.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorQuorumAtRisk
-      expr: '(ceph_health_detail{name="MON_DOWN"} == 1) * on() group_right() (count(ceph_mon_quorum_status == 1) == bool (floor(count(ceph_mon_metadata) / 2) + 1)) == 1'
+      expr: '(ceph_health_detail{name="MON_DOWN"} == 1) * on(job) group_right() (count by (job) (ceph_mon_quorum_status == 1) == bool (floor(count by (job) (ceph_mon_metadata) / 2) + 1)) == 1'
       for: 1m
       labels:
         severity: critical
@@ -42,7 +42,7 @@ groups:
         description: "Ceph Object Storage Daemon Down\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CephMonitorDown
-      expr: 'count(ceph_mon_quorum_status == 0) <= (count(ceph_mon_metadata) - floor(count(ceph_mon_metadata) / 2 + 1))'
+      expr: 'count by (job) (ceph_mon_quorum_status == 0) <= (count by (job) (ceph_mon_metadata) - floor(count by (job) (ceph_mon_metadata) / 2 + 1))'
       for: 2m
       labels:
         severity: warning

@@ -7,7 +7,7 @@ groups:
 
     # 1 minute is a rough default; acceptable pickup latency depends on the balance between your job production rate and worker capacity — adjust based on your workload.
     - alert: SidekiqSchedulingLatencyTooHigh
-      expr: 'max(sidekiq_queue_latency_seconds) > 60'
+      expr: 'max by (job, instance) (sidekiq_queue_latency_seconds) > 60'
       for: 0m
       labels:
         severity: critical

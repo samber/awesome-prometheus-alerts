@@ -2,12 +2,13 @@ groups:
 
 - name: KnyarNginxExporter
 
+  # Rules sum all replicas of a job: use one job per server pool.
   
   rules:
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
     - alert: NginxHighHttp4xxErrorRate
-      expr: 'sum(rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum(rate(nginx_http_requests_total[1m])) * 100 > 5 and sum(rate(nginx_http_requests_total[1m])) > 0'
+      expr: 'sum by (job, host) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (job, host) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, host) (rate(nginx_http_requests_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -16,7 +17,7 @@ groups:
         description: "Too many HTTP requests with status 4xx (> 5%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NginxHighHttp5xxErrorRate
-      expr: 'sum(rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum(rate(nginx_http_requests_total[1m])) * 100 > 5 and sum(rate(nginx_http_requests_total[1m])) > 0'
+      expr: 'sum by (job, host) (rate(nginx_http_requests_total{status=~"^5.."}[1m])) / sum by (job, host) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, host) (rate(nginx_http_requests_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -26,7 +27,7 @@ groups:
 
     # 3s threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
     - alert: NginxLatencyHigh
-      expr: 'histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (host, node, le)) > 3'
+      expr: 'histogram_quantile(0.99, sum(rate(nginx_http_request_duration_seconds_bucket[2m])) by (job, host, le)) > 3'
       for: 2m
       labels:
         severity: warning

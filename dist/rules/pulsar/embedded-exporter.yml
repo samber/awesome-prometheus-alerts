@@ -8,7 +8,7 @@ groups:
     # This metric name is path-dependent and may differ based on your BookKeeper data directory configuration.
     # Adjust the metric name to match your actual ledger directory path.
     - alert: PulsarHighLedgerDiskUsage
-      expr: 'sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (kubernetes_pod_name) > 75'
+      expr: 'sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75'
       for: 1h
       labels:
         severity: critical
@@ -18,7 +18,7 @@ groups:
 
     # 100k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
     - alert: PulsarSubscriptionVeryHighNumberOfBacklogEntries
-      expr: 'sum(pulsar_subscription_back_log) by (subscription) > 100000'
+      expr: 'sum(pulsar_subscription_back_log) by (job, cluster, subscription) > 100000'
       for: 1h
       labels:
         severity: critical
@@ -28,7 +28,7 @@ groups:
 
     # 20GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
     - alert: PulsarTopicVeryLargeBacklogStorageSize
-      expr: 'sum(pulsar_storage_size) by (topic) > 20*1024*1024*1024'
+      expr: 'sum(pulsar_storage_size) by (job, cluster, topic) > 20*1024*1024*1024'
       for: 1h
       labels:
         severity: critical
@@ -39,7 +39,7 @@ groups:
     # pulsar_storage_write_latency_overflow is the overflow bucket of Pulsar's non-standard histogram.
     # It counts write operations exceeding all defined latency bounds (> 1000ms).
     - alert: PulsarHighWriteLatency
-      expr: 'sum(pulsar_storage_write_latency_overflow > 0) by (topic)'
+      expr: 'sum(pulsar_storage_write_latency_overflow > 0) by (job, cluster, topic)'
       for: 1h
       labels:
         severity: critical
@@ -48,7 +48,7 @@ groups:
         description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PulsarReadOnlyBookies
-      expr: 'count(bookie_SERVER_STATUS{} == 0) by (pod)'
+      expr: 'count(bookie_SERVER_STATUS{} == 0) by (job, pod)'
       for: 5m
       labels:
         severity: critical
@@ -58,7 +58,7 @@ groups:
 
     # 10/s is a rough default; absolute error count scales with your function's invocation volume — adjust based on your workload.
     - alert: PulsarHighNumberOfFunctionErrors
-      expr: 'sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (name) > 10'
+      expr: 'sum(rate(pulsar_function_user_exceptions_total[1m]) + rate(pulsar_function_system_exceptions_total[1m])) by (job, cluster, name) > 10'
       for: 1m
       labels:
         severity: critical
@@ -68,7 +68,7 @@ groups:
 
     # 10/s is a rough default; absolute error count scales with your sink's throughput — adjust based on your workload.
     - alert: PulsarHighNumberOfSinkErrors
-      expr: 'sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (name) > 10'
+      expr: 'sum(rate(pulsar_sink_sink_exceptions_total[1m])) by (job, cluster, name) > 10'
       for: 1m
       labels:
         severity: critical
@@ -78,7 +78,7 @@ groups:
 
     # 5k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
     - alert: PulsarSubscriptionHighNumberOfBacklogEntries
-      expr: 'sum(pulsar_subscription_back_log) by (subscription) > 5000'
+      expr: 'sum(pulsar_subscription_back_log) by (job, cluster, subscription) > 5000'
       for: 1h
       labels:
         severity: warning
@@ -88,7 +88,7 @@ groups:
 
     # 5GB is a rough default; scales with your message size, retention, and consumer lag — adjust based on your workload.
     - alert: PulsarTopicLargeBacklogStorageSize
-      expr: 'sum(pulsar_storage_size) by (topic) > 5*1024*1024*1024'
+      expr: 'sum(pulsar_storage_size) by (job, cluster, topic) > 5*1024*1024*1024'
       for: 1h
       labels:
         severity: warning
@@ -99,7 +99,7 @@ groups:
     # pulsar_entry_size_le_overflow is the overflow bucket of Pulsar's non-standard histogram.
     # It counts message entries exceeding all defined size bounds.
     - alert: PulsarLargeMessagePayload
-      expr: 'sum(pulsar_entry_size_le_overflow > 0) by (topic)'
+      expr: 'sum(pulsar_entry_size_le_overflow > 0) by (job, cluster, topic)'
       for: 1h
       labels:
         severity: warning

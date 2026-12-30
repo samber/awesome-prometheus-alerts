@@ -94,7 +94,7 @@ groups:
         description: "Cortex {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CortexKvStoreFailure
-      expr: '(sum by (pod, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
+      expr: '(sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
       for: 5m
       labels:
         severity: critical

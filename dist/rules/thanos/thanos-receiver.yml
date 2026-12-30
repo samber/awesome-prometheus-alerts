@@ -35,7 +35,7 @@ groups:
         description: "Thanos Receive {{$labels.job}} has a 99th percentile latency of {{ $value }} seconds for requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ThanosReceiveHighReplicationFailures
-      expr: 'thanos_receive_replication_factor > 1 and ((sum by (job) (rate(thanos_receive_replications_total{result="error"}[5m])) / sum by (job) (rate(thanos_receive_replications_total[5m]))) > (max by (job) (floor((thanos_receive_replication_factor+1)/ 2)) / max by (job) (thanos_receive_hashring_nodes))) * 100'
+      expr: '100 * sum by (job) (rate(thanos_receive_replications_total{result="error"}[5m])) / sum by (job) (rate(thanos_receive_replications_total[5m])) > 100 * max by (job) (floor((thanos_receive_replication_factor + 1) / 2)) / max by (job) (thanos_receive_hashring_nodes) and max by (job) (thanos_receive_replication_factor) > 1'
       for: 5m
       labels:
         severity: warning

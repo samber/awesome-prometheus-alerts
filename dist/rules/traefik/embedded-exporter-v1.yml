@@ -2,6 +2,7 @@ groups:
 
 - name: EmbeddedExporterV1
 
+  # Rules sum all replicas of a job: use one job per server pool.
   # Traefik 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-09-16.
   
   rules:
@@ -9,7 +10,7 @@ groups:
     # max keeps one series per backend and reads 0 once every server is down. count() counts series, not values,
     # so count(...) == 0 is never true.
     - alert: TraefikBackendDown
-      expr: 'max by (backend) (traefik_backend_server_up) == 0'
+      expr: 'max by (job, backend) (traefik_backend_server_up) == 0'
       for: 0m
       labels:
         severity: critical
@@ -19,7 +20,7 @@ groups:
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
     - alert: TraefikHighHttp4xxErrorRateBackend
-      expr: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (backend) / sum(rate(traefik_backend_requests_total[3m])) by (backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (backend) > 0'
+      expr: 'sum(rate(traefik_backend_requests_total{code=~"4.*"}[3m])) by (job, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, backend) > 0'
       for: 1m
       labels:
         severity: critical
@@ -28,7 +29,7 @@ groups:
         description: "Traefik backend 4xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TraefikHighHttp5xxErrorRateBackend
-      expr: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (backend) / sum(rate(traefik_backend_requests_total[3m])) by (backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (backend) > 0'
+      expr: 'sum(rate(traefik_backend_requests_total{code=~"5.*"}[3m])) by (job, backend) / sum(rate(traefik_backend_requests_total[3m])) by (job, backend) * 100 > 5 and sum(rate(traefik_backend_requests_total[3m])) by (job, backend) > 0'
       for: 1m
       labels:
         severity: critical

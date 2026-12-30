@@ -62,7 +62,7 @@ groups:
         description: "{{ $value | printf \"%.0f\" }} pod(s) have stayed unschedulable for 15 minutes. Check the pod constraints, the node group limits and the failed scale-ups.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerFailedScale-up
-      expr: 'sum by (reason) (increase(cluster_autoscaler_failed_scale_ups_total[15m])) > 0'
+      expr: 'sum by (job, reason) (increase(cluster_autoscaler_failed_scale_ups_total[15m])) > 0'
       for: 0m
       labels:
         severity: warning
@@ -71,7 +71,7 @@ groups:
         description: "Cluster Autoscaler failed to scale up {{ $value | printf \"%.0f\" }} time(s) in the last 15 minutes ({{ $labels.reason }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ClusterAutoscalerErrors
-      expr: 'sum by (type) (increase(cluster_autoscaler_errors_total[10m])) > 3'
+      expr: 'sum by (job, type) (increase(cluster_autoscaler_errors_total[10m])) > 3'
       for: 0m
       labels:
         severity: warning

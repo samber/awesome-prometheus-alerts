@@ -98,7 +98,7 @@ groups:
 
     # The $100 threshold is an arbitrary default. Adjust based on your budget.
     - alert: DigitaloceanMonthlySpendHigh
-      expr: 'sum(digitalocean_droplet_price_monthly) + sum(digitalocean_volume_size_bytes) / 1024 / 1024 / 1024 / 10 + sum(digitalocean_snapshot_size_bytes) / 1024 / 1024 / 1024 / 20 > 100'
+      expr: 'sum by (job, instance) (digitalocean_droplet_price_monthly) + sum by (job, instance) (digitalocean_volume_size_bytes) / 1024 / 1024 / 1024 / 10 + sum by (job, instance) (digitalocean_snapshot_size_bytes) / 1024 / 1024 / 1024 / 20 > 100'
       for: 0m
       labels:
         severity: warning

@@ -19,7 +19,7 @@ groups:
     # concurrency limits. This directly impacts users trying to push, pull, or clone.
     # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabGitalyResourceExhausted
-      expr: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
+      expr: 'sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code="ResourceExhausted"}[5m])) / sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 1 and sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
       for: 5m
       labels:
         severity: critical
@@ -42,7 +42,7 @@ groups:
     # responses and are deliberately excluded from the error rate.
     # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise.
     - alert: GitlabGitalyHighGrpcErrorRate
-      expr: 'sum(rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum(rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
+      expr: 'sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly",grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown|DataLoss"}[5m])) / sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) * 100 > 5 and sum by (job, instance) (rate(grpc_server_handled_total{job="gitaly"}[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -52,7 +52,7 @@ groups:
 
     # job="gitaly" matches the Omnibus GitLab package. Adjust it if you deploy otherwise. The 1s p95 latency threshold is a rough default; adjust based on your workload.
     - alert: GitlabGitalyHighRpcLatency
-      expr: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (le)) > 1'
+      expr: 'histogram_quantile(0.95, sum(rate(grpc_server_handling_seconds_bucket{job="gitaly",grpc_type="unary"}[5m])) by (job, instance, le)) > 1'
       for: 5m
       labels:
         severity: warning

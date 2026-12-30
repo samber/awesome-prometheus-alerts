@@ -6,59 +6,60 @@ groups:
   rules:
 
     # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
     - alert: GrafanaAlloyServiceDown
-      expr: 'group by (cluster, namespace, job) (present_over_time(alloy_build_info[1d])) unless on (cluster, namespace, job) group by (cluster, namespace, job) (alloy_build_info)'
+      expr: 'group by (job, instance) (present_over_time(alloy_build_info[1d])) unless on (job, instance) group by (job, instance) (alloy_build_info)'
       for: 0m
       labels:
         severity: critical
       annotations:
         summary: Grafana Alloy service down{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Alloy in {{ $labels.cluster }}/{{ $labels.namespace }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Alloy {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyOpentelemetryExporterFailingToSendData
-      expr: '(1 - (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+      expr: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
       for: 10m
       labels:
         severity: warning
       annotations:
         summary: Grafana Alloy OpenTelemetry exporter failing to send data{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "The OpenTelemetry exporter in Alloy under job {{ $labels.job }} has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "The OpenTelemetry exporter in Alloy {{ $labels.instance }} (job {{ $labels.job }}) has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyOpentelemetryReceiverRefusingData
-      expr: '(1 - (sum by (job) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) + sum by (job) (rate({__name__=~"otelcol_receiver_accepted_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+      expr: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_receiver_accepted_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
       for: 10m
       labels:
         severity: critical
       annotations:
         summary: Grafana Alloy OpenTelemetry receiver refusing data{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "The OpenTelemetry receiver in Alloy under job {{ $labels.job }} has a success rate below 95% for pushing spans, metrics, or logs into the pipeline, meaning telemetry data is being dropped, possibly due to limits imposed by otelcol.processor.memory_limiter.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "The OpenTelemetry receiver in Alloy {{ $labels.instance }} (job {{ $labels.job }}) has a success rate below 95% for pushing spans, metrics, or logs into the pipeline, meaning telemetry data is being dropped, possibly due to limits imposed by otelcol.processor.memory_limiter.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyUnhealthyComponents
-      expr: 'sum by (job) (alloy_component_controller_running_components{health_type!="healthy"}) > 0'
+      expr: 'sum by (job, instance) (alloy_component_controller_running_components{health_type!="healthy"}) > 0'
       for: 15m
       labels:
         severity: warning
       annotations:
         summary: Grafana Alloy unhealthy components{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "One or more Alloy pipeline components (receivers, exporters, processors, discovery, etc.) under job {{ $labels.job }} are reporting a non-healthy status, even though the Alloy process itself is still running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "One or more Alloy pipeline components (receivers, exporters, processors, discovery, etc.) on {{ $labels.instance }} (job {{ $labels.job }}) are reporting a non-healthy status, even though the Alloy process itself is still running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloySlowComponentEvaluations
-      expr: 'sum by (job, component_path, component_id) (rate(alloy_component_evaluation_slow_seconds[10m])) > 0'
+      expr: 'sum by (job, instance, controller_path, component_id) (rate(alloy_component_evaluation_slow_seconds[10m])) > 0'
       for: 15m
       labels:
         severity: warning
       annotations:
         summary: Grafana Alloy slow component evaluations{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Component {{ $labels.component_id }} at path {{ $labels.component_path }} under job {{ $labels.job }} is taking too long to evaluate, which can lead to stale scrape targets or delayed pipeline processing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Component {{ $labels.component_id }} of controller {{ $labels.controller_path }} on {{ $labels.instance }} (job {{ $labels.job }}) is taking too long to evaluate, which can lead to stale scrape targets or delayed pipeline processing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyClusterNotConverging
-      expr: 'stddev by (job) (sum without (state) (cluster_node_peers)) != 0'
+      expr: 'stddev by (job, cluster_name) (sum without (state) (cluster_node_peers)) != 0'
       for: 10m
       labels:
         severity: warning
       annotations:
         summary: Grafana Alloy cluster not converging{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Alloy cluster nodes under job {{ $labels.job }} report a different number of peers, meaning the gossip-based cluster is not converging.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Nodes of Alloy cluster {{ $labels.cluster_name }} (job {{ $labels.job }}) report a different number of peers, meaning the gossip-based cluster is not converging.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GrafanaAlloyClusterNodeUnhealthy
       expr: 'cluster_node_gossip_health_score > 0'

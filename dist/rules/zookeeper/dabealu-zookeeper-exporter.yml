@@ -27,7 +27,7 @@ groups:
         description: "Zookeeper on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZookeeperMissingLeader
-      expr: 'sum(zk_server_leader) == 0'
+      expr: 'sum by (job) (zk_server_leader) == 0'
       for: 0m
       labels:
         severity: critical
@@ -36,7 +36,7 @@ groups:
         description: "Zookeeper cluster has no node marked as leader\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZookeeperTooManyLeaders
-      expr: 'sum(zk_server_leader) > 1'
+      expr: 'sum by (job) (zk_server_leader) > 1'
       for: 0m
       labels:
         severity: critical

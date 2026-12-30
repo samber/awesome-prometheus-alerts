@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: CiliumAgentUnreachableNodes
-      expr: 'sum(cilium_unreachable_nodes{}) by (pod) > 0'
+      expr: 'sum(cilium_unreachable_nodes{}) by (job, pod) > 0'
       for: 15m
       labels:
         severity: warning
@@ -15,7 +15,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} node(s). Check network connectivity and node health.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentUnreachableHealthEndpoints
-      expr: 'sum(cilium_unreachable_health_endpoints{}) by (pod) > 0'
+      expr: 'sum(cilium_unreachable_health_endpoints{}) by (job, pod) > 0'
       for: 15m
       labels:
         severity: warning
@@ -24,7 +24,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} health endpoint(s). Node-to-node health probes are failing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumOperatorExhaustedIpamIps
-      expr: 'sum(cilium_operator_ipam_ips{type="available"}) by () <= 0'
+      expr: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0'
       for: 5m
       labels:
         severity: critical
@@ -34,7 +34,7 @@ groups:
 
     # Policy denials may be expected behavior. Investigate only if unexpected traffic is being blocked.
     - alert: CiliumAgentHighDeniedRate
-      expr: 'sum(rate(cilium_drop_count_total{reason="Policy denied"}[1m])) by (pod) > 0'
+      expr: 'sum(rate(cilium_drop_count_total{reason="Policy denied"}[1m])) by (job, pod) > 0'
       for: 10m
       labels:
         severity: info
@@ -43,7 +43,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is dropping packets due to policy denial. Verify network policies are correct.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentConntrackTableFull
-      expr: 'sum(rate(cilium_drop_count_total{reason="CT: Map insertion failed"}[5m])) by (pod) > 0'
+      expr: 'sum(rate(cilium_drop_count_total{reason="CT: Map insertion failed"}[5m])) by (job, pod) > 0'
       for: 5m
       labels:
         severity: critical
@@ -52,7 +52,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} conntrack table is full, causing packet drops. Increase CT map size or investigate connection leaks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentNatTableFull
-      expr: 'sum(rate(cilium_drop_count_total{reason="No mapping for NAT masquerade"}[1m])) by (pod) > 0'
+      expr: 'sum(rate(cilium_drop_count_total{reason="No mapping for NAT masquerade"}[1m])) by (job, pod) > 0'
       for: 5m
       labels:
         severity: critical
@@ -97,7 +97,7 @@ groups:
         description: "Cilium KVStoreMesh remote cluster {{ $labels.target_cluster }} from {{ $labels.source_cluster }} is experiencing failures ({{ $value }} failures).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumKvstoremeshSyncErrors
-      expr: 'sum(rate(cilium_kvstoremesh_kvstore_sync_errors_total[5m])) by (source_cluster) > 0.05'
+      expr: 'sum(rate(cilium_kvstoremesh_kvstore_sync_errors_total[5m])) by (job, source_cluster) > 0.05'
       for: 5m
       labels:
         severity: critical
@@ -106,7 +106,7 @@ groups:
         description: "Cilium KVStoreMesh from {{ $labels.source_cluster }} is experiencing kvstore sync errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentFailingControllers
-      expr: 'sum(cilium_controllers_failing{}) by (pod) > 0'
+      expr: 'sum(cilium_controllers_failing{}) by (job, pod) > 0'
       for: 5m
       labels:
         severity: warning
@@ -115,7 +115,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} has {{ $value }} failing controller(s). Check cilium-agent logs for details.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointFailures
-      expr: 'sum(cilium_endpoint_state{endpoint_state="invalid"}) by (pod) > 0'
+      expr: 'sum(cilium_endpoint_state{endpoint_state="invalid"}) by (job, pod) > 0'
       for: 5m
       labels:
         severity: warning
@@ -124,7 +124,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} has {{ $value }} endpoint(s) in invalid state.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointRegenerationFailures
-      expr: 'sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[5m])) by (pod) > 0.05'
+      expr: 'sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[5m])) by (job, pod) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -133,7 +133,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is failing to regenerate endpoints. Network policy enforcement may be stale.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointUpdateFailure
-      expr: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (pod, method, return_code) > 0.05'
+      expr: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -142,7 +142,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is failing K8s endpoint update API calls ({{ $labels.method }} {{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentMapOperationFailures
-      expr: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (map_name, pod) > 0.05'
+      expr: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (job, map_name, pod) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -161,7 +161,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} eBPF map {{ $labels.map_name }} is above 90% utilization. Map may become full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentConntrackFailedGarbageCollection
-      expr: 'sum(rate(cilium_datapath_conntrack_gc_runs_total{status="uncompleted"}[5m])) by (pod) > 0.05'
+      expr: 'sum(rate(cilium_datapath_conntrack_gc_runs_total{status="uncompleted"}[5m])) by (job, pod) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -170,7 +170,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} conntrack garbage collection is failing. Stale entries may accumulate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentHighDropRate
-      expr: 'sum(rate(cilium_drop_count_total{reason!~"Policy denied"}[5m])) by (pod, reason) > 0.05'
+      expr: 'sum(rate(cilium_drop_count_total{reason!~"Policy denied"}[5m])) by (job, pod, reason) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -179,7 +179,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is dropping packets for reason {{ $labels.reason }}. This indicates infrastructure issues.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentPolicyMapPressure
-      expr: 'sum(cilium_bpf_map_pressure{map_name=~"cilium_policy_.*"}) by (pod) > 0.9'
+      expr: 'sum(cilium_bpf_map_pressure{map_name=~"cilium_policy_.*"}) by (job, pod) > 0.9'
       for: 5m
       labels:
         severity: warning
@@ -188,7 +188,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} policy BPF map is above 90% utilization. New policies may fail to apply.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentPolicyImportErrors
-      expr: 'sum(rate(cilium_policy_change_total{outcome="fail"}[5m])) by (pod) > 0.05'
+      expr: 'sum(rate(cilium_policy_change_total{outcome="fail"}[5m])) by (job, pod) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -198,7 +198,7 @@ groups:
 
     # Threshold of 60s is a rough default. Adjust based on cluster size and policy complexity.
     - alert: CiliumAgentPolicyImplementationDelay
-      expr: 'histogram_quantile(0.99, sum(rate(cilium_policy_implementation_delay_bucket[5m])) by (le, pod)) > 60'
+      expr: 'histogram_quantile(0.99, sum(rate(cilium_policy_implementation_delay_bucket[5m])) by (job, le, pod)) > 60'
       for: 5m
       labels:
         severity: warning
@@ -207,7 +207,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} P99 policy deployment latency exceeds 60 seconds. Endpoints may run with stale policies.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumNode-localHighIdentityAllocation
-      expr: '(sum(cilium_identity{type="node_local"}) by (pod) / (2^16-1)) > 0.8'
+      expr: '(sum(cilium_identity{type="node_local"}) by (job, pod) / (2^16-1)) > 0.8'
       for: 5m
       labels:
         severity: warning
@@ -216,7 +216,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} node-local identity allocation is above 80%. Approaching the 65535 identity limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumClusterHighIdentityAllocation
-      expr: '(sum(cilium_identity{type="cluster_local"}) by () / (2^16-256)) > 0.8'
+      expr: '(sum(cilium_identity{type="cluster_local"}) by (job) / (2^16-256)) > 0.8'
       for: 5m
       labels:
         severity: warning
@@ -226,7 +226,7 @@ groups:
 
     # Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
     - alert: CiliumOperatorLowAvailableIpamIps
-      expr: 'sum(cilium_operator_ipam_ips{type!="available"}) by () / sum(cilium_operator_ipam_ips) by () > 0.9 and sum(cilium_operator_ipam_ips) by () > 0'
+      expr: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0'
       for: 5m
       labels:
         severity: warning
@@ -238,7 +238,7 @@ groups:
     # incremented on interface-creation calls, so any nonzero rate here reflects operator
     # IPAM activity, not necessarily failures specifically.
     - alert: CiliumOperatorIpamInterfaceCreationRateHigh
-      expr: 'sum(rate(cilium_operator_ipam_interface_creation_ops[5m])) by () > 0.05'
+      expr: 'sum(rate(cilium_operator_ipam_interface_creation_ops[5m])) by (job) > 0.05'
       for: 10m
       labels:
         severity: warning
@@ -249,7 +249,7 @@ groups:
     # The status label only exists before Cilium 1.13.0 (released 2023-02-15).
     # The empty alternative in status!~"success|" keeps newer versions, which lack the label, from matching.
     - alert: CiliumOperatorIpamInterfaceCreationFailures
-      expr: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by () > 0.05'
+      expr: 'sum(rate(cilium_operator_ipam_interface_creation_ops{status!~"success|"}[5m])) by (job) > 0.05'
       for: 10m
       labels:
         severity: warning
@@ -258,7 +258,7 @@ groups:
         description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentApiErrors
-      expr: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (pod, return_code) > 0.05'
+      expr: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (job, pod, return_code) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -267,7 +267,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} API is returning 5xx errors ({{ $labels.return_code }}). Agent may be unhealthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumHubbleLostEvents
-      expr: 'sum(rate(hubble_lost_events_total[5m])) by (pod) > 0.05'
+      expr: 'sum(rate(hubble_lost_events_total[5m])) by (job, pod) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -277,7 +277,7 @@ groups:
 
     # Threshold of 10% is a rough default. Some DNS errors may be normal depending on your workload.
     - alert: CiliumHubbleHighDnsErrorRate
-      expr: 'sum(rate(hubble_dns_responses_total{rcode!="No Error"}[5m])) by (pod) / sum(rate(hubble_dns_responses_total[5m])) by (pod) > 0.1 and sum(rate(hubble_dns_responses_total[5m])) by (pod) > 0'
+      expr: 'sum(rate(hubble_dns_responses_total{rcode!="No Error"}[5m])) by (job, pod) / sum(rate(hubble_dns_responses_total[5m])) by (job, pod) > 0.1 and sum(rate(hubble_dns_responses_total[5m])) by (job, pod) > 0'
       for: 5m
       labels:
         severity: warning
@@ -286,7 +286,7 @@ groups:
         description: "Cilium Hubble on {{ $labels.pod }} is observing more than 10% DNS error responses.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentEndpointCreateFailure
-      expr: 'sum(rate(cilium_api_limiter_processed_requests_total{api_call=~"endpoint-create", outcome="fail"}[1m])) by (pod, api_call) > 0.05'
+      expr: 'sum(rate(cilium_api_limiter_processed_requests_total{api_call=~"endpoint-create", outcome="fail"}[1m])) by (job, pod, api_call) > 0.05'
       for: 5m
       labels:
         severity: info
@@ -295,7 +295,7 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is failing CNI endpoint-create calls. New pods may fail to get networking.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentKubernetesClientErrors
-      expr: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (pod, endpoint, return_code) > 0.05'
+      expr: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, endpoint, return_code) > 0.05'
       for: 5m
       labels:
         severity: info

@@ -27,7 +27,7 @@ groups:
     # When this threshold is exceeded, Igor stops triggering pipelines for the affected monitor.
     # See https://kb.armory.io/s/article/Hitting-Igor-s-caching-thresholds
     - alert: SpinnakerPollingMonitorItemsOverThreshold
-      expr: 'sum by (monitor, partition) (pollingMonitor_itemsOverThreshold) > 0'
+      expr: 'sum by (job, monitor, partition) (pollingMonitor_itemsOverThreshold) > 0'
       for: 5m
       labels:
         severity: critical

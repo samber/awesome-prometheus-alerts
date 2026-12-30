@@ -24,7 +24,7 @@ groups:
         description: "Service {{ $labels.name }} run by argo is currently not healthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdApplicationSyncFailed
-      expr: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (name, phase, project) > 0'
+      expr: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (namespace, job, name, phase, project) > 0'
       for: 1m
       labels:
         severity: warning
@@ -42,7 +42,7 @@ groups:
         description: "ArgoCD lost connection to the managed Kubernetes cluster {{ $labels.server }}, sync operations targeting this cluster will fail until connectivity is restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdGitFetchFailures
-      expr: 'sum(rate(argocd_git_fetch_fail_total[5m])) by (repo) > 0'
+      expr: 'sum(rate(argocd_git_fetch_fail_total[5m])) by (job, repo) > 0'
       for: 5m
       labels:
         severity: warning
@@ -51,7 +51,7 @@ groups:
         description: "ArgoCD is failing to fetch git repository {{ $labels.repo }}, which will block application sync and manifest generation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdHighGrpcErrorRate
-      expr: 'sum(rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum(rate(grpc_server_handled_total[5m])) * 100 > 5 and sum(rate(grpc_server_handled_total[5m])) > 0'
+      expr: 'sum by (job) (rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"}[5m])) / sum by (job) (rate(grpc_server_handled_total[5m])) * 100 > 5 and sum by (job) (rate(grpc_server_handled_total[5m])) > 0'
       for: 10m
       labels:
         severity: warning
@@ -71,7 +71,7 @@ groups:
 
     # 30s threshold is a rough default; depends on your repository size and network latency to the git host — adjust based on your baseline.
     - alert: ArgocdRepoServerSlowGitOperations
-      expr: 'histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (le, repo)) > 30'
+      expr: 'histogram_quantile(0.95, sum(rate(argocd_git_request_duration_seconds_bucket[5m])) by (job, le, repo)) > 30'
       for: 10m
       labels:
         severity: warning
@@ -81,7 +81,7 @@ groups:
 
     # 60s threshold is a rough default; depends on your number of managed apps and manifest complexity — adjust based on your workload.
     - alert: ArgocdApplicationControllerSlowReconciliation
-      expr: 'histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (le)) > 60'
+      expr: 'histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (namespace, job, le)) > 60'
       for: 10m
       labels:
         severity: warning

@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: SolrShardHasNoLeader
-      expr: 'max by (collection, shard) (solr_collections_shard_leader) < 1'
+      expr: 'max by (job, instance, collection, shard) (solr_collections_shard_leader) < 1'
       for: 2m
       labels:
         severity: critical
@@ -15,7 +15,7 @@ groups:
         description: "Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no elected leader and cannot accept writes until a new leader is elected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrHighJvmHeapUsage
-      expr: 'sum by (base_url) (solr_metrics_jvm_memory_heap_bytes{item="used"}) / sum by (base_url) (solr_metrics_jvm_memory_heap_bytes{item="max"}) > 0.9'
+      expr: 'sum by (job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="used"}) / sum by (job, instance, base_url) (solr_metrics_jvm_memory_heap_bytes{item="max"}) > 0.9'
       for: 5m
       labels:
         severity: warning
@@ -24,7 +24,7 @@ groups:
         description: "Solr node {{ $labels.base_url }} is using more than 90% of its JVM heap, which can lead to node instability, stop-the-world GC pauses, or OutOfMemory crashes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrDiskSpaceVeryLow
-      expr: 'min by (base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.1'
+      expr: 'min by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.1'
       for: 10m
       labels:
         severity: critical
@@ -33,7 +33,7 @@ groups:
         description: "Solr node {{ $labels.base_url }} has less than 10% usable disk space remaining, an imminent risk of index corruption or write failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrDiskSpaceLow
-      expr: 'min by (base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.2'
+      expr: 'min by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="usableSpace"}) / max by (job, instance, base_url) (solr_metrics_core_fs_bytes{item="totalSpace"}) <= 0.2'
       for: 10m
       labels:
         severity: warning
@@ -71,7 +71,7 @@ groups:
     # solr_collections_replica_state is 1 for an active replica and 0 otherwise. Filtering on state="active"
     # would empty the set when no replica is active, so count() would return nothing and never fire.
     - alert: SolrShardHasNoActiveReplica
-      expr: 'max by (collection, shard) (solr_collections_replica_state) < 1'
+      expr: 'max by (job, instance, collection, shard) (solr_collections_replica_state) < 1'
       for: 5m
       labels:
         severity: critical
@@ -80,7 +80,7 @@ groups:
         description: "Solr collection {{ $labels.collection }} shard {{ $labels.shard }} has no active replicas, causing a complete read/write outage for that shard.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SolrBlockedOrDeadlockedJvmThreads
-      expr: 'max by (base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
+      expr: 'max by (job, instance, base_url) (solr_metrics_jvm_threads{item=~"blocked|deadlock"}) > 0'
       for: 2m
       labels:
         severity: critical

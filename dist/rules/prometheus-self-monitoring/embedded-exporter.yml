@@ -340,7 +340,7 @@ groups:
     # for: 20m tolerates the time a rolling config change takes to propagate across the
     # Alertmanager cluster, avoiding false positives mid-deploy.
     - alert: PrometheusAlertmanagerConfigNotSynced
-      expr: 'count(count_values("config_hash", alertmanager_config_hash)) > 1'
+      expr: 'count by (job) (count_values by (job) ("config_hash", alertmanager_config_hash)) > 1'
       for: 20m
       labels:
         severity: warning

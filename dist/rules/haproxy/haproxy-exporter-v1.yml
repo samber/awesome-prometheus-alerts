@@ -2,6 +2,7 @@ groups:
 
 - name: HaproxyExporterV1
 
+  # Rules sum all replicas of a job: use one job per server pool.
   # HAProxy 2.0.0, the cut-off between the v1 and v2 rules, was released on 2019-06-16.
   
   rules:
@@ -46,7 +47,7 @@ groups:
 
     # 1s threshold is a rough default; acceptable latency varies by backend and your SLO — adjust based on your baseline.
     - alert: HaproxyHttpSlowingDown(v1)
-      expr: 'avg by (backend) (haproxy_backend_http_total_time_average_seconds) > 1'
+      expr: 'avg by (job, backend) (haproxy_backend_http_total_time_average_seconds) > 1'
       for: 1m
       labels:
         severity: warning
@@ -56,7 +57,7 @@ groups:
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
     - alert: HaproxyHighHttp4xxErrorRateBackend(v1)
-      expr: 'sum by (backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+      expr: 'sum by (job, backend) (rate(haproxy_server_http_responses_total{code="4xx"}[1m])) / sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -65,7 +66,7 @@ groups:
         description: "Too many HTTP requests with status 4xx (> 5%) on backend {{ $labels.backend }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyHighHttp5xxErrorRateBackend(v1)
-      expr: 'sum by (backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
+      expr: 'sum by (job, backend) (rate(haproxy_server_http_responses_total{code="5xx"}[1m])) / sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) * 100 > 5 and sum by (job, backend) (rate(haproxy_server_http_responses_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -75,7 +76,7 @@ groups:
 
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, malformed clients) — adjust based on your baseline.
     - alert: HaproxyHighHttp4xxErrorRateServer(v1)
-      expr: 'sum by (server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+      expr: 'sum by (job, backend, server) (rate(haproxy_server_http_responses_total{code="4xx"}[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -84,7 +85,7 @@ groups:
         description: "Too many HTTP requests with status 4xx (> 5%) on server {{ $labels.server }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyHighHttp5xxErrorRateServer(v1)
-      expr: 'sum by (server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+      expr: 'sum by (job, backend, server) (rate(haproxy_server_http_responses_total{code="5xx"}[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -93,7 +94,7 @@ groups:
         description: "Too many HTTP requests with status 5xx (> 5%) on server {{ $labels.server }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyServerResponseErrors(v1)
-      expr: 'sum by (server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (server) (rate(haproxy_server_http_responses_total[1m])) > 0'
+      expr: 'sum by (job, backend, server) (rate(haproxy_server_response_errors_total[1m]) * 100) / sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 5 and sum by (job, backend, server) (rate(haproxy_server_http_responses_total[1m])) > 0'
       for: 1m
       labels:
         severity: critical
@@ -102,7 +103,7 @@ groups:
         description: "Too many response errors to {{ $labels.server }} server (> 5%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyBackendConnectionErrors(v1)
-      expr: 'sum by (backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100'
+      expr: 'sum by (job, backend) (rate(haproxy_backend_connection_errors_total[1m])) > 100'
       for: 1m
       labels:
         severity: critical
@@ -111,7 +112,7 @@ groups:
         description: "Too many connection errors to {{ $labels.backend }} backend (> 100 req/s). Request throughput may be too high.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyServerConnectionErrors(v1)
-      expr: 'sum by (server) (rate(haproxy_server_connection_errors_total[1m])) > 100'
+      expr: 'sum by (job, backend, server) (rate(haproxy_server_connection_errors_total[1m])) > 100'
       for: 0m
       labels:
         severity: critical
@@ -120,7 +121,7 @@ groups:
         description: "Too many connection errors to {{ $labels.server }} server (> 100 req/s). Request throughput may be too high.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyBackendMaxActiveSession
-      expr: '((sum by (backend) (haproxy_backend_current_sessions * 100) / sum by (backend) (haproxy_backend_limit_sessions))) > 80 and sum by (backend) (haproxy_backend_limit_sessions) > 0'
+      expr: '((sum by (job, backend) (haproxy_backend_current_sessions * 100) / sum by (job, backend) (haproxy_backend_limit_sessions))) > 80 and sum by (job, backend) (haproxy_backend_limit_sessions) > 0'
       for: 2m
       labels:
         severity: warning
@@ -129,7 +130,7 @@ groups:
         description: "HAProxy backend {{ $labels.backend }} is reaching session limit (> 80%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyPendingRequests(v1)
-      expr: 'sum by (backend) (haproxy_backend_current_queue) > 0'
+      expr: 'sum by (job, backend) (haproxy_backend_current_queue) > 0'
       for: 2m
       labels:
         severity: warning
@@ -138,7 +139,7 @@ groups:
         description: "Some HAProxy requests are pending on {{ $labels.backend }} backend\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyRetryHigh(v1)
-      expr: 'sum by (backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10'
+      expr: 'sum by (job, backend) (rate(haproxy_backend_retry_warnings_total[1m])) > 10'
       for: 2m
       labels:
         severity: warning
@@ -156,7 +157,7 @@ groups:
         description: "Some server healthcheck are failing on {{ $labels.server }} ({{ $value }} in the last 1m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HaproxyFrontendSecurityBlockedRequests(v1)
-      expr: 'sum by (frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10'
+      expr: 'sum by (job, frontend) (rate(haproxy_frontend_requests_denied_total[2m])) > 10'
       for: 2m
       labels:
         severity: warning

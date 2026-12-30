@@ -46,7 +46,7 @@ groups:
 
     # 10s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
     - alert: MongodbReplicationLag(dcu)
-      expr: 'avg(mongodb_replset_member_optime_date{state="PRIMARY"}) - avg(mongodb_replset_member_optime_date{state="SECONDARY"}) > 10'
+      expr: 'avg by (job, set) (mongodb_replset_member_optime_date{state="PRIMARY"}) - avg by (job, set) (mongodb_replset_member_optime_date{state="SECONDARY"}) > 10'
       for: 0m
       labels:
         severity: critical

@@ -75,7 +75,7 @@ groups:
     # Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
     # responses and are deliberately excluded from the error rate.
     - alert: EtcdHighNumberOfFailedGrpcRequestsCritical
-      expr: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (grpc_service, grpc_method) > 0.05 and sum(rate(grpc_server_handled_total[1m])) BY (grpc_service, grpc_method) > 0'
+      expr: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0.05 and sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0'
       for: 2m
       labels:
         severity: critical
@@ -85,7 +85,7 @@ groups:
 
     # These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true.
     - alert: EtcdHighNumberOfFailedHttpRequestsCritical
-      expr: 'sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0'
+      expr: 'sum(rate(etcd_http_failed_total[1m])) BY (job, method) / sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0.05 and sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0'
       for: 2m
       labels:
         severity: critical
@@ -105,7 +105,7 @@ groups:
     # Counts server-side failures only. NotFound, AlreadyExists and Cancelled are normal gRPC
     # responses and are deliberately excluded from the error rate.
     - alert: EtcdHighNumberOfFailedGrpcRequestsWarning
-      expr: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (grpc_service, grpc_method) > 0.01 and sum(rate(grpc_server_handled_total[1m])) BY (grpc_service, grpc_method) > 0'
+      expr: 'sum(rate(grpc_server_handled_total{grpc_code=~"Unknown|FailedPrecondition|ResourceExhausted|Internal|Unavailable|DataLoss|DeadlineExceeded"}[1m])) BY (job, grpc_service, grpc_method) / sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0.01 and sum(rate(grpc_server_handled_total[1m])) BY (job, grpc_service, grpc_method) > 0'
       for: 2m
       labels:
         severity: warning
@@ -116,7 +116,7 @@ groups:
     # Excludes the Defragment method, which is inherently slow and would otherwise trigger
     # false positives during a manual or automatic etcdctl defrag.
     - alert: EtcdGrpcRequestsSlow
-      expr: 'histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket{grpc_method!="Defragment", grpc_type="unary"}[1m])) by (grpc_service, grpc_method, le)) > 0.15'
+      expr: 'histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket{grpc_method!="Defragment", grpc_type="unary"}[1m])) by (job, grpc_service, grpc_method, le)) > 0.15'
       for: 2m
       labels:
         severity: warning
@@ -126,7 +126,7 @@ groups:
 
     # These etcd_http_* metrics come from the v2 API, removed in etcd 3.6.0 (released 2025-05-15). etcd 3.4 and 3.5 expose them only with --enable-v2=true.
     - alert: EtcdHighNumberOfFailedHttpRequestsWarning
-      expr: 'sum(rate(etcd_http_failed_total[1m])) BY (method) / sum(rate(etcd_http_received_total[1m])) BY (method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (method) > 0'
+      expr: 'sum(rate(etcd_http_failed_total[1m])) BY (job, method) / sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0.01 and sum(rate(etcd_http_received_total[1m])) BY (job, method) > 0'
       for: 2m
       labels:
         severity: warning
@@ -164,7 +164,7 @@ groups:
         description: "Etcd server got {{ $value }} failed proposals in the past hour\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdPeerCommunicationFailures
-      expr: 'sum(rate(etcd_network_peer_sent_failures_total[1m])) by (To) > 0.01'
+      expr: 'sum(rate(etcd_network_peer_sent_failures_total[1m])) by (job, To) > 0.01'
       for: 2m
       labels:
         severity: warning

@@ -27,7 +27,7 @@ groups:
         description: "Redis on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisMissingMaster
-      expr: '(count(redis_instance_info{role="master"}) or vector(0)) < 1'
+      expr: 'group by (job) (redis_instance_info) unless group by (job) (redis_instance_info{role="master"})'
       for: 0m
       labels:
         severity: critical
@@ -37,7 +37,7 @@ groups:
 
     # 1m delay allows a restart without triggering an alert.
     - alert: RedisTooManyMasters
-      expr: 'count(redis_instance_info{role="master"}) > 1'
+      expr: 'count by (job) (redis_instance_info{role="master"}) > 1'
       for: 1m
       labels:
         severity: critical

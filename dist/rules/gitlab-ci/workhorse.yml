@@ -8,7 +8,7 @@ groups:
     # Workhorse sits in front of Puma and handles Git HTTP, file uploads, and proxying.
     # Threshold from GitLab Omnibus default rules: 10% for high-traffic instances.
     - alert: GitlabWorkhorseHighErrorRate
-      expr: 'sum(rate(gitlab_workhorse_http_request_duration_seconds_count{code=~"5.."}[5m])) / sum(rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) * 100 > 10 and sum(rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) > 0'
+      expr: 'sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count{code=~"5.."}[5m])) / sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) * 100 > 10 and sum by (job) (rate(gitlab_workhorse_http_request_duration_seconds_count[5m])) > 0'
       for: 5m
       labels:
         severity: critical
@@ -18,7 +18,7 @@ groups:
 
     # 10s threshold is a rough default; depends on your request mix (large file uploads/downloads vs typical Git operations) — adjust based on your baseline.
     - alert: GitlabWorkhorseHighLatency
-      expr: 'histogram_quantile(0.95, sum(rate(gitlab_workhorse_http_request_duration_seconds_bucket[5m])) by (le)) > 10'
+      expr: 'histogram_quantile(0.95, sum(rate(gitlab_workhorse_http_request_duration_seconds_bucket[5m])) by (job, le)) > 10'
       for: 5m
       labels:
         severity: warning

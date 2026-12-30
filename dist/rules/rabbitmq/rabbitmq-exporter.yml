@@ -2,12 +2,14 @@ groups:
 
 - name: RabbitmqExporter
 
+  # Cluster-wide rules group by rabbitmq_cluster, joined from rabbitmq_identity_info.
+  # Give each cluster its own cluster_name, otherwise two clusters under one job are merged.
   
   rules:
 
     # 1m delay allows a restart without triggering an alert.
     - alert: RabbitmqNodeDown
-      expr: 'sum(rabbitmq_build_info) < 3'
+      expr: 'count by (job, rabbitmq_cluster) (rabbitmq_identity_info) < 3'
       for: 1m
       labels:
         severity: critical
@@ -71,7 +73,7 @@ groups:
         description: "The total connections of a node is too high\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RabbitmqHighConnectionChurn
-      expr: '(sum(rate(rabbitmq_connections_closed_total[5m])) + sum(rate(rabbitmq_connections_opened_total[5m]))) / sum(rabbitmq_connections) > 0.1 and sum(rabbitmq_connections) >= 100'
+      expr: '(sum by (job, rabbitmq_cluster) (rate(rabbitmq_connections_closed_total[5m]) * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) + sum by (job, rabbitmq_cluster) (rate(rabbitmq_connections_opened_total[5m]) * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) / sum by (job, rabbitmq_cluster) (rabbitmq_connections * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 0.1 and sum by (job, rabbitmq_cluster) (rabbitmq_connections * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) >= 100'
       for: 10m
       labels:
         severity: warning
@@ -90,7 +92,7 @@ groups:
         description: "Distribution link to peer {{ $labels.peer }} is not 'up' (state {{ $value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RabbitmqInstancesDifferentVersions
-      expr: 'count(count(rabbitmq_build_info) by (rabbitmq_version)) > 1'
+      expr: 'count by (job, rabbitmq_cluster) (count by (job, rabbitmq_cluster, rabbitmq_version) (rabbitmq_build_info * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) > 1'
       for: 1h
       labels:
         severity: warning
@@ -98,9 +100,19 @@ groups:
         summary: RabbitMQ instances different versions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Running different version of RabbitMQ in the same cluster, can lead to failure.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # erlang_version is the OTP major release, so a patch-level difference is not detected.
+    - alert: RabbitmqInstancesDifferentErlangVersions
+      expr: 'count by (job, rabbitmq_cluster) (count by (job, rabbitmq_cluster, erlang_version) (rabbitmq_build_info * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: RabbitMQ instances different Erlang versions{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Running different Erlang versions in the same RabbitMQ cluster, usually left by a partial upgrade.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # 1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput — adjust based on your workload.
     - alert: RabbitmqTooManyReadyMessages
-      expr: 'sum(rabbitmq_queue_messages_ready) BY (queue) > 1000'
+      expr: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_ready * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
       for: 1m
       labels:
         severity: warning
@@ -110,7 +122,7 @@ groups:
 
     # 1000 is a rough default; depends on your consumer's ack processing rate — adjust based on your workload.
     - alert: RabbitmqTooManyUnackMessages
-      expr: 'sum(rabbitmq_queue_messages_unacked) BY (queue) > 1000'
+      expr: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_unacked * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
       for: 1m
       labels:
         severity: warning

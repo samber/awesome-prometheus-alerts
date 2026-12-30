@@ -45,7 +45,7 @@ groups:
 
     # Threshold of 5% is arbitrary. Adjust it to your workload.
     - alert: ExternalSecretsProviderApiErrors
-      expr: 'sum by (provider, call) (rate(externalsecret_provider_api_calls_count{status="error"}[5m])) / sum by (provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0.05 and sum by (provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0'
+      expr: 'sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count{status="error"}[5m])) / sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0.05 and sum by (job, provider, call) (rate(externalsecret_provider_api_calls_count[5m])) > 0'
       for: 5m
       labels:
         severity: warning

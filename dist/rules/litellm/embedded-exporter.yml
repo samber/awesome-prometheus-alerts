@@ -9,7 +9,7 @@ groups:
     # PromQL `increase()` requires ≥2 datapoints with growth-difference to extrapolate positive —
     # for brand-new counter series this needs ≥2 distinct request bursts ≥1 scrape-cycle apart.
     - alert: LitellmProviderSpendOverBudget
-      expr: 'sum(increase(litellm_spend_metric_total{model=~"(claude-|anthropic/).*"}[24h])) > 1'
+      expr: 'sum by (job) (increase(litellm_spend_metric_total{model=~"(claude-|anthropic/).*"}[24h])) > 1'
       for: 5m
       labels:
         severity: warning
@@ -19,7 +19,7 @@ groups:
 
     # 5% threshold is a rough default; failures mix downstream provider outages (infra-side) with client-side auth/quota issues, and baselines vary by which LLM provider/model you route to — adjust based on your baseline.
     - alert: LitellmProxyFailedRequestsRateHigh
-      expr: 'sum(rate(litellm_proxy_failed_requests_metric_total[5m])) / sum(rate(litellm_proxy_total_requests_metric_total[5m])) > 0.05'
+      expr: 'sum by (job) (rate(litellm_proxy_failed_requests_metric_total[5m])) / sum by (job) (rate(litellm_proxy_total_requests_metric_total[5m])) > 0.05'
       for: 10m
       labels:
         severity: warning
@@ -29,7 +29,7 @@ groups:
 
     # 10s threshold is a rough default; end-to-end latency depends heavily on which downstream LLM provider/model you route to — adjust based on your baseline.
     - alert: LitellmRequestLatencyP95High
-      expr: 'histogram_quantile(0.95, sum(rate(litellm_request_total_latency_metric_bucket[5m])) by (le)) > 10'
+      expr: 'histogram_quantile(0.95, sum(rate(litellm_request_total_latency_metric_bucket[5m])) by (job, le)) > 10'
       for: 10m
       labels:
         severity: warning
