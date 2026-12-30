@@ -131,6 +131,9 @@ in the order of their exporters in `_data/rules.yml`:
   robustness is one series per `state` label, 1 for the current state and 0 for the others.
   Each longhorn-manager reports only its own node, so a node that is down has no status
   series and is found by comparing with `longhorn_node_count_total`.
+- [cloudwatch_exporter v0.18.0 CloudWatchCollector.java](https://github.com/prometheus/cloudwatch_exporter/blob/v0.18.0/src/main/java/io/prometheus/cloudwatch/CloudWatchCollector.java):
+  `toSnakeCase` splits a CloudWatch name between a lowercase letter or digit and a capital, so `UnHealthyHostCount` becomes `un_healthy_host_count`.
+  The exporter sets its own `job` label, which Prometheus stores as `exported_job`.
 - [digitalocean_exporter 0.6.1 droplet.go, lines 33–44](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/droplet.go#L33-L44)
   and [account.go, lines 36–40](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/account.go#L36-L40):
   `digitalocean_droplet_up` has `id`, `name` and `region`, the droplet limit has only the target labels.
