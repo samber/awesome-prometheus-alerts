@@ -1,0 +1,46 @@
+# vLLM 0.36.0: http_requests_total comes from prometheus-fastapi-instrumentator and counts a request when it ends.
+# A stream that a client gives up counts as 2xx. All samples are synthetic.
+rule_files:
+- rules/vllm/embedded-exporter.yml
+evaluation_interval: 30s
+tests:
+- name: one of two servers has a stuck engine from 10m on
+  interval: 30s
+  input_series:
+  - series: http_requests_total{instance="10.0.0.1:8000",job="vllm",handler="/v1/chat/completions",method="POST",status="2xx"}
+    values: 0+60x40
+  - series: vllm:generation_tokens_total{instance="10.0.0.1:8000",job="vllm",engine="0",model_name="m"}
+    values: 0+3000x40
+  - series: http_requests_total{instance="10.0.0.2:8000",job="vllm",handler="/v1/chat/completions",method="POST",status="2xx"}
+    values: 0+60x40
+  - series: vllm:generation_tokens_total{instance="10.0.0.2:8000",job="vllm",engine="0",model_name="m"}
+    values: 0+3000x20 60000x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: VllmAnswersWithoutTokens
+    exp_alerts: []
+  - eval_time: 14m
+    alertname: VllmAnswersWithoutTokens
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: vllm
+        instance: 10.0.0.2:8000
+      exp_annotations:
+        summary: "vLLM answers without tokens (instance 10.0.0.2:8000)"
+        description: "vLLM on 10.0.0.2:8000 ends 2.00 requests/s with HTTP 200 but generates no tokens. The engine is probably stuck, while `/health` still answers 200.\n  VALUE = 1.9999999999999998\n  LABELS = map[instance:10.0.0.2:8000 job:vllm]"
+- name: a server without traffic, and one that only answers health checks and embeddings
+  interval: 30s
+  input_series:
+  - series: http_requests_total{instance="10.0.0.1:8000",job="vllm",handler="/v1/chat/completions",method="POST",status="2xx"}
+    values: 500x40
+  - series: vllm:generation_tokens_total{instance="10.0.0.1:8000",job="vllm",engine="0",model_name="m"}
+    values: 9000x40
+  - series: http_requests_total{instance="10.0.0.2:8000",job="vllm",handler="/v1/embeddings",method="POST",status="2xx"}
+    values: 0+60x40
+  - series: vllm:generation_tokens_total{instance="10.0.0.2:8000",job="vllm",engine="0",model_name="e"}
+    values: 0x40
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: VllmAnswersWithoutTokens
+    exp_alerts: []

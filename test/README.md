@@ -137,6 +137,10 @@ in the order of their exporters in `_data/rules.yml`:
   no longer has them. The collector for the new view is disabled by default.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
+- [vLLM v0.36.0 metrics.py](https://github.com/vllm-project/vllm/blob/v0.36.0/vllm/entrypoints/serve/instrumentator/metrics.py):
+  prometheus-fastapi-instrumentator counts each request in `http_requests_total` when it ends, with `handler`, `method` and
+  `status` (`2xx`). `vllm:generation_tokens_total` has `engine` and `model_name`. A stream that the client gives up counts as
+  `2xx`, because the headers were sent before the first token.
 
 `multi-deployment.test.yml` covers grouping across exporters: two deployments share every name and
 differ only by `job`, so a broken one must fire alone and healthy ones must stay quiet. Its replica set
