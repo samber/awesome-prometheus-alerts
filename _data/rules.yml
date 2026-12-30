@@ -752,6 +752,7 @@ groups:
                 for: 2m
                 comments: |
                   Only applies to Kubernetes: container!="" excludes plain Docker, where cAdvisor does not set the container label. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Groups by container, not name: on Kubernetes, the name label is not stable, it changes each time a container restarts.
                   Only fires for containers with explicit CPU limits. Containers without limits have cpu_quota=0, which is filtered out by the guard.
               - name: Docker container high CPU utilization
                 description: 'Container CPU utilization is above 80% (current: {{ $value | printf "%.2f" }}%)'
@@ -760,6 +761,7 @@ groups:
                 for: 2m
                 comments: |
                   Only applies outside Kubernetes: pod="" excludes Kubernetes containers, because the kubelet sets the pod label on them. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Kubernetes has its own rule because the name label is not stable there: it changes each time a container restarts.
                   name!="" excludes parent cgroups, which add up several containers. See https://github.com/samber/awesome-prometheus-alerts/issues/254
                   Only fires for containers with explicit CPU limits. Containers without limits have cpu_quota=0, which is filtered out by the guard.
               - name: Kubernetes container high throttle rate
@@ -769,6 +771,7 @@ groups:
                 for: 5m
                 comments: |
                   Only applies to Kubernetes: container!="" excludes plain Docker, where cAdvisor does not set the container label. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Groups by container, not name: on Kubernetes, the name label is not stable, it changes each time a container restarts.
               - name: Docker container high throttle rate
                 description: "Container is being throttled ({{ $value | humanizePercentage }})"
                 query: 'sum(rate(container_cpu_cfs_throttled_periods_total{name!="", pod=""}[5m])) by (job, instance, name) / sum(rate(container_cpu_cfs_periods_total{name!="", pod=""}[5m])) by (job, instance, name) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total{name!="", pod=""}[5m])) by (job, instance, name) > 0'
@@ -776,6 +779,7 @@ groups:
                 for: 5m
                 comments: |
                   Only applies outside Kubernetes: pod="" excludes Kubernetes containers, because the kubelet sets the pod label on them. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Kubernetes has its own rule because the name label is not stable there: it changes each time a container restarts.
                   name!="" excludes parent cgroups, which add up several containers. See https://github.com/samber/awesome-prometheus-alerts/issues/254
               - name: Container high low change CPU usage
                 description: This alert rule monitors the absolute change in CPU usage within a time window and triggers an alert when the change exceeds 25%.
@@ -790,6 +794,7 @@ groups:
                 for: 7d
                 comments: |
                   Only applies to Kubernetes: container!="" excludes plain Docker, where cAdvisor does not set the container label. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Groups by container, not name: on Kubernetes, the name label is not stable, it changes each time a container restarts.
               - name: Docker container low CPU utilization
                 description: 'Container CPU utilization is under 20% for 1 week. Consider reducing the allocated CPU. (current: {{ $value | printf "%.2f" }}%)'
                 query: '(sum(rate(container_cpu_usage_seconds_total{name!="", pod=""}[5m])) by (job, instance, name) / sum(container_spec_cpu_quota{name!="", pod=""}/container_spec_cpu_period{name!="", pod=""}) by (job, instance, name) * 100) < 20 and sum(container_spec_cpu_quota{name!="", pod=""}/container_spec_cpu_period{name!="", pod=""}) by (job, instance, name) > 0'
@@ -797,6 +802,7 @@ groups:
                 for: 7d
                 comments: |
                   Only applies outside Kubernetes: pod="" excludes Kubernetes containers, because the kubelet sets the pod label on them. See https://github.com/samber/awesome-prometheus-alerts/pull/720
+                  Kubernetes has its own rule because the name label is not stable there: it changes each time a container restarts.
                   name!="" excludes parent cgroups, which add up several containers. See https://github.com/samber/awesome-prometheus-alerts/issues/254
               - name: Container High Memory usage
                 description: Container Memory usage is above 80%
