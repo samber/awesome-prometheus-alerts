@@ -3478,8 +3478,8 @@ groups:
               # Resource saturation (USE)
               #
               - name: Pulsar high ledger disk usage
-                description: "Observing Ledger Disk Usage (> 75%)"
-                query: sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75
+                description: "Ledger disk usage is above 75% on {{ $labels.instance }} (current: {{ $value | printf \"%.0f\" }}%)"
+                query: bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage > 75
                 severity: critical
                 for: 1h
                 comments: |
@@ -3511,8 +3511,8 @@ groups:
                   pulsar_storage_write_latency_overflow is the overflow bucket of Pulsar's non-standard histogram.
                   It counts write operations exceeding all defined latency bounds (> 1000ms).
               - name: Pulsar read only bookies
-                description: "Observing Readonly Bookies"
-                query: count(bookie_SERVER_STATUS{} == 0) by (job, pod)
+                description: "Bookie {{ $labels.instance }} is read-only and accepts no new writes"
+                query: bookie_SERVER_STATUS == 0
                 severity: critical
                 for: 5m
               - name: Pulsar high number of function errors
@@ -6892,6 +6892,9 @@ groups:
           - name: Embedded exporter
             slug: embedded-exporter
             doc_url: https://docs.cilium.io/en/stable/observability/metrics/
+            comments: |
+              Cilium does not set the pod label. The Prometheus Operator adds it with the ServiceMonitor of the official Helm chart.
+              With another scrape configuration, add it by relabeling or replace pod with instance: without it, the values of all agents are summed together.
             rules:
               #
               # Availability
@@ -6911,9 +6914,13 @@ groups:
               #
               - name: Cilium operator exhausted IPAM IPs
                 description: "Cilium operator has no available IPAM IPs. New pods will fail to schedule networking."
-                query: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0'
+                query: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0 or sum(cilium_operator_ipam_used_ips) by (job) >= sum(cilium_operator_ipam_available_ips) by (job) and sum(cilium_operator_ipam_available_ips) by (job) > 0'
                 severity: critical
                 for: 5m
+                comments: |
+                  available_ips is the IP capacity of a node, used IPs included, not its number of free IPs.
+                  Cilium 1.14.0 (released 2023-07-27) added available_ips and used_ips. Cilium 1.20.0 (released 2026-07-29) removed cilium_operator_ipam_ips.
+                  From Cilium 1.20.0, a cloud subnet that runs out of IPs before the nodes reach their capacity is not detected here: watch cilium_operator_ipam_available_ips_per_subnet.
               - name: Cilium agent high denied rate
                 description: "Cilium agent {{ $labels.pod }} is dropping packets due to policy denial. Verify network policies are correct."
                 query: 'sum(rate(cilium_drop_count_total{reason="Policy denied"}[1m])) by (job, pod) > 0'
@@ -6978,11 +6985,6 @@ groups:
                 query: 'sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[5m])) by (job, pod) > 0.05'
                 severity: warning
                 for: 5m
-              - name: Cilium agent endpoint update failure
-                description: "Cilium agent {{ $labels.pod }} is failing K8s endpoint update API calls ({{ $labels.method }} {{ $labels.return_code }})."
-                query: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
-                severity: warning
-                for: 5m
               - name: Cilium agent map operation failures
                 description: "Cilium agent {{ $labels.pod }} has eBPF map operation failures on {{ $labels.map_name }}. Datapath may be degraded."
                 query: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (job, map_name, pod) > 0.05'
@@ -7036,10 +7038,13 @@ groups:
               # IPAM
               - name: Cilium operator low available IPAM IPs
                 description: "Cilium operator IPAM IP pool is over 90% utilized. Allocate more IPs to avoid exhaustion."
-                query: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0'
+                query: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0 or sum(cilium_operator_ipam_used_ips) by (job) / sum(cilium_operator_ipam_available_ips) by (job) > 0.9 and sum(cilium_operator_ipam_available_ips) by (job) > 0'
                 severity: warning
                 for: 5m
-                comments: Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
+                comments: |
+                  Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
+                  available_ips is the IP capacity of a node, used IPs included, not its number of free IPs.
+                  Cilium 1.14.0 (released 2023-07-27) added available_ips and used_ips. Cilium 1.20.0 (released 2026-07-29) removed cilium_operator_ipam_ips.
               - name: Cilium operator IPAM interface creation rate high
                 description: "Cilium operator is creating IPAM network interfaces at a high rate. This indicates churn and may correlate with IPAM issues depending on your Cilium version."
                 query: 'sum(rate(cilium_operator_ipam_interface_creation_ops[5m])) by (job) > 0.05'
@@ -7058,6 +7063,13 @@ groups:
                   The status label only exists before Cilium 1.13.0 (released 2023-02-15).
                   The empty alternative in status!~"success|" keeps newer versions, which lack the label, from matching.
               # API and K8s client
+              - name: Cilium agent Kubernetes API write failure
+                description: "Cilium agent {{ $labels.pod }} is failing write calls to the K8s API ({{ $labels.method }} {{ $labels.return_code }})."
+                query: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"PUT|POST|PATCH", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
+                severity: warning
+                for: 5m
+                comments: |
+                  The metric does not identify the K8s resource, so this covers every write, not only endpoint updates.
               - name: Cilium agent API errors
                 description: "Cilium agent {{ $labels.pod }} API is returning 5xx errors ({{ $labels.return_code }}). Agent may be unhealthy."
                 query: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (job, pod, return_code) > 0.05'
@@ -7081,8 +7093,8 @@ groups:
                 for: 5m
               # BPF maps
               - name: Cilium agent Kubernetes client errors
-                description: "Cilium agent {{ $labels.pod }} is receiving errors from K8s API for endpoint {{ $labels.endpoint }} ({{ $labels.return_code }})."
-                query: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, endpoint, return_code) > 0.05'
+                description: "Cilium agent {{ $labels.pod }} is receiving errors from the K8s API server {{ $labels.host }} ({{ $labels.return_code }})."
+                query: 'sum(rate(cilium_k8s_client_api_calls_total{return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, host, return_code) > 0.05'
                 severity: info
                 for: 5m
               # ClusterMesh
@@ -8292,8 +8304,8 @@ groups:
                 severity: critical
                 for: 15m
               - name: Cortex KV store failure
-                description: Cortex {{ $labels.pod }} is failing to talk to the ring KV store {{ $labels.kv_name }} (etcd/consul/memberlist), which ring-based components rely on to coordinate.
-                query: '(sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (job, pod, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
+                description: Cortex {{ $labels.instance }} is failing to talk to the ring KV store {{ $labels.kv_name }} (etcd/consul/memberlist), which ring-based components rely on to coordinate.
+                query: '(sum by (job, instance, kv_name) (rate(cortex_kv_request_duration_seconds_count{status_code!~"2.+"}[5m])) / sum by (job, instance, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m]))) == 1 and sum by (job, instance, kv_name) (rate(cortex_kv_request_duration_seconds_count[5m])) > 0'
                 severity: critical
                 for: 5m
               - name: Cortex query-scheduler queries stuck

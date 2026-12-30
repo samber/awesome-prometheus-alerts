@@ -1,0 +1,19 @@
+# Cortex labels cortex_kv_request_duration_seconds with kv_name and status_code, among others, never with pod:
+# only the scrape config can add it. instance exists in every setup.
+rule_files:
+- rules/cortex/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one replica out of two cannot reach the KV store
+  interval: 1m
+  input_series:
+  - series: cortex_kv_request_duration_seconds_count{instance="cortex-0:9009",kv_name="ingester",status_code="500"}
+    values: 0+60x30
+  - series: cortex_kv_request_duration_seconds_count{instance="cortex-1:9009",kv_name="ingester",status_code="200"}
+    values: 0+60x30
+  promql_expr_test:
+  - expr: ALERTS{alertname="CortexKvStoreFailure",alertstate="firing"}
+    eval_time: 25m
+    exp_samples:
+    - labels: ALERTS{alertname="CortexKvStoreFailure",alertstate="firing",instance="cortex-0:9009",kv_name="ingester",severity="critical"}
+      value: 1

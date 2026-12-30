@@ -68,6 +68,10 @@ in the order of their exporters in `_data/rules.yml`:
 - [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
   `rabbitmq_identity_info` is 1 on every node and is the metric carrying `rabbitmq_cluster`, so cluster-wide
   rules join on it.
+- [BookKeeper LedgerDirsManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/LedgerDirsManager.java)
+  and [BookieStateManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/BookieStateManager.java):
+  the disk usage of a ledger directory is a percentage, and `bookie_SERVER_STATUS` is 1 when writable, 0 when read-only.
+  Neither carries a pod name: `kubernetes_pod_name` comes from the PodMonitor of the Pulsar Helm chart.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
   the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
   `upstream_rq_completed` does not have.
@@ -113,6 +117,11 @@ in the order of their exporters in `_data/rules.yml`:
   Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
   `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
   admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
+- [Cilium v1.20.0 metrics.go, lines 1070–1075](https://github.com/cilium/cilium/blob/v1.20.0/pkg/metrics/metrics.go#L1070-L1075),
+  [node_manager.go, lines 534–539](https://github.com/cilium/cilium/blob/v1.20.0/operator/pkg/ipam/nodemanager/node_manager.go#L534-L539)
+  and [v1.19.0 node_manager.go, lines 500–517](https://github.com/cilium/cilium/blob/v1.19.0/pkg/ipam/node_manager.go#L500-L517):
+  the Kubernetes API calls carry `host`, `method` and `return_code`, with no resource name. `ipam_available_ips` is
+  the capacity of a node, used IPs included. `ipam_ips{type="available"}`, removed in v1.20.0, counted the free IPs.
 - [Longhorn v1.11.0 volume_collector.go, lines 306–324](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/volume_collector.go#L306-L324)
   and [node_collector.go, lines 199–215](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/node_collector.go#L199-L215):
   robustness is one series per `state` label, 1 for the current state and 0 for the others.
@@ -126,6 +135,8 @@ in the order of their exporters in `_data/rules.yml`:
   the Summary observes completed collections. A 15-minute average is not an in-flight
   duration; choose a window longer than the probe interval. The slow fixture completes
   a 400-second collection every 10 minutes, with exporter stats scraped every minute.
+- [Cortex v1.22.0 pkg/ring/kv/metrics.go, lines 22–64](https://github.com/cortexproject/cortex/blob/v1.22.0/pkg/ring/kv/metrics.go#L22-L64):
+  the KV request duration carries `kv_name`, `operation` and `status_code`. A pod name can only come from the scrape config.
 - [Grafana Alloy controller/metrics.go](https://github.com/grafana/alloy/blob/main/internal/runtime/internal/controller/metrics.go)
   and [ckit metrics.go](https://github.com/grafana/ckit/blob/main/metrics.go): slow evaluations carry `controller_path`,
   `controller_id` and `component_id`; `cluster_node_*` metrics carry `cluster_name`; `alloy_build_info` has no
