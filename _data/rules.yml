@@ -1836,15 +1836,7 @@ groups:
                 comments: |
                   Requires Patroni 3.0.4 (released 2023-07-13).
                   Single-member clusters always match: exclude them.
-              - name: Patroni synchronous standby lost
-                description: 'Cluster {{ $labels.scope }} had a synchronous standby in the last day and has none now.'
-                query: "(max by (job, scope) (max_over_time(patroni_sync_standby[1d])) == 1 and on (job, scope) max by (job, scope) (patroni_sync_standby) == 0) or (max by (job, scope) (max_over_time(patroni_quorum_standby[1d])) == 1 and on (job, scope) max by (job, scope) (patroni_quorum_standby) == 0)"
-                severity: warning
-                for: 5m
-                comments: |
-                  Requires Patroni 3.0.2 (released 2023-03-24), and 4.0.0 (released 2024-08-29) for quorum commit.
-                  Also fires for up to 1 day after you disable synchronous mode on purpose.
-                  With synchronous_mode_strict, writes block while there is no synchronous standby: consider severity critical.
+                  With synchronous_mode_strict, writes block while this fires: consider severity critical.
               - name: Patroni automatic failover paused
                 description: 'Cluster {{ $labels.scope }} has been in maintenance mode for more than 1 hour, so automatic failover is disabled.'
                 query: "max by (job, scope) (patroni_is_paused) == 1"
@@ -1887,6 +1879,12 @@ groups:
               #
               # Info, security, and config
               #
+              - name: Patroni REST API certificate expiring very soon
+                description: 'The REST API certificate of Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} expires in {{ $value | humanizeDuration }}.'
+                query: "patroni_restapi_certificate_expiry - time() < 3 * 86400"
+                severity: critical
+                comments: |
+                  Requires Patroni 5.0.0 (released 2026-12-16) with the REST API served over HTTPS.
               - name: Patroni REST API certificate expiring
                 description: 'The REST API certificate of Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} expires in {{ $value | humanizeDuration }}.'
                 query: "patroni_restapi_certificate_expiry - time() < 14 * 86400"
