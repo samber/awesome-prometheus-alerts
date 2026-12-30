@@ -396,6 +396,8 @@ These are the most frequent issues raised during code review on this repo:
   - Count service discovery as one more layer of abstraction and aggregation: it chooses which targets share a `job`, and relabeling can rewrite `job` and `instance`.
   - Name the observed object (cluster, pool, node), then group by the labels that identify it: `job`, `instance`, node label. Adapt to each exporter and each question.
   - Give every aggregation a `by()`, and start it with `job`.
+  - Order labels in `by`, `without`, `on`, `ignoring`, `group_left` and `group_right`: `job`, `instance`, cluster labels (any name containing `cluster`), `namespace`, then the rest in the author's order.
+  - Never add or remove a label to satisfy this order: it only sorts the labels already there.
   - Never group or join by any label (e.g. `namespace`, `pod`) unless the exporter sets it on that very metric, even for Kubernetes-only tools. Check its docs or source. Only exceptions: `job` and `instance`, which Prometheus always sets.
   - Keep the identity labels the exporter sets itself: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
   - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
