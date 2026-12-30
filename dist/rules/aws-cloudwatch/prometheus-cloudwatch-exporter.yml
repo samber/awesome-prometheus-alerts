@@ -55,7 +55,7 @@ groups:
 
     # Requires ApplicationELB UnHealthyHostCount metric.
     - alert: AwsAlbUnhealthyTargets
-      expr: 'aws_applicationelb_unhealthy_host_count_average offset 10m > 0'
+      expr: 'aws_applicationelb_un_healthy_host_count_average offset 10m > 0'
       for: 5m
       labels:
         severity: critical
