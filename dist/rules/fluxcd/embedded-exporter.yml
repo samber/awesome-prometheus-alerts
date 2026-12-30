@@ -32,6 +32,20 @@ groups:
         summary: Flux Source Issue{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Flux source {{ $labels.customresource_kind }} '{{ $labels.name }}' has issue(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Catches a source that keeps failing and recovering, which Flux Source Issue misses because each success resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 30m; one outage followed by a recovery counts only 2.
+    # The ready label flips with the state (True -> False), so each raw series stays constant and changes()
+    # would see nothing: the subquery rebuilds one 0/1 series per source first.
+    # Flux checks a healthy source again only after its spec.interval. Widen [30m:] if yours is above 10m.
+    - alert: FluxSourceFlapping
+      expr: 'changes((group by (job, customresource_kind, exported_namespace, name) (gotk_resource_info{ready="False", customresource_kind=~"GitRepository|HelmRepository|Bucket|OCIRepository"}) or 0 * group by (job, customresource_kind, exported_namespace, name) (gotk_resource_info{customresource_kind=~"GitRepository|HelmRepository|Bucket|OCIRepository"}))[30m:]) >= 4'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Flux Source Flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Flux source {{ $labels.customresource_kind }} '{{ $labels.name }}' in namespace {{ $labels.exported_namespace }} changed state {{ $value | printf \"%.0f\" }} times in the last 30 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: FluxImageIssue
       expr: 'gotk_resource_info{ready="False", customresource_kind=~"ImagePolicy|ImageRepository|ImageUpdateAutomation"} > 0'
       for: 15m
