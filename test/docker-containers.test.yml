@@ -1,0 +1,47 @@
+# A standalone cAdvisor identifies a container by id, name and image only.
+# The kubelet embeds cAdvisor and adds container, pod and namespace; name is then usually the container ID.
+# Each container must trigger the rule of its own platform, and only that one.
+rule_files:
+- rules/docker-containers/google-cadvisor.yml
+evaluation_interval: 1m
+tests:
+- name: busy containers, plain Docker and kubelet side by side
+  interval: 1m
+  input_series:
+  - {series: 'container_cpu_usage_seconds_total{job="docker",instance="d1",id="/docker/a",name="web"}', values: 0+27x30}
+  - {series: 'container_spec_cpu_quota{job="docker",instance="d1",id="/docker/a",name="web"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="docker",instance="d1",id="/docker/a",name="web"}', values: 100000x30}
+  - {series: 'container_cpu_cfs_throttled_periods_total{job="docker",instance="d1",id="/docker/a",name="web"}', values: 0+300x30}
+  - {series: 'container_cpu_cfs_periods_total{job="docker",instance="d1",id="/docker/a",name="web"}', values: 0+600x30}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 0+27x30}
+  - {series: 'container_spec_cpu_quota{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 100000x30}
+  - {series: 'container_cpu_cfs_throttled_periods_total{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 0+300x30}
+  - {series: 'container_cpu_cfs_periods_total{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 0+600x30}
+  # Pod sandbox: it has a name and a pod, but no container. A limit is set here as the worst case.
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet",instance="n1",id="/kubepods/p/s",name="9c1b",container="",pod="app-0",namespace="prod"}', values: 0+27x30}
+  - {series: 'container_spec_cpu_quota{job="kubelet",instance="n1",id="/kubepods/p/s",name="9c1b",container="",pod="app-0",namespace="prod"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="kubelet",instance="n1",id="/kubepods/p/s",name="9c1b",container="",pod="app-0",namespace="prod"}', values: 100000x30}
+  promql_expr_test:
+  - expr: count by (alertname, job, name, pod, container) (ALERTS{alertname=~"(Kubernetes|Docker)Container(HighCpuUtilization|HighThrottleRate|LowCpuUtilization)",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - {labels: '{alertname="DockerContainerHighCpuUtilization",job="docker",name="web"}', value: 1}
+    - {labels: '{alertname="DockerContainerHighThrottleRate",job="docker",name="web"}', value: 1}
+    - {labels: '{alertname="KubernetesContainerHighCpuUtilization",job="kubelet",pod="app-0",container="app"}', value: 1}
+    - {labels: '{alertname="KubernetesContainerHighThrottleRate",job="kubelet",pod="app-0",container="app"}', value: 1}
+- name: idle containers, plain Docker and kubelet side by side
+  interval: 1m
+  input_series:
+  - {series: 'container_cpu_usage_seconds_total{job="docker",instance="d1",id="/docker/a",name="web"}', values: 0+3x30}
+  - {series: 'container_spec_cpu_quota{job="docker",instance="d1",id="/docker/a",name="web"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="docker",instance="d1",id="/docker/a",name="web"}', values: 100000x30}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 0+3x30}
+  - {series: 'container_spec_cpu_quota{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="kubelet",instance="n1",id="/kubepods/p/a",name="3f2a",container="app",pod="app-0",namespace="prod"}', values: 100000x30}
+  promql_expr_test:
+  - expr: count by (alertname, job, name, pod, container) (ALERTS{alertname=~"(Kubernetes|Docker)Container(HighCpuUtilization|HighThrottleRate|LowCpuUtilization)"})
+    eval_time: 20m
+    exp_samples:
+    - {labels: '{alertname="DockerContainerLowCpuUtilization",job="docker",name="web"}', value: 1}
+    - {labels: '{alertname="KubernetesContainerLowCpuUtilization",job="kubelet",pod="app-0",container="app"}', value: 1}
