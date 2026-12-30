@@ -1,0 +1,104 @@
+name: kafka-jirwin-burrow-exporter
+
+services:
+  kafka-1:
+    image: apache/kafka:4.4.0
+    environment:
+      CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 3
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    restart: on-failure
+
+  kafka-2:
+    image: apache/kafka:4.4.0
+    environment:
+      CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 3
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    restart: on-failure
+
+  kafka-3:
+    image: apache/kafka:4.4.0
+    environment:
+      CLUSTER_ID: ZmFrZS1jbHVzdGVyLWlkMQ
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 3
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    restart: on-failure
+
+  # Keeps producing 60 and consuming 30 messages, so that the group commits offsets and lags.
+  seed:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx128m
+    command:
+      - bash
+      - -c
+      - |
+        cd /opt/kafka/bin
+        until ./kafka-topics.sh --bootstrap-server kafka-1:9092 --create --if-not-exists --topic orders --partitions 3 --replication-factor 3; do sleep 2; done
+        while true; do
+          seq 60 | ./kafka-console-producer.sh --bootstrap-server kafka-1:9092 --topic orders
+          ./kafka-console-consumer.sh --bootstrap-server kafka-1:9092 --topic orders --group fixture-group --from-beginning --max-messages 30 --timeout-ms 20000 > /dev/null
+          sleep 2
+        done
+    restart: on-failure
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+
+  # Burrow refuses to start without ZooKeeper, even for a KRaft cluster.
+  zookeeper:
+    image: zookeeper:3.9.7
+    environment:
+      JVMFLAGS: -Xmx128m
+    restart: on-failure
+
+  burrow:
+    build:
+      context: .
+      target: burrow
+    volumes:
+      - ./burrow.toml:/etc/burrow/burrow.toml:ro
+    restart: on-failure
+    depends_on:
+      - kafka-1
+      - zookeeper
+
+  # Reads the Burrow HTTP API and serves the kafka_burrow_* metrics.
+  burrow-exporter:
+    build:
+      context: .
+      target: burrow-exporter
+    # Its only Linux releases are x86 binaries.
+    platform: linux/amd64
+    command: ["--burrow-addr", "http://burrow:8000", "--metrics-addr", "0.0.0.0:8080", "--interval", "10", "--api-version", "3"]
+    ports:
+      - "127.0.0.1:21230:8080"
+    restart: on-failure
+    depends_on:
+      - burrow

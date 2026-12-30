@@ -1193,11 +1193,27 @@ groups:
               #
               # Availability
               #
+              - name: eBPF exporter down
+                description: "eBPF exporter {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(ebpf_exporter_build_info[1d])) unless on (job, instance) group by (job, instance) (ebpf_exporter_build_info)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
               - name: eBPF exporter no enabled configs
                 description: "eBPF exporter has no enabled configurations. No eBPF programs are being run."
                 query: 'ebpf_exporter_enabled_configs == 0 or absent(ebpf_exporter_enabled_configs)'
                 severity: warning
                 for: 5m
+              #
+              # Resource saturation (USE)
+              #
+              - name: eBPF kernel OOM kill
+                description: 'The kernel OOM killer ran {{ $value | printf "%.0f" }} times in cgroup {{ $labels.cgroup_path }} (instance {{ $labels.instance }}).'
+                query: "increase(ebpf_exporter_oom_kills_total[5m]) > 0"
+                severity: warning
+                comments: |
+                  Needs the oomkill example config of ebpf_exporter.
               #
               # Performance and errors (RED)
               #
@@ -1213,6 +1229,14 @@ groups:
                 query: 'rate(ebpf_exporter_decoder_errors_total[5m]) > 0.05'
                 severity: warning
                 for: 5m
+              - name: eBPF high disk I/O latency (p99 > 100ms)
+                description: "p99 latency of block I/O on device {{ $labels.device }} of {{ $labels.instance }} is {{ $value | humanizeDuration }}."
+                query: "histogram_quantile(0.99, sum by (job, instance, device, le) (rate(ebpf_exporter_bio_latency_seconds_bucket[5m]))) > 0.1"
+                severity: warning
+                for: 5m
+                comments: |
+                  Needs the biolatency example config of ebpf_exporter.
+                  100ms is a rough default. It depends on your disk type, adjust based on your baseline.
 
       - name: Process Exporter
         logo: /images/services/process-exporter.svg
@@ -1707,6 +1731,31 @@ groups:
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               #
+              # Resource saturation (USE)
+              #
+              - name: SQL Server low page life expectancy (< 300s)
+                description: 'Pages stay {{ $value | printf "%.0f" }}s in the buffer pool of {{ $labels.instance }}, the server is short of memory.'
+                query: "mssql_page_life_expectancy < 300"
+                severity: warning
+                for: 10m
+                comments: |
+                  300s is the historical rule of thumb. Servers with a large buffer pool usually need a higher threshold.
+              - name: SQL Server too many connections (> 80%)
+                description: "{{ $value }} connections are open on {{ $labels.instance }}."
+                query: "sum by (job, instance) (mssql_connections) > 0.8 * 32767"
+                severity: warning
+                for: 5m
+                comments: |
+                  32767 is the SQL Server maximum. Replace it if you set a lower user connections limit.
+              - name: SQL Server high I/O stall
+                description: 'A file of database {{ $labels.database }} on {{ $labels.instance }} waits {{ $value | printf "%.0f" }}ms per second for the disk.'
+                query: "sum by (job, instance, database) (rate(mssql_io_stall_total[5m])) > 1000"
+                severity: warning
+                for: 10m
+                comments: |
+                  mssql_io_stall_total is the stall time of the busiest file of the database since SQL Server started, hence rate().
+                  1000ms per second means at least one I/O request is waiting at any time. Adjust to your storage.
+              #
               # Performance and errors (RED)
               #
               - name: SQL Server deadlock
@@ -1714,6 +1763,16 @@ groups:
                 query: mssql_deadlocks > 5
                 severity: warning
                 for: 1m
+              #
+              # Capacity and trend
+              #
+              - name: SQL Server transaction log growing repeatedly
+                description: 'The transaction log of database {{ $labels.database }} grew {{ $value | printf "%.0f" }} times in an hour. Check the log backups.'
+                query: "increase(mssql_log_growths[1h]) > 5"
+                severity: warning
+                comments: |
+                  mssql_log_growths is cumulated since SQL Server started, hence increase().
+                  5 is arbitrary. It depends on the autogrowth increment of your databases.
 
       - name: Oracle Database
         logo: /images/services/oracle-database.svg
@@ -2462,6 +2521,20 @@ groups:
                 description: MongoDB backup has failed
                 query: 'changes(mgob_scheduler_backup_total{status="500"}[1h]) > 0'
                 severity: critical
+              - name: Mgob no successful backup in 25h
+                description: "Mgob plan {{ $labels.plan }} has not completed a successful backup in 25h."
+                query: 'increase(mgob_scheduler_backup_total{status="200"}[25h]) == 0 and mgob_scheduler_backup_total{status="200"} offset 25h'
+                severity: critical
+                comments: |
+                  Assumes daily plans: raise both 25h ranges for less frequent schedules.
+                  Silent until mgob has reported successful backups for 25h.
+              - name: Mgob backup size dropped (> 50%)
+                description: "The last successful backup of mgob plan {{ $labels.plan }} is less than half its 7-day average size."
+                query: 'mgob_scheduler_backup_size{status="200"} < 0.5 * avg_over_time(mgob_scheduler_backup_size{status="200"}[7d])'
+                severity: warning
+                comments: |
+                  A much smaller backup often means a partial dump.
+                  The 50% threshold is arbitrary. Raise it if your data set is stable, lower it if you prune data often.
 
       - name: Elasticsearch
         logo: /images/services/elasticsearch.svg
@@ -2703,8 +2776,33 @@ groups:
             doc_url: https://github.com/orgs/meilisearch/discussions/625
             rules:
               #
+              # Availability
+              #
+              - name: Meilisearch down
+                description: "Meilisearch {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(meilisearch_index_count[1d])) unless on (job, instance) group by (job, instance) (meilisearch_index_count)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+              #
+              # Resource saturation (USE)
+              #
+              - name: Meilisearch task queue almost full (> 80%)
+                description: "The task database of {{ $labels.instance }} has used {{ $value | humanizePercentage }} of the space it accepts tasks in."
+                query: "meilisearch_task_queue_used_size / (meilisearch_task_queue_used_size + meilisearch_task_queue_size_until_stop_registering) > 0.8"
+                severity: critical
+                comments: |
+                  Meilisearch stops registering tasks before the database reaches meilisearch_task_queue_max_size,
+                  so the limit is the used size plus the size left until it stops.
+              #
               # Performance and errors (RED)
               #
+              - name: Meilisearch high HTTP 5xx error rate (> 5%)
+                description: "{{ $value | humanizePercentage }} of the requests to {{ $labels.instance }} fail with a 5xx status."
+                query: 'sum by (job, instance) (rate(meilisearch_http_requests_total{status=~"5.."}[5m])) / sum by (job, instance) (rate(meilisearch_http_requests_total[5m])) > 0.05 and sum by (job, instance) (rate(meilisearch_http_requests_total[5m])) > 0'
+                severity: critical
+                for: 1m
               - name: Meilisearch index is empty
                 description: Meilisearch index {{ $labels.index }} has zero documents
                 query: "meilisearch_index_docs_count == 0"
@@ -2715,6 +2813,19 @@ groups:
                 severity: warning
                 comments: |
                   0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
+              - name: Meilisearch task queue stuck
+                description: "The oldest unfinished task of {{ $labels.instance }} has been waiting for {{ $value | humanizeDuration }}."
+                query: "meilisearch_task_queue_latency_seconds > 600"
+                severity: warning
+                for: 5m
+                comments: |
+                  10m is a rough default. Large index builds take longer, adjust to your indexing workload.
+              - name: Meilisearch failed tasks
+                description: '{{ $value | printf "%.0f" }} new failed task(s) on {{ $labels.instance }} in the last 15 minutes.'
+                query: 'delta(meilisearch_nb_tasks{kind="statuses", value="failed"}[15m]) > 0'
+                severity: warning
+                comments: |
+                  meilisearch_nb_tasks is a gauge of the tasks kept in the database, so delta() reports new failures.
 
       - name: Cassandra
         logo: /images/services/cassandra.svg
@@ -3568,14 +3679,23 @@ groups:
               Start the exporter with --kafka.labels=cluster=<cluster-name> to name the Kafka cluster in alerts.
             rules:
               #
+              # Availability
+              #
+              - name: Kafka offline partitions
+                description: "Partition {{ $labels.partition }} of topic {{ $labels.topic }} has no leader and accepts no reads or writes."
+                query: "kafka_topic_partition_replicas unless on (job, instance, cluster, topic, partition) kafka_topic_partition_leader"
+                severity: critical
+                for: 1m
+                comments: |
+                  The exporter reports the replicas of a partition without a leader, but no kafka_topic_partition_leader series.
+              - name: Kafka under-replicated partitions
+                description: "Topic {{ $labels.topic }} has {{ $value }} under-replicated partition(s), data durability is at risk."
+                query: "sum by (job, instance, cluster, topic) (kafka_topic_partition_under_replicated_partition) > 0"
+                severity: warning
+                for: 5m
+              #
               # Performance and errors (RED)
               #
-              - name: Kafka topics replicas
-                description: Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.
-                query: "min(kafka_topic_partition_in_sync_replica) by (job, instance, cluster, topic) < 3"
-                severity: critical
-                comments: |
-                  3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
               - name: Kafka consumer group lag
                 description: Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)
                 query: "sum(kafka_consumergroup_lag) by (job, instance, cluster, consumergroup) > 10000"
@@ -3588,9 +3708,43 @@ groups:
                 query: 'sum by (job, instance, cluster, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
                 severity: warning
                 for: 15m
+              - name: Kafka lagging consumer group without members
+                description: "Consumer group {{ $labels.consumergroup }} has {{ $value }} unconsumed messages and no active member."
+                query: "sum by (job, instance, cluster, consumergroup) (kafka_consumergroup_lag) > 0 and on (job, instance, cluster, consumergroup) kafka_consumergroup_members == 0"
+                severity: warning
+                for: 10m
+              #
+              # Info, security, and config
+              #
+              - name: Kafka preferred leader imbalance
+                description: "{{ $value }} partition(s) are not led by their preferred replica (instance {{ $labels.instance }})."
+                query: "sum by (job, instance, cluster) (kafka_topic_partition_leader_is_preferred == bool 0) > 0"
+                severity: info
+                for: 30m
+                comments: |
+                  Leaders are unevenly spread across brokers. Run a preferred leader election, or enable auto.leader.rebalance.enable.
           - name: linkedin/Burrow
             slug: linkedin-kafka-exporter
             doc_url: https://github.com/linkedin/Burrow
+            rules:
+              #
+              # Performance and errors (RED)
+              #
+              - name: Burrow consumer group in error
+                description: "Burrow reports consumer group {{ $labels.consumer_group }} of cluster {{ $labels.cluster }} in error: at least one partition is stopped, stalled or rewound."
+                query: "burrow_kafka_consumer_status >= 3"
+                severity: critical
+                for: 5m
+                comments: |
+                  Burrow group status: 1 is OK, 2 is warning, 3 is error.
+              - name: Burrow consumer group falling behind
+                description: "Consumer group {{ $labels.consumer_group }} of cluster {{ $labels.cluster }} keeps lagging further behind."
+                query: "burrow_kafka_consumer_status == 2"
+                severity: warning
+                for: 15m
+          - name: jirwin/burrow_exporter
+            slug: jirwin-burrow-exporter
+            doc_url: https://github.com/jirwin/burrow_exporter
             rules:
               #
               # Performance and errors (RED)
@@ -3820,6 +3974,16 @@ groups:
               Rules sum all replicas of a job: use one job per server pool.
             rules:
               #
+              # Availability
+              #
+              - name: Nginx down
+                description: "Nginx {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(nginx_metric_errors_total[1d])) unless on (job, instance) group by (job, instance) (nginx_metric_errors_total)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+              #
               # Performance and errors (RED)
               #
               - name: Nginx high HTTP 4xx error rate
@@ -3846,6 +4010,35 @@ groups:
                 query: "increase(nginx_metric_errors_total[5m]) > 0"
                 severity: warning
                 for: 1m
+          - name: nginx/nginx-prometheus-exporter
+            slug: nginx-prometheus-exporter
+            doc_url: https://github.com/nginx/nginx-prometheus-exporter
+            rules:
+              #
+              # Availability
+              #
+              - name: Nginx down
+                description: "Nginx instance is down on {{ $labels.instance }}"
+                query: "nginx_up == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+              - name: Nginx flapping
+                description: 'Nginx on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes(nginx_up[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+              #
+              # Resource saturation (USE)
+              #
+              - name: Nginx dropping connections
+                description: 'Nginx on {{ $labels.instance }} drops {{ $value | printf "%.2f" }} connections/s, often because worker_connections is exhausted.'
+                query: "rate(nginx_connections_accepted[5m]) - rate(nginx_connections_handled[5m]) > 0"
+                severity: warning
+                for: 5m
 
       - name: Apache
         logo: /images/services/apache.svg
@@ -4207,6 +4400,13 @@ groups:
               #
               # Availability
               #
+              - name: Caddy down
+                description: "Caddy {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(caddy_config_last_reload_successful[1d])) unless on (job, instance) group by (job, instance) (caddy_config_last_reload_successful)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
               - name: Caddy Reverse Proxy Down
                 description: "Caddy reverse proxy upstream {{ $labels.upstream }} is unhealthy"
                 query: "caddy_reverse_proxy_upstreams_healthy == 0"
@@ -4226,6 +4426,20 @@ groups:
                 query: 'sum(rate(caddy_http_request_duration_seconds_count{code=~"5.."}[3m])) by (instance) / sum(rate(caddy_http_request_duration_seconds_count[3m])) by (instance) * 100 > 5 and sum(rate(caddy_http_request_duration_seconds_count[3m])) by (instance) > 0'
                 severity: critical
                 for: 1m
+              - name: Caddy high latency (p95 > 1s)
+                description: "p95 latency of Caddy server {{ $labels.server }} on {{ $labels.instance }} is {{ $value | humanizeDuration }}."
+                query: "histogram_quantile(0.95, sum by (job, instance, server, le) (rate(caddy_http_request_duration_seconds_bucket[5m]))) > 1"
+                severity: warning
+                for: 5m
+                comments: |
+                  1s is a rough default. Acceptable latency varies by route and your SLO, adjust based on your baseline.
+              #
+              # Info, security, and config
+              #
+              - name: Caddy config reload failed
+                description: "The last configuration reload of Caddy on {{ $labels.instance }} failed. The previous configuration is still running."
+                query: "caddy_config_last_reload_successful == 0"
+                severity: warning
 
       - name: Envoy
         logo: /images/services/envoy.svg
@@ -4360,6 +4574,16 @@ groups:
             doc_url: https://linkerd.io/2/tasks/exporting-metrics/
             rules:
               #
+              # Availability
+              #
+              - name: Linkerd service without ready endpoints
+                description: "Linkerd has no ready endpoint for service {{ $labels.backend_name }} in namespace {{ $labels.backend_namespace }}."
+                query: 'sum by (job, backend_namespace, backend_name) (outbound_http_balancer_endpoints{endpoint_state="ready"}) == 0'
+                severity: critical
+                for: 1m
+                comments: |
+                  outbound_http_balancer_endpoints is reported by Linkerd 2.13 proxies and later; the rule stays silent on proxies without it.
+              #
               # Performance and errors (RED)
               #
               - name: Linkerd high error rate
@@ -4367,6 +4591,30 @@ groups:
                 query: 'sum(rate(response_total{classification="failure"}[1m])) by (job, deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) > 0'
                 severity: warning
                 for: 1m
+              - name: Linkerd TCP connection failures (> 5%)
+                description: "{{ $value | humanizePercentage }} of the TCP connections of {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} in namespace {{ $labels.namespace }} close with an error."
+                query: 'sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total{classification="failure"}[5m])) / sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total[5m])) > 0.05 and sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total[5m])) > 0'
+                severity: warning
+                for: 5m
+                comments: |
+                  namespace, deployment, statefulset and daemonset are set by the relabeling of Linkerd's Prometheus scrape configuration.
+              - name: Linkerd high latency (p99 > 1s)
+                description: 'p99 inbound latency of {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} in namespace {{ $labels.namespace }} is {{ $value | printf "%.0f" }}ms.'
+                query: 'histogram_quantile(0.99, sum by (job, namespace, deployment, statefulset, daemonset, le) (rate(response_latency_ms_bucket{direction="inbound"}[5m]))) > 1000'
+                severity: warning
+                for: 5m
+                comments: |
+                  1s is a rough default. Acceptable latency varies by route and your SLO, adjust based on your baseline.
+              #
+              # Info, security, and config
+              #
+              - name: Linkerd proxy certificate expiring (< 2h)
+                description: "The mTLS certificate of the Linkerd proxy on {{ $labels.instance }} expires in {{ $value | humanizeDuration }}."
+                query: "identity_cert_expiration_timestamp_seconds - time() < 7200"
+                severity: critical
+                comments: |
+                  Proxy certificates live 24h by default and renew automatically, so less than 2h left means renewal is failing.
+                  Lower the threshold if identity.issuer.issuanceLifetime is shorter.
 
       - name: Istio
         logo: /images/services/istio.svg
@@ -4801,6 +5049,28 @@ groups:
             doc_url: https://github.com/Strech/sidekiq-prometheus-exporter
             rules:
               #
+              # Availability
+              #
+              - name: Sidekiq no running process
+                description: "No Sidekiq process is running, so no job is executed (instance {{ $labels.instance }})."
+                query: "sidekiq_processes == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+              - name: Sidekiq processes flapping
+                description: 'Sidekiq on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                query: "changes((sidekiq_processes == bool 0)[10m:]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+                  4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+              - name: Sidekiq queue without process
+                description: "Sidekiq queue {{ $labels.name }} holds {{ $value }} job(s) and no process serves it."
+                query: "sidekiq_queue_enqueued_jobs > 0 unless on (job, instance, name) sidekiq_queue_processes > 0"
+                severity: critical
+                for: 5m
+              #
               # Performance and errors (RED)
               #
               - name: Sidekiq scheduling latency too high
@@ -4816,6 +5086,17 @@ groups:
                 for: 1m
                 comments: |
                   100 is a rough default; queue depth depends on the balance between job production rate and worker capacity — adjust based on your workload.
+              - name: Sidekiq high job failure rate (> 10%)
+                description: "{{ $value | humanizePercentage }} of the Sidekiq jobs fail on {{ $labels.instance }}."
+                query: "rate(sidekiq_failed_jobs_total[5m]) / rate(sidekiq_processed_jobs_total[5m]) > 0.1 and rate(sidekiq_processed_jobs_total[5m]) > 0"
+                severity: warning
+                for: 10m
+              - name: Sidekiq new dead jobs
+                description: '{{ $value | printf "%.0f" }} job(s) moved to the dead set of {{ $labels.instance }} in the last 15 minutes. They are not retried anymore.'
+                query: "delta(sidekiq_dead_jobs[15m]) > 0"
+                severity: warning
+                comments: |
+                  sidekiq_dead_jobs is the size of the dead set, a gauge. Once the set is full (10000 jobs by default), it stops growing.
 
   - name: Data engineering
     services:
@@ -5404,6 +5685,31 @@ groups:
             slug: embedded-exporter
             rules:
               #
+              # Availability
+              #
+              - name: Nomad autopilot unhealthy
+                description: "Nomad autopilot reports an unhealthy server cluster (job {{ $labels.job }})."
+                query: "min by (job) (nomad_nomad_autopilot_healthy) == 0"
+                severity: critical
+                for: 5m
+              - name: Nomad frequent leader elections
+                description: 'Nomad servers started {{ $value | printf "%.0f" }} election campaigns in 15 minutes (job {{ $labels.job }}).'
+                query: "sum by (job) (increase(nomad_raft_state_candidate[15m])) > 3"
+                severity: warning
+              #
+              # Resource saturation (USE)
+              #
+              - name: Nomad client memory almost fully allocated (> 90%)
+                description: "Only {{ $value | humanizePercentage }} of the memory of Nomad client {{ $labels.host }} is left to allocate."
+                query: "nomad_client_unallocated_memory / (nomad_client_unallocated_memory + nomad_client_allocated_memory) < 0.1"
+                severity: warning
+                for: 5m
+              - name: Nomad client disk almost full (> 85%)
+                description: 'Disk {{ $labels.disk }} of Nomad client {{ $labels.host }} is {{ $value | printf "%.0f" }}% full.'
+                query: "nomad_client_host_disk_used_percent > 85"
+                severity: warning
+                for: 5m
+              #
               # Performance and errors (RED)
               #
               - name: Nomad job failed
@@ -5425,6 +5731,13 @@ groups:
                 description: "Nomad has {{ $value }} blocked evaluations. The cluster may lack resources to place allocations."
                 query: "nomad_nomad_blocked_evals_total_blocked > 0"
                 severity: warning
+              - name: Nomad allocation OOM killed
+                description: "Task {{ $labels.task }} of job {{ $labels.exported_job }} was killed by the OOM killer."
+                query: "increase(nomad_client_allocs_oom_killed[5m]) > 0 or (nomad_client_allocs_oom_killed unless nomad_client_allocs_oom_killed offset 10m)"
+                severity: warning
+                comments: |
+                  The counter only appears at the first kill, which increase() cannot see: the second branch catches it.
+                  Nomad labels the job as job, which Prometheus renames to exported_job unless honor_labels is set.
 
       - name: Consul
         logo: /images/services/consul.svg
@@ -6034,6 +6347,16 @@ groups:
             doc_url: https://fluxcd.io/flux/monitoring/metrics/
             rules:
               #
+              # Availability
+              #
+              - name: Flux controller stopped reconciling
+                description: "Flux stopped reporting reconciliations of {{ $labels.kind }} resources (job {{ $labels.job }})."
+                query: "group by (job, kind) (present_over_time(gotk_reconcile_duration_seconds_count[1d])) unless on (job, kind) group by (job, kind) (gotk_reconcile_duration_seconds_count)"
+                severity: critical
+                comments: |
+                  Grouped without instance, because controller pods change address on reschedule.
+                  The alert resolves itself once the outage outlasts the [1d] window.
+              #
               # Performance and errors (RED)
               #
               - name: Flux Kustomization Failure
@@ -6056,6 +6379,30 @@ groups:
                 query: 'gotk_resource_info{ready="False", customresource_kind=~"ImagePolicy|ImageRepository|ImageUpdateAutomation"} > 0'
                 severity: warning
                 for: 15m
+              - name: Flux high reconciliation error rate (> 10%)
+                description: "{{ $value | humanizePercentage }} of the reconciliations of the {{ $labels.controller }} controller fail."
+                query: 'sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system", result="error"}[5m])) / sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system"}[5m])) > 0.1 and sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system"}[5m])) > 0'
+                severity: warning
+                for: 15m
+                comments: |
+                  Replace namespace="flux-system" if Flux runs in another namespace.
+              - name: Flux slow reconciliation (p95 > 5m)
+                description: "p95 reconciliation time of {{ $labels.kind }} resources is {{ $value | humanizeDuration }}."
+                query: "histogram_quantile(0.95, sum by (job, kind, le) (rate(gotk_reconcile_duration_seconds_bucket[5m]))) > 300"
+                severity: warning
+                for: 15m
+                comments: |
+                  5m is a rough default. Large Helm releases and health checks take longer, adjust based on your baseline.
+              #
+              # Info, security, and config
+              #
+              - name: Flux resource suspended for a day
+                description: "The {{ $labels.customresource_kind }} '{{ $labels.name }}' in namespace {{ $labels.exported_namespace }} is suspended since more than a day."
+                query: 'gotk_resource_info{suspended="true"} > 0'
+                severity: info
+                for: 24h
+                comments: |
+                  gotk_resource_info comes from kube-state-metrics, configured as in the Flux monitoring documentation.
 
       - name: GitLab CI
         logo: /images/services/gitlab-ci.svg
@@ -6252,6 +6599,15 @@ groups:
             doc_url: https://docs.gitlab.com/administration/monitoring/prometheus/gitlab_metrics/#gitlab-workhorse
             rules:
               #
+              # Resource saturation (USE)
+              #
+              - name: GitLab Workhorse image resizer saturated
+                description: '{{ $value | printf "%.0f" }} image resize request(s) exceeded the concurrency limit of Workhorse on {{ $labels.instance }} in 5 minutes.'
+                query: "increase(gitlab_workhorse_image_resize_concurrency_limit_exceeds_total[5m]) > 5"
+                severity: warning
+                comments: |
+                  Threshold of 5 is arbitrary. Adjust to your avatar and image traffic.
+              #
               # Performance and errors (RED)
               #
               - name: GitLab Workhorse high error rate
@@ -6276,6 +6632,13 @@ groups:
                 for: 5m
                 comments: |
                   Threshold of 100 may need adjustment based on instance size.
+              - name: GitLab Workhorse slow Redis (p95 > 100ms)
+                description: "p95 duration of the Redis requests of Workhorse on {{ $labels.instance }} is {{ $value | humanizeDuration }}."
+                query: "histogram_quantile(0.95, sum by (job, instance, le) (rate(gitlab_workhorse_redis_client_requests_duration_seconds_bucket[5m]))) > 0.1"
+                severity: warning
+                for: 5m
+                comments: |
+                  100ms is a rough default. It depends on where Redis runs relative to Workhorse, adjust based on your baseline.
 
           - name: Gitaly
             slug: gitaly
@@ -6443,6 +6806,8 @@ groups:
           - name: Speedtest exporter
             slug: nlamirault-speedtest-exporter
             doc_url: https://github.com/nlamirault/speedtest_exporter
+            comments: |
+              Each scrape runs a full speed test: raise scrape_timeout and scrape_interval for this job.
             rules:
               #
               # Performance and errors (RED)
@@ -6459,6 +6824,18 @@ groups:
                 severity: warning
                 comments: |
                   20 Mbps threshold is a rough default; adjust to match the upload speed your ISP plan actually promises.
+              - name: SpeedTest high latency (> 100ms)
+                description: 'Speedtest ping is {{ $value | printf "%.0f" }}ms (instance {{ $labels.instance }}).'
+                query: "avg_over_time(speedtest_ping[10m]) > 100"
+                severity: warning
+                comments: |
+                  100ms is a rough default. Latency depends on your ISP and on the distance to the test server.
+              - name: SpeedTest download below half of daily average
+                description: "Download speed is {{ $value | humanize }} Mbps, less than half of its daily average (instance {{ $labels.instance }})."
+                query: "speedtest_download < 0.5 * avg_over_time(speedtest_download[1d])"
+                severity: warning
+                comments: |
+                  Relative to your own baseline, so it holds on any ISP plan. A single slow test fires it: add a for: if your link is noisy.
 
       - name: SSL/TLS
         logo: /images/services/ssl-tls.svg
@@ -6482,6 +6859,10 @@ groups:
                 description: SSL certificate revoked {{ $labels.instance }}
                 query: ssl_ocsp_response_status == 1
                 severity: critical
+              - name: SSL certificate expiry (< 3 days)
+                description: "{{ $labels.instance }} certificate expires in {{ $value | humanizeDuration }}"
+                query: 'ssl_verified_cert_not_after{chain_no="0"} - time() < 86400 * 3'
+                severity: critical
               - name: SSL certificate OCSP status unknown
                 description: Failed to get the OCSP status for {{ $labels.instance }}
                 query: ssl_ocsp_response_status == 2
@@ -6490,6 +6871,20 @@ groups:
                 description: "{{ $labels.instance }} Certificate is expiring in 7 days"
                 query: ssl_verified_cert_not_after{chain_no="0"} - time() < 86400 * 7
                 severity: warning
+              - name: SSL local certificate expiry (< 7 days)
+                description: "A certificate read from {{ $labels.file }}{{ $labels.secret }}{{ $labels.kubeconfig }} expires in {{ $value | humanizeDuration }}."
+                query: "ssl_file_cert_not_after - time() < 86400 * 7 or ssl_kubernetes_cert_not_after - time() < 86400 * 7 or ssl_kubeconfig_cert_not_after - time() < 86400 * 7"
+                severity: warning
+                comments: |
+                  For the file, kubernetes and kubeconfig probers, which do not open a TLS connection.
+              - name: SSL stale OCSP staple
+                description: "{{ $labels.instance }} staples an expired OCSP response."
+                query: "ssl_ocsp_response_stapled == 1 and ssl_ocsp_response_next_update > 0 and ssl_ocsp_response_next_update < time()"
+                severity: warning
+              - name: SSL deprecated TLS version
+                description: "{{ $labels.instance }} negotiated {{ $labels.version }}, which is deprecated."
+                query: 'ssl_tls_version_info{version=~"TLS 1.0|TLS 1.1"} == 1'
+                severity: info
 
       - name: cert-manager
         logo: /images/services/cert-manager.svg
@@ -6509,6 +6904,14 @@ groups:
                 comments: |
                   job="cert-manager" matches the official cert-manager Helm chart. Adjust it if you deploy otherwise.
               #
+              # Performance and errors (RED)
+              #
+              - name: Cert-Manager controller sync errors (> 5%)
+                description: "{{ $value | humanizePercentage }} of the syncs of the {{ $labels.controller }} controller fail."
+                query: "sum by (job, controller) (rate(certmanager_controller_sync_error_count[5m])) / sum by (job, controller) (rate(certmanager_controller_sync_call_count[5m])) > 0.05 and sum by (job, controller) (rate(certmanager_controller_sync_call_count[5m])) > 0"
+                severity: warning
+                for: 15m
+              #
               # Info, security, and config
               #
               - name: Cert-Manager certificate not ready
@@ -6521,6 +6924,20 @@ groups:
                 query: 'sum by (job, host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0'
                 severity: critical
                 for: 5m
+              - name: Cert-Manager certificate expiry (< 3 days)
+                description: "Certificate {{ $labels.name }} in namespace {{ $labels.exported_namespace }} expires in {{ $value | humanizeDuration }}."
+                query: "certmanager_certificate_expiration_timestamp_seconds - time() < 3 * 24 * 3600 and certmanager_certificate_expiration_timestamp_seconds > 0"
+                severity: critical
+                for: 10m
+                comments: |
+                  A certificate that was never issued reports 0, hence the second condition.
+              - name: Cert-Manager issuer not ready
+                description: "Issuer {{ $labels.name }} is not ready. Certificates that use it cannot be issued or renewed."
+                query: 'certmanager_clusterissuer_ready_status{condition!="True"} == 1 or certmanager_issuer_ready_status{condition!="True"} == 1'
+                severity: critical
+                for: 10m
+                comments: |
+                  Needs cert-manager 1.20.0 (released 2026-03-10) or later.
               - name: Cert-Manager certificate expiring soon
                 description: The certificate {{ $labels.name }} is expiring in less than 21 days.
                 query: 'avg by (job, namespace, exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
@@ -6528,6 +6945,11 @@ groups:
                 for: 1h
                 comments: |
                   Threshold of 21 days is a rough default. ACME certificates are typically renewed 30 days before expiry, so expiring within 21 days may indicate issuer misconfiguration.
+              - name: Cert-Manager certificate renewal overdue
+                description: "Renewal of certificate {{ $labels.name }} in namespace {{ $labels.exported_namespace }} is overdue by {{ $value | humanizeDuration }}."
+                query: "time() - certmanager_certificate_renewal_timestamp_seconds > 3600 and certmanager_certificate_renewal_timestamp_seconds > 0"
+                severity: warning
+                for: 1h
 
       - name: Juniper
         logo: /images/services/juniper.png
@@ -7261,6 +7683,20 @@ groups:
                 for: 5m
                 comments: |
                   This alert will fire for all offline mobile/laptop peers. Consider filtering by expected-online peers.
+              - name: WireGuard interface gone
+                description: "WireGuard interface {{ $labels.interface }} on {{ $labels.instance }} is no longer reported."
+                query: "group by (job, instance, interface) (present_over_time(wireguard_latest_handshake_seconds[1d])) unless on (job, instance, interface) group by (job, instance, interface) (wireguard_latest_handshake_seconds)"
+                severity: critical
+                comments: |
+                  The exporter keeps answering when an interface disappears, without any series for it.
+                  The alert resolves itself once the outage outlasts the [1d] window.
+              - name: WireGuard all peers stale
+                description: "No peer of interface {{ $labels.interface }} on {{ $labels.instance }} had a handshake for {{ $value | humanizeDuration }}."
+                query: "time() - max by (job, instance, interface) (wireguard_latest_handshake_seconds) > 600"
+                severity: critical
+                for: 5m
+                comments: |
+                  Set PersistentKeepalive on the peers, else idle tunnels fire this alert.
               - name: WireGuard peer handshake too old
                 description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has not had a handshake for over 5 minutes. The tunnel may be down."
                 query: 'time() - wireguard_latest_handshake_seconds > 300 and wireguard_latest_handshake_seconds > 0'
@@ -7282,6 +7718,11 @@ groups:
                   This alert fires when a peer has a recent handshake but zero traffic flow.
                   May indicate routing issues or a misconfigured allowed-ips.
                   Only useful if you expect continuous traffic on all peers.
+              - name: WireGuard peer not replying
+                description: "Traffic is sent to peer {{ $labels.public_key }} on interface {{ $labels.interface }} but nothing comes back."
+                query: "rate(wireguard_sent_bytes_total[15m]) > 0 and rate(wireguard_received_bytes_total[15m]) == 0"
+                severity: warning
+                for: 5m
 
   - name: Storage
     services:
@@ -7458,7 +7899,7 @@ groups:
             doc_url: https://github.com/pdf/zfs_exporter
             rules:
               #
-              # Performance and errors (RED)
+              # Availability
               #
               - name: ZFS pool unhealthy
                 description: ZFS pool state is {{ $value }}. See comments for more information.
@@ -7472,10 +7913,35 @@ groups:
                   4: UNAVAIL
                   5: REMOVED
                   6: SUSPENDED
+              - name: ZFS pool read-only
+                description: "ZFS pool {{ $labels.pool }} on {{ $labels.instance }} is read-only, writes fail."
+                query: "zfs_pool_readonly == 1"
+                severity: critical
+              #
+              # Resource saturation (USE)
+              #
               - name: ZFS pool out of space
                 description: "ZFS pool {{ $labels.pool }} is almost full (< 10% left)."
                 query: "zfs_pool_free_bytes * 100 / zfs_pool_size_bytes < 10 and zfs_pool_readonly == 0 and zfs_pool_size_bytes > 0"
                 severity: warning
+              - name: ZFS pool full within 4 days
+                description: "ZFS pool {{ $labels.pool }} on {{ $labels.instance }} is predicted to be full within 4 days."
+                query: "predict_linear(zfs_pool_free_bytes[3d], 4 * 24 * 3600) < 0 and zfs_pool_readonly == 0"
+                severity: warning
+                for: 1h
+              - name: ZFS dataset quota almost full (> 90%)
+                description: "Dataset {{ $labels.name }} uses {{ $value | humanizePercentage }} of its quota."
+                query: "zfs_dataset_used_bytes / zfs_dataset_quota_bytes > 0.9 and zfs_dataset_quota_bytes > 0"
+                severity: warning
+                for: 5m
+              - name: ZFS pool high fragmentation (> 50%)
+                description: "Free space of ZFS pool {{ $labels.pool }} is {{ $value | humanizePercentage }} fragmented, writes get slower."
+                query: "zfs_pool_fragmentation_ratio > 0.5"
+                severity: info
+                for: 1h
+              #
+              # Performance and errors (RED)
+              #
               - name: ZFS collector failed
                 description: ZFS collector for {{ $labels.instance }} has failed to collect information
                 query: "zfs_scrape_collector_success != 1"
@@ -7494,8 +7960,14 @@ groups:
                 description: OpenEBS LVM LocalPV volume group {{ $labels.instance }} is missing {{ $value }} underlying physical volume(s), which puts data at risk of loss.
                 query: "lvm_vg_missing_pv_count > 0"
                 severity: critical
+              - name: OpenEBS LVM volume unhealthy
+                description: "LVM volume {{ $labels.name }} of volume group {{ $labels.vg }} on {{ $labels.instance }} is unhealthy."
+                query: "lvm_lv_health_status > 0"
+                severity: critical
+                comments: |
+                  lvm_lv_health_status is 1 for partial, 2 for refresh needed and 3 for mismatches.
               #
-              # Performance and errors (RED)
+              # Resource saturation (USE)
               #
               - name: OpenEBS used pool capacity
                 description: "OpenEBS Pool use more than 80% of his capacity"
@@ -7507,11 +7979,43 @@ groups:
                 query: "((lvm_vg_total_size_bytes - lvm_vg_free_size_bytes) / lvm_vg_total_size_bytes) * 100 > 90"
                 severity: warning
                 for: 2m
+              - name: OpenEBS LVM thin pool metadata almost full (> 80%)
+                description: 'Metadata of thin pool {{ $labels.name }} on {{ $labels.instance }} is {{ $value | printf "%.0f" }}% full. A full metadata volume can corrupt the pool.'
+                query: 'lvm_lv_mda_used_percent{segtype="thin-pool"} > 80'
+                severity: critical
+                for: 5m
               - name: OpenEBS LVM thin pool capacity high
                 description: OpenEBS LVM LocalPV thin pool {{ $labels.instance }} is using more than 90% of its capacity ({{ $value }}%). A thin pool can run out of space even when the underlying volume group has free capacity.
                 query: 'lvm_lv_used_percent{segtype="thin-pool"} > 90'
                 severity: warning
                 for: 2m
+              - name: OpenEBS LVM snapshot almost full (> 80%)
+                description: 'Snapshot {{ $labels.name }} on {{ $labels.instance }} is {{ $value | printf "%.0f" }}% full. It becomes invalid at 100%.'
+                query: "lvm_lv_snap_percent > 80"
+                severity: warning
+                for: 5m
+          - name: openebs/mayastor-extensions
+            slug: openebs-mayastor-exporter
+            doc_url: https://openebs.io/docs/user-guides/replicated-storage-user-guide/replicated-pv-mayastor/advanced-operations/monitoring
+            rules:
+              #
+              # Availability
+              #
+              - name: OpenEBS Mayastor pool not online
+                description: "Mayastor disk pool {{ $labels.name }} on node {{ $labels.node }} is not online (status {{ $value }})."
+                query: "diskpool_status != 1"
+                severity: critical
+                for: 1m
+                comments: |
+                  0 is unknown, 1 online, 2 degraded, 3 faulted, 4 suspected.
+              #
+              # Resource saturation (USE)
+              #
+              - name: OpenEBS Mayastor pool almost full (> 80%)
+                description: "Mayastor disk pool {{ $labels.name }} on node {{ $labels.node }} is {{ $value | humanizePercentage }} full."
+                query: "diskpool_used_size_bytes / diskpool_total_size_bytes > 0.8 and diskpool_total_size_bytes > 0"
+                severity: warning
+                for: 5m
 
       - name: Longhorn
         logo: /images/services/longhorn.svg
@@ -7923,6 +8427,17 @@ groups:
               Self-monitoring metrics use the azurerm_stats_* and azurerm_api_* prefixes.
             rules:
               #
+              # Resource saturation (USE)
+              #
+              - name: Azure VM high CPU (> 80%)
+                description: 'CPU usage of Azure resource {{ $labels.resourceName }} is {{ $value | printf "%.0f" }}%.'
+                query: 'azurerm_resource_metric{metric="Percentage CPU", aggregation="average"} > 80'
+                severity: warning
+                for: 10m
+                comments: |
+                  Needs a probe that requests the "Percentage CPU" metric with the average aggregation.
+                  Other resource types may name their CPU metric differently.
+              #
               # Performance and errors (RED)
               #
               - name: Azure API read rate limit approaching
@@ -7949,6 +8464,17 @@ groups:
                   5-minute threshold is a rough default; collection time scales with how many Azure resources and metrics you're monitoring — adjust based on your monitored fleet size.
                   The Summary records completed collections; this average does not measure an in-flight collection.
                   The 15-minute window must exceed the probe interval. Increase it for less frequent probes.
+              - name: Azure API high error rate (> 5%)
+                description: "{{ $value | humanizePercentage }} of the Azure API requests for subscription {{ $labels.subscriptionID }} fail."
+                query: 'sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count{statusCode=~"[45].."}[15m])) / sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count[15m])) > 0.05 and sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count[15m])) > 0'
+                severity: warning
+                for: 5m
+                comments: |
+                  Counts 4xx (permissions, expired credentials, throttling) and 5xx (Azure faults) together. Adjust the threshold to your baseline.
+              - name: Azure API throttled
+                description: 'Azure throttled {{ $value | printf "%.0f" }} request(s) for subscription {{ $labels.subscriptionID }} in the last 5 minutes.'
+                query: 'sum by (job, instance, subscriptionID) (increase(azurerm_api_request_count{statusCode="429"}[5m])) > 0'
+                severity: warning
 
 
   - name: Observability
@@ -8372,6 +8898,16 @@ groups:
             slug: embedded-exporter
             rules:
               #
+              # Availability
+              #
+              - name: Promtail down
+                description: "Promtail {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(promtail_build_info[1d])) unless on (job, instance) group by (job, instance) (promtail_build_info)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+              #
               # Performance and errors (RED)
               #
               - name: Promtail request errors
@@ -8390,11 +8926,29 @@ groups:
                 comments: |
                   1s p99 latency threshold is a rough default. Adjust based on your Loki deployment and your SLO.
                   host is the Loki address that Promtail pushes to. These metrics have no route label.
+              - name: Promtail dropping log entries
+                description: 'Promtail on {{ $labels.instance }} dropped {{ $value | printf "%.0f" }} log entries in 5 minutes ({{ $labels.reason }}). They are lost.'
+                query: "sum by (job, instance, reason) (increase(promtail_dropped_entries_total[5m])) > 0"
+                severity: critical
               - name: Promtail file not being tailed
                 description: Promtail matched a log file with its configured glob pattern but is not reading any bytes from it, which may indicate a permissions issue or a file watcher problem (instance {{ $labels.instance }}).
                 query: "promtail_file_bytes_total unless promtail_read_bytes_total"
                 severity: warning
                 for: 15m
+              - name: Promtail lagging behind its files (> 100MB)
+                description: "Promtail on {{ $labels.instance }} is {{ $value | humanize1024 }}B behind on {{ $labels.path }}."
+                query: "promtail_file_bytes_total - promtail_read_bytes_total > 100e6"
+                severity: warning
+                for: 10m
+                comments: |
+                  100MB is arbitrary. Adjust to your log volume.
+              #
+              # Info, security, and config
+              #
+              - name: Promtail config reload failed
+                description: "Promtail on {{ $labels.instance }} failed to reload its configuration."
+                query: "increase(promtail_config_reload_fail_total[5m]) > 0"
+                severity: warning
       - name: Cortex
         logo: /images/services/cortex.svg
         exporters:
@@ -9623,6 +10177,13 @@ groups:
               #
               # Availability
               #
+              - name: LiteLLM down
+                description: "LiteLLM {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics."
+                query: "group by (job, instance) (present_over_time(litellm_in_flight_requests[1d])) unless on (job, instance) group by (job, instance) (litellm_in_flight_requests)"
+                severity: critical
+                comments: |
+                  The alert resolves itself once the outage outlasts the [1d] window.
+                  In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
               - name: LiteLLM provider spend over budget
                 description: "Cumulative spend for an LLM provider has exceeded the daily budget threshold. Replace the regex `(claude-|anthropic/).*` with your provider's model-name pattern. Useful as a soft-warning when `provider_budget_config` hard-cap is unavailable or disabled."
                 query: 'sum by (job) (increase(litellm_spend_metric_total{model=~"(claude-|anthropic/).*"}[24h])) > 1'
@@ -9632,6 +10193,13 @@ groups:
                   The threshold (1) is in USD. The `model` label carries the resolved model-name (post-routing).
                   PromQL `increase()` requires ≥2 datapoints with growth-difference to extrapolate positive —
                   for brand-new counter series this needs ≥2 distinct request bursts ≥1 scrape-cycle apart.
+              - name: LiteLLM deployment outage
+                description: "LiteLLM reports a complete outage of {{ $labels.litellm_model_name }} on {{ $labels.api_provider }} ({{ $labels.api_base }})."
+                query: "max by (job, litellm_model_name, api_provider, api_base) (litellm_deployment_state) == 2"
+                severity: warning
+                for: 5m
+                comments: |
+                  litellm_deployment_state is 0 for healthy, 1 for partial outage and 2 for complete outage.
               #
               # Performance and errors (RED)
               #
@@ -9649,6 +10217,24 @@ groups:
                 for: 10m
                 comments: |
                   10s threshold is a rough default; end-to-end latency depends heavily on which downstream LLM provider/model you route to — adjust based on your baseline.
+              - name: LiteLLM LLM API high failure rate (> 5%)
+                description: "{{ $value | humanizePercentage }} of the calls to {{ $labels.litellm_model_name }} on {{ $labels.api_provider }} fail."
+                query: "sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_failure_responses_total[5m])) / sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_total_requests_total[5m])) > 0.05 and sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_total_requests_total[5m])) > 0"
+                severity: warning
+                for: 5m
+              - name: LiteLLM logging callback failures
+                description: "LiteLLM failed to send logs to the {{ $labels.callback_name }} callback."
+                query: "increase(litellm_callback_logging_failures_metric_total[5m]) > 0"
+                severity: warning
+              #
+              # Capacity and trend
+              #
+              - name: LiteLLM budget almost exhausted (< 10%)
+                description: "{{ $value | humanizePercentage }} of the budget is left for {{ $labels.team_alias }}{{ $labels.api_key_alias }}."
+                query: "litellm_remaining_team_budget_metric / litellm_team_max_budget_metric < 0.1 or litellm_remaining_api_key_budget_metric / litellm_api_key_max_budget_metric < 0.1"
+                severity: warning
+                comments: |
+                  Only teams and API keys with a max budget can fire this alert.
 
       - name: vLLM
         logo: /images/services/vllm.svg
