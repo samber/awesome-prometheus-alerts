@@ -1845,12 +1845,6 @@ groups:
                   Requires Patroni 3.0.2 (released 2023-03-24), and 4.0.0 (released 2024-08-29) for quorum commit.
                   Also fires for up to 1 day after you disable synchronous mode on purpose.
                   With synchronous_mode_strict, writes block while there is no synchronous standby: consider severity critical.
-              - name: Patroni leader changed
-                description: 'Patroni member {{ $labels.name }} became the leader of cluster {{ $labels.scope }} (failover or switchover).'
-                query: "(changes(patroni_primary[10m]) > 0 and patroni_primary == 1) or (changes(patroni_master[10m]) > 0 and patroni_master == 1)"
-                severity: warning
-                comments: |
-                  Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
               - name: Patroni automatic failover paused
                 description: 'Cluster {{ $labels.scope }} has been in maintenance mode for more than 1 hour, so automatic failover is disabled.'
                 query: "max by (job, scope) (patroni_is_paused) == 1"
@@ -1859,6 +1853,12 @@ groups:
                 comments: |
                   Requires Patroni 2.1.3 (released 2022-02-18).
                   1h is a rough default. Raise it to the length of your longest maintenance window.
+              - name: Patroni leader changed
+                description: 'Patroni member {{ $labels.name }} became the leader of cluster {{ $labels.scope }} (failover or switchover).'
+                query: "(changes(patroni_primary[10m]) > 0 and patroni_primary == 1) or (changes(patroni_master[10m]) > 0 and patroni_master == 1)"
+                severity: info
+                comments: |
+                  Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
               #
               # Performance and errors (RED)
               #

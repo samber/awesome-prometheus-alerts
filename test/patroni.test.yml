@@ -61,3 +61,53 @@ tests:
       exp_annotations:
         summary: Patroni replication lag (instance b:8008)
         description: "Replica pg-b of cluster main is 400MiB of WAL behind the leader.\n  VALUE = 4.194304e+08\n  LABELS = map[instance:b:8008 job:patroni name:pg-b scope:main]"
+
+- name: leader change on each Patroni metric naming, next to leaders that did not change
+  interval: 1m
+  input_series:
+  # Patroni before 3.0.0 serves patroni_master only.
+  - series: patroni_master{instance="v2-new:8008",job="patroni",scope="v2",name="v2-new"}
+    values: 0x3 1x10
+  - series: patroni_master{instance="v2-stable:8008",job="patroni",scope="v2",name="v2-stable"}
+    values: 1x14
+  # Patroni 3.x serves both names: 1 promotion must give 1 alert.
+  - series: patroni_primary{instance="v3-new:8008",job="patroni",scope="v3",name="v3-new"}
+    values: 0x3 1x10
+  - series: patroni_master{instance="v3-new:8008",job="patroni",scope="v3",name="v3-new"}
+    values: 0x3 1x10
+  # Patroni 4.0.0 and later serve patroni_primary only.
+  - series: patroni_primary{instance="v4-new:8008",job="patroni",scope="v4",name="v4-new"}
+    values: 0x3 1x10
+  - series: patroni_primary{instance="v4-stable:8008",job="patroni",scope="v4",name="v4-stable"}
+    values: 1x14
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: PatroniLeaderChanged
+    exp_alerts:
+    - exp_labels:
+        severity: info
+        instance: v2-new:8008
+        job: patroni
+        scope: v2
+        name: v2-new
+      exp_annotations:
+        summary: Patroni leader changed (instance v2-new:8008)
+        description: "Patroni member v2-new became the leader of cluster v2 (failover or switchover).\n  VALUE = 1\n  LABELS = map[instance:v2-new:8008 job:patroni name:v2-new scope:v2]"
+    - exp_labels:
+        severity: info
+        instance: v3-new:8008
+        job: patroni
+        scope: v3
+        name: v3-new
+      exp_annotations:
+        summary: Patroni leader changed (instance v3-new:8008)
+        description: "Patroni member v3-new became the leader of cluster v3 (failover or switchover).\n  VALUE = 1\n  LABELS = map[instance:v3-new:8008 job:patroni name:v3-new scope:v3]"
+    - exp_labels:
+        severity: info
+        instance: v4-new:8008
+        job: patroni
+        scope: v4
+        name: v4-new
+      exp_annotations:
+        summary: Patroni leader changed (instance v4-new:8008)
+        description: "Patroni member v4-new became the leader of cluster v4 (failover or switchover).\n  VALUE = 1\n  LABELS = map[instance:v4-new:8008 job:patroni name:v4-new scope:v4]"
