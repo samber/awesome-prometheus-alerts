@@ -4,7 +4,7 @@
 # unschedulable_pods_count carries type (unschedulable|scheduler_unprocessed),
 # failed_scale_ups_total carries reason and errors_total carries type.
 rule_files:
-- rules/cluster-autoscaler/embedded-exporter.yml
+- rules/kubernetes-cluster-autoscaler/embedded-exporter.yml
 evaluation_interval: 1m
 tests:
 - name: main loop stalled

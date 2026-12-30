@@ -5571,8 +5571,8 @@ groups:
                 query: 'openstack_cinder_limits_volume_used_gb / openstack_cinder_limits_volume_max_gb > 0.9 and openstack_cinder_limits_volume_max_gb > 0'
                 severity: warning
 
-      - name: Cluster Autoscaler
-        logo: /images/services/cluster-autoscaler.svg
+      - name: Kubernetes Cluster Autoscaler
+        logo: /images/services/kubernetes-cluster-autoscaler.svg
         exporters:
           - name: Embedded exporter
             slug: embedded-exporter
