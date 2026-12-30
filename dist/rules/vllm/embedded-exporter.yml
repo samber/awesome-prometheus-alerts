@@ -7,6 +7,18 @@ groups:
   
   rules:
 
+    # vLLM sends the 200 before the first token. When the engine process hangs, streaming clients time out, but the 5xx rate, the queue and the time to first token do not move.
+    # Fires only when clients send traffic and give up. To notice a hang without traffic, probe `/health_generate` with the blackbox exporter.
+    # Use a longer range than [2m] if you scrape less often than every 30s.
+    - alert: VllmAnswersWithoutTokens
+      expr: 'sum by (job, instance) (rate(http_requests_total{handler=~"/v1/(chat/)?completions", status="2xx"}[2m])) > 0 and sum by (job, instance) (rate(vllm:generation_tokens_total[2m])) == 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: vLLM answers without tokens{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "vLLM on {{ $labels.instance }} ends {{ $value | printf \"%.2f\" }} requests/s with HTTP 200 but generates no tokens. The engine is probably stuck, while `/health` still answers 200.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # vLLM 0.9.2 (released 2025-07-07) renamed `vllm:gpu_cache_usage_perc` to this name, and 0.12.0 (released 2025-12-03) removed the old one.
     - alert: VllmKvCacheAlmostFull(>90%)
       expr: 'vllm:kv_cache_usage_perc > 0.90 or vllm:gpu_cache_usage_perc > 0.90'
