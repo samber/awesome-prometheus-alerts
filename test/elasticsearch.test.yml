@@ -1,0 +1,95 @@
+# elasticsearch_exporter reports one elasticsearch_scrape_success series per enabled collector.
+rule_files:
+- rules/elasticsearch/prometheus-community-elasticsearch-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: a steady outage fires the down rule once per instance, on old and new exporter releases
+  interval: 1m
+  input_series:
+  - series: elasticsearch_scrape_success{instance="v1.11:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1 0x20
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1 0x20
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-health"}
+    values: 1 0x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: ElasticsearchDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: v1.11:9114
+        job: elasticsearch
+      exp_annotations:
+        summary: Elasticsearch down (instance v1.11:9114)
+        description: "Elasticsearch is unreachable from the exporter on v1.11:9114, or has no elected master\n  VALUE = 0\n  LABELS = map[instance:v1.11:9114 job:elasticsearch]"
+    - exp_labels:
+        severity: critical
+        instance: next:9114
+        job: elasticsearch
+      exp_annotations:
+        summary: Elasticsearch down (instance next:9114)
+        description: "Elasticsearch is unreachable from the exporter on next:9114, or has no elected master\n  VALUE = 0\n  LABELS = map[instance:next:9114 job:elasticsearch]"
+  - eval_time: 10m
+    alertname: ElasticsearchFlapping
+    exp_alerts: []
+
+- name: a cluster without an elected master still answers cluster-info
+  interval: 1m
+  input_series:
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1x20
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-health"}
+    values: 1 0x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: ElasticsearchDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: next:9114
+        job: elasticsearch
+      exp_annotations:
+        summary: Elasticsearch down (instance next:9114)
+        description: "Elasticsearch is unreachable from the exporter on next:9114, or has no elected master\n  VALUE = 0\n  LABELS = map[instance:next:9114 job:elasticsearch]"
+
+- name: a crash loop fires only the flapping rule, once per instance
+  interval: 1m
+  input_series:
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1 0 1 0 1 0 1 0 1 0 1
+  - series: elasticsearch_scrape_success{instance="next:9114",job="elasticsearch",collector="cluster-health"}
+    values: 1 0 1 0 1 0 1 0 1 0 1
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: ElasticsearchDown
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: ElasticsearchFlapping
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: next:9114
+        job: elasticsearch
+      exp_annotations:
+        summary: Elasticsearch flapping (instance next:9114)
+        description: "Elasticsearch on next:9114 changed state 5 times in the last 10 minutes.\n  VALUE = 5\n  LABELS = map[instance:next:9114 job:elasticsearch]"
+
+- name: a failing optional collector and an exporter upgrade fire nothing
+  interval: 1m
+  input_series:
+  - series: elasticsearch_scrape_success{instance="ilm:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1x20
+  - series: elasticsearch_scrape_success{instance="ilm:9114",job="elasticsearch",collector="ilm"}
+    values: 0x20
+  - series: elasticsearch_scrape_success{instance="upgraded:9114",job="elasticsearch",collector="cluster-info"}
+    values: 1x20
+  - series: elasticsearch_scrape_success{instance="upgraded:9114",job="elasticsearch",collector="cluster-health"}
+    values: _x8 1x12
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: ElasticsearchDown
+    exp_alerts: []
+  - eval_time: 10m
+    alertname: ElasticsearchFlapping
+    exp_alerts: []
