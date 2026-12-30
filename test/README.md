@@ -64,6 +64,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
   and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
   open and free connections are two series of one metric, told apart by `conn_type` or `state`.
+- [elasticsearch_exporter v1.11.0 collector.go, lines 193–212](https://github.com/prometheus-community/elasticsearch_exporter/blob/v1.11.0/collector/collector.go#L193-L212):
+  `elasticsearch_scrape_success` is one series per enabled `collector`, 0 on any error, missing data included.
+  v1.5.0 to v1.11.0 enable only `cluster-info` by default; later releases add `cluster-health` and `nodes`.
 - [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
   and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.

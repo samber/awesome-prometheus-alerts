@@ -166,7 +166,8 @@ Most expose `<prefix>_up` gauge: `mysql_up`, `pg_up`, `redis_up`, `mongodb_up`, 
   check, use it in same shape:
   - Opt-in metric: NATS exporter `-healthz` flag enables `gnatsd_healthz_status_value`. State flag in
     `comments:`.
-  - Per-collector metric: pin label, e.g. `elasticsearch_scrape_success{collector="cluster-health"} == 0`.
+  - Per-collector metric: pin label to collectors enabled by default, merge them when several fit, e.g.
+    `min without (collector) (elasticsearch_scrape_success{collector=~"cluster-health|cluster-info"}) == 0`.
   - Inverted polarity: alert on failure value, e.g. `jmx_scrape_error == 1`. `changes()` needs no inversion.
   - Label that flips with state: each raw series stays constant, so `changes()` sees nothing. Aggregate the
     label away in a subquery, e.g. `changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4`.
