@@ -1,0 +1,22 @@
+# HAProxy counts the HTTP requests blocked by http-request rules apart from the connections blocked by tcp-request rules.
+rule_files:
+- rules/haproxy/embedded-exporter-v2.yml
+evaluation_interval: 1m
+tests:
+- name: one frontend that blocks 20 requests per second and one that blocks 1
+  interval: 1m
+  input_series:
+  - series: 'haproxy_frontend_requests_denied_total{instance="haproxy:8404",job="haproxy",proxy="web"}'
+    values: 0+1200x20
+  - series: 'haproxy_frontend_denied_connections_total{instance="haproxy:8404",job="haproxy",proxy="web"}'
+    values: 0x20
+  - series: 'haproxy_frontend_requests_denied_total{instance="haproxy:8404",job="haproxy",proxy="api"}'
+    values: 0+60x20
+  - series: 'haproxy_frontend_denied_connections_total{instance="haproxy:8404",job="haproxy",proxy="api"}'
+    values: 0x20
+  promql_expr_test:
+  - expr: count by (alertname, proxy) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="HaproxyFrontendSecurityBlockedRequests",proxy="web"}'
+      value: 1

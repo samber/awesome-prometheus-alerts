@@ -151,3 +151,40 @@ tests:
       exp_annotations:
         summary: Netdata high memory usage (instance bsd-1:19999)
         description: "Netdata high memory usage (> 80%)\n  VALUE = 10\n  LABELS = map[chart:system.ram family:ram instance:bsd-1:19999 job:netdata]"
+- name: a drive that loses sectors, under the names of the smartd_log and smartctl collectors, and one healthy drive
+  interval: 30s
+  input_series:
+  - series: 'netdata_smartd_log_reallocated_sectors_count_sectors_average{instance="netdata-1.45",job="netdata"}'
+    values: 0+1x20
+  - series: 'netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average{instance="netdata-1.45",job="netdata"}'
+    values: 0+1x20
+  - series: 'netdata_smartd_log_current_pending_sector_count_sectors_average{instance="netdata-1.45",job="netdata"}'
+    values: 8x20
+  - series: 'netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average{instance="netdata-1.46",job="netdata"}'
+    values: 0+1x20
+  - series: 'netdata_smartctl_device_smart_attr_offline_uncorrectable_sectors_average{instance="netdata-1.46",job="netdata"}'
+    values: 0+1x20
+  - series: 'netdata_smartctl_device_smart_attr_current_pending_sector_sectors_average{instance="netdata-1.46",job="netdata"}'
+    values: 8x20
+  - series: 'netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average{instance="healthy",job="netdata"}'
+    values: 4x20
+  - series: 'netdata_smartctl_device_smart_attr_offline_uncorrectable_sectors_average{instance="healthy",job="netdata"}'
+    values: 4x20
+  - series: 'netdata_smartctl_device_smart_attr_current_pending_sector_sectors_average{instance="healthy",job="netdata"}'
+    values: 0x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="NetdataDiskCurrentPendingSector",instance="netdata-1.45"}'
+      value: 1
+    - labels: '{alertname="NetdataDiskCurrentPendingSector",instance="netdata-1.46"}'
+      value: 1
+    - labels: '{alertname="NetdataDiskReallocatedSectors",instance="netdata-1.45"}'
+      value: 1
+    - labels: '{alertname="NetdataDiskReallocatedSectors",instance="netdata-1.46"}'
+      value: 1
+    - labels: '{alertname="NetdataReportedUncorrectableDiskSectors",instance="netdata-1.45"}'
+      value: 1
+    - labels: '{alertname="NetdataReportedUncorrectableDiskSectors",instance="netdata-1.46"}'
+      value: 1

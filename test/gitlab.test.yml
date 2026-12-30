@@ -394,3 +394,42 @@ tests:
       exp_annotations:
         summary: GitLab Sidekiq queue too large
         description: "GitLab Sidekiq has 19 running jobs, approaching concurrency limit.\n  VALUE = 19\n  LABELS = map[job:sidekiq]"
+- name: 10% of late jobs, with the le values of Prometheus 2 and Prometheus 3, and no late job
+  interval: 1m
+  input_series:
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="prometheus-2",worker="a",le="300"}'
+    values: 0+90x30
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="prometheus-2",worker="a",le="+Inf"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="prometheus-2",worker="a",le="60"}'
+    values: 0+90x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="prometheus-2",worker="a",le="+Inf"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="prometheus-3",worker="a",le="300.0"}'
+    values: 0+90x30
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="prometheus-3",worker="a",le="+Inf"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="prometheus-3",worker="a",le="60.0"}'
+    values: 0+90x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="prometheus-3",worker="a",le="+Inf"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="healthy",worker="a",le="300.0"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_completion_seconds_bucket{instance="gitlab:8082",job="healthy",worker="a",le="+Inf"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="healthy",worker="a",le="60.0"}'
+    values: 0+100x30
+  - series: 'sidekiq_jobs_queue_duration_seconds_bucket{instance="gitlab:8082",job="healthy",worker="a",le="+Inf"}'
+    values: 0+100x30
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{alertname="GitlabSidekiqHighJobCompletionTime",job="prometheus-2"}'
+      value: 1
+    - labels: '{alertname="GitlabSidekiqHighJobCompletionTime",job="prometheus-3"}'
+      value: 1
+    - labels: '{alertname="GitlabSidekiqHighQueueLatency",job="prometheus-2"}'
+      value: 1
+    - labels: '{alertname="GitlabSidekiqHighQueueLatency",job="prometheus-3"}'
+      value: 1

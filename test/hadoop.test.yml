@@ -1,0 +1,51 @@
+# The JMX exporter lowercases the bean attributes: memHeapUsedM (MB), regionCount, Put_99th_percentile (ms).
+rule_files:
+- rules/hadoop/jmx_exporter.yml
+evaluation_interval: 1m
+tests:
+- name: HBase, one RegionServer short of heap and slow on writes, one healthy, 6000 regions in total
+  interval: 1m
+  input_series:
+  - series: 'hadoop_hbase_memheapusedm{instance="rs-1",job="hbase"}'
+    values: 900x30
+  - series: 'hadoop_hbase_memheapmaxm{instance="rs-1",job="hbase"}'
+    values: 1000x30
+  - series: 'hadoop_hbase_regioncount{instance="rs-1",job="hbase"}'
+    values: 3000x30
+  - series: 'hadoop_hbase_put_99th_percentile{instance="rs-1",job="hbase"}'
+    values: 800x30
+  - series: 'hadoop_hbase_memheapusedm{instance="rs-2",job="hbase"}'
+    values: 500x30
+  - series: 'hadoop_hbase_memheapmaxm{instance="rs-2",job="hbase"}'
+    values: 1000x30
+  - series: 'hadoop_hbase_regioncount{instance="rs-2",job="hbase"}'
+    values: 3000x30
+  - series: 'hadoop_hbase_put_99th_percentile{instance="rs-2",job="hbase"}'
+    values: 3x30
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{alertname="HadoopHbaseRegionCountHigh"}'
+      value: 1
+    - labels: '{alertname="HadoopHbaseRegionServerHeapLow",instance="rs-1"}'
+      value: 1
+    - labels: '{alertname="HadoopHbaseWriteRequestsLatencyHigh",instance="rs-1"}'
+      value: 1
+- name: MapReduce, one job with 120 failed tasks in an hour and one with 60
+  interval: 1m
+  input_series:
+  - series: 'hadoop_mrappmaster_mapsfailed{instance="am-1",job="mapreduce"}'
+    values: 0+1x90
+  - series: 'hadoop_mrappmaster_reducesfailed{instance="am-1",job="mapreduce"}'
+    values: 0+1x90
+  - series: 'hadoop_mrappmaster_mapsfailed{instance="am-2",job="mapreduce"}'
+    values: 0+1x90
+  - series: 'hadoop_mrappmaster_reducesfailed{instance="am-2",job="mapreduce"}'
+    values: 0x90
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 85m
+    exp_samples:
+    - labels: '{alertname="HadoopMapReduceTaskFailures",instance="am-1"}'
+      value: 1

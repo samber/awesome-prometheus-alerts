@@ -38,6 +38,9 @@ in the order of their exporters in `_data/rules.yml`:
   [freebsd_sysctl.c, lines 979–987](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/freebsd.plugin/freebsd_sysctl.c#L979-L987)
   and [macos_mach_smi.c, lines 124–133](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/macos.plugin/macos_mach_smi.c#L124-L133):
   Linux splits memory into `free`, `used`, `cached` and `buffers`. FreeBSD has `inactive` and `cache`, macOS `inactive`, and neither has `cached`.
+- [Netdata v2.13.1 smartctl/charts.go, lines 147–159](https://github.com/netdata/netdata/blob/v2.13.1/src/go/plugin/go.d/collector/smartctl/charts.go#L147-L159):
+  the smartctl collector names a chart after the SMART attribute that smartctl reports, so `Reallocated_Sector_Ct` becomes
+  `netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average`. Checked with a simulated drive on 1.46.1 and 2.13.1.
 - [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
   and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
@@ -46,7 +49,7 @@ in the order of their exporters in `_data/rules.yml`:
 - [postgres_exporter v0.21.1 collector/pg_replication_slots.go, line 35](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_replication_slots.go#L35)
   and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
   `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
-  `pg_replication_is_replica` and `pg_settings_*` have only the target labels.
+  `pg_replication_is_replica` and `pg_settings_*` have only the target labels. Before v0.20.0, `pg_settings_*` also had `server`.
 - [Patroni 5.0.0](https://pypi.org/project/patroni/5.0.0/) `patroni/api.py`, `do_GET_metrics` (line 595):
   every series carries `scope` (the cluster) and `name` (the member), and each member reports only itself.
   Patroni 3.x serves both `patroni_primary` and `patroni_master`. While PostgreSQL is stopped,
@@ -64,6 +67,14 @@ in the order of their exporters in `_data/rules.yml`:
 - [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
   and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
   open and free connections are two series of one metric, told apart by `conn_type` or `state`.
+- [mongodb_exporter v0.56.0 metrics.go, lines 957–980](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L957-L980)
+  and [v1_compatibility.go, lines 974–980](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/v1_compatibility.go#L974-L980):
+  the tickets have `txn_rw`, the replica set members have `rs_nm`. The oplog timestamps are in seconds, `optimeDate` is in milliseconds.
+- [dcu/mongodb_exporter v1.0.0 replset_status.go, lines 58–62](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/replset_status.go#L58-L62)
+  and [metrics.go, lines 400–402](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/metrics.go#L400-L402):
+  the last build has no `state` on the optime date. Open cursors are split into `total`, `pinned` and `timed_out`.
+- [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
+  each disk is one series of `DiskAvailable` and `DiskUsed` with a `disk` label. Before 26.8, the disk name ended the metric name.
 - [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
   and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
@@ -76,11 +87,20 @@ in the order of their exporters in `_data/rules.yml`:
   and [BookieStateManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/BookieStateManager.java):
   the disk usage of a ledger directory is a percentage, and `bookie_SERVER_STATUS` is 1 when writable, 0 when read-only.
   Neither carries a pod name: `kubernetes_pod_name` comes from the PodMonitor of the Pulsar Helm chart.
+- [HAProxy v3.3.0 stats-proxy.c, lines 90–163](https://github.com/haproxy/haproxy/blob/v3.3.0/src/stats-proxy.c#L90-L163):
+  `requests_denied_total` counts HTTP requests, `denied_connections_total` counts connections.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
   the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
   `upstream_rq_completed` does not have.
+- [GarbageCollectorMXBean](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/GarbageCollectorMXBean.html):
+  the JMX agent copies the bean name to `gc`. Names read from JDK 11, the last LTS release with the CMS collector.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
+- [HBase 2.5.16 MetricsRegionServerSource.java, lines 212–426](https://github.com/apache/hbase/blob/rel/2.5.16/hbase-hadoop-compat/src/main/java/org/apache/hadoop/hbase/regionserver/MetricsRegionServerSource.java#L212-L426),
+  [Hadoop 3.5.0 JvmMetricsInfo.java, lines 36–38](https://github.com/apache/hadoop/blob/rel/release-3.5.0/hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/metrics2/source/JvmMetricsInfo.java#L36-L38)
+  and [MRAppMetrics.java, lines 41–48](https://github.com/apache/hadoop/blob/rel/release-3.5.0/hadoop-mapreduce-project/hadoop-mapreduce-client/hadoop-mapreduce-client-app/src/main/java/org/apache/hadoop/mapreduce/v2/app/metrics/MRAppMetrics.java#L41-L48):
+  the JMX exporter lowercases the attribute names. The heap is in MB and the `put` latency in milliseconds. Checked on HBase 2.5.16, but
+  the MapReduce names come from the source only.
 - [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):
   every Job series has only the `namespace` and `job_name` labels. `kube_job_status_completion_time`
   exists only once the Job has succeeded, so `absent()` of it cannot tell running Jobs apart;
@@ -105,6 +125,11 @@ in the order of their exporters in `_data/rules.yml`:
   the largest finite completion and queue-duration buckets are 300 and 60 seconds.
   The rules use a strict greater-than-5% tail-event policy above those boundaries, not
   an interpolated p95. Exactly 5% and observations exactly at the time boundary stay quiet.
+- [Prometheus v3.15.0 promparse.go, line 265](https://github.com/prometheus/prometheus/blob/v3.15.0/model/textparse/promparse.go#L265):
+  Prometheus 3 rewrites an integer `le` as a float when it scrapes, so `le="300"` is stored as `le="300.0"`.
+- [Spinnaker AmazonClientProvider.java](https://github.com/spinnaker/spinnaker/blob/main/clouddriver/clouddriver-aws/src/main/java/com/netflix/spinnaker/clouddriver/aws/security/AmazonClientProvider.java):
+  the AWS rate limiter counts the milliseconds that it waits. Names read from the jars of 2025.1 to 2026.4: 2026.2.7 has the names of
+  both AWS SDKs, 2026.3.0 only the `v2` one.
 - [CoreDNS 1.15.0 pkg/proxy/metrics.go, lines 11–26](https://github.com/coredns/coredns/blob/v1.15.0/plugin/pkg/proxy/metrics.go#L11-L26):
   the forward plugin reports each upstream with `proxy_name="forward"` and `to`. The request histogram
   also has `rcode`, so its `_count` replaces the old `coredns_forward_responses_total`.
@@ -126,6 +151,8 @@ in the order of their exporters in `_data/rules.yml`:
   and [v1.19.0 node_manager.go, lines 500–517](https://github.com/cilium/cilium/blob/v1.19.0/pkg/ipam/node_manager.go#L500-L517):
   the Kubernetes API calls carry `host`, `method` and `return_code`, with no resource name. `ipam_available_ips` is
   the capacity of a node, used IPs included. `ipam_ips{type="available"}`, removed in v1.20.0, counted the free IPs.
+- [Ceph v20.2.0 MMDSBeacon.h, line 66](https://github.com/ceph/ceph/blob/v20.2.0/src/messages/MMDSBeacon.h#L66):
+  the health check of a read-only MDS is `MDS_READ_ONLY` in `ceph_health_detail`.
 - [Longhorn v1.11.0 volume_collector.go, lines 306–324](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/volume_collector.go#L306-L324)
   and [node_collector.go, lines 199–215](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/node_collector.go#L199-L215):
   robustness is one series per `state` label, 1 for the current state and 0 for the others.
@@ -139,6 +166,16 @@ in the order of their exporters in `_data/rules.yml`:
   the Summary observes completed collections. A 15-minute average is not an in-flight
   duration; choose a window longer than the probe interval. The slow fixture completes
   a 400-second collection every 10 minutes, with exporter stats scraped every minute.
+- [Thanos v0.42.0 endpointset.go, line 334](https://github.com/thanos-io/thanos/blob/v0.42.0/cmd/thanos/endpointset.go#L334),
+  [store.go, line 416](https://github.com/thanos-io/thanos/blob/v0.42.0/cmd/thanos/store.go#L416)
+  and [gate.go, line 127](https://github.com/thanos-io/thanos/blob/v0.42.0/pkg/gate/gate.go#L127):
+  the querier resolves only `--endpoint` addresses, under `thanos_query_endpoints_`, and the gate histogram has `queries` in its name.
+  The ruler reuses the Prometheus rule engine, whose group metrics have `rule_group`.
+- [Loki v4.0.0-rc.7 compactor/metrics.go, line 60](https://github.com/grafana/loki/blob/v4.0.0-rc.7/pkg/compactor/metrics.go#L60):
+  1 on the active compactor and 0 on the others. Loki 3 has the same gauge with `boltdb` instead of `tsdb`.
+- [Promtail v3.6.11 client.go, lines 106–110](https://github.com/grafana/loki/blob/v3.6.11/clients/pkg/promtail/client/client.go#L106-L110)
+  and [lines 442–471](https://github.com/grafana/loki/blob/v3.6.11/clients/pkg/promtail/client/client.go#L442-L471):
+  each push is timed by `host` and `status_code`, and the code is -1 when there is no HTTP response.
 - [Cortex v1.22.0 pkg/ring/kv/metrics.go, lines 22–64](https://github.com/cortexproject/cortex/blob/v1.22.0/pkg/ring/kv/metrics.go#L22-L64):
   the KV request duration carries `kv_name`, `operation` and `status_code`. A pod name can only come from the scrape config.
 - [Grafana Alloy controller/metrics.go](https://github.com/grafana/alloy/blob/main/internal/runtime/internal/controller/metrics.go)
@@ -151,6 +188,14 @@ in the order of their exporters in `_data/rules.yml`:
   failure counters are exposed as `otelcol_exporter_enqueue_failed_<signal>`, with no `_total`.
 - [OpenTelemetry Collector v0.167.0 exporter_obs_metrics.go, lines 32–40](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.167.0/exporter/exporterhelper/internal/queue/exporter_obs_metrics.go#L32-L40):
   the queue size and capacity have `data_type` and `exporter`. Before v0.119.0 the capacity had no `data_type`.
+- [OpenTelemetry Collector v0.167.0 memorylimiterprocessor/metadata.yaml, lines 57–73](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.167.0/processor/memorylimiterprocessor/metadata.yaml#L57-L73):
+  only the memory limiter refuses data, and its counters are named after it since v0.155.0.
+- [Jaeger v2.23.0 http_gateway.go, lines 34–38](https://github.com/jaegertracing/jaeger/blob/v2.23.0/cmd/jaeger/internal/extension/jaegerquery/internal/apiv3/http_gateway.go#L34-L38):
+  these are the values of `http_route`. Checked on 14 releases from 2.0.0 to 2.23.0: v2.18.0 drops the `_seconds` and `_total` suffixes, and
+  the first bucket of both histograms ends at 5 seconds.
+- [jaeger-client-go v2.16.0 metrics.go, lines 48–100](https://github.com/jaegertracing/jaeger-client-go/blob/v2.16.0/metrics.go#L48-L100)
+  and [Jaeger v1.64.0 storage/factory.go, line 141](https://github.com/jaegertracing/jaeger/blob/v1.64.0/plugin/storage/factory.go#L141):
+  the client metrics start with `jaeger_tracer_`, and each storage backend sets `kind` on `jaeger_storage_*`.
 - [postgres_exporter v0.21.1 pg_stat_checkpointer.go, lines 28–50](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_checkpointer.go#L28-L50):
   PostgreSQL 17 moved the checkpoint counters to `pg_stat_checkpointer`, so `pg_stat_bgwriter`
   no longer has them. The collector for the new view is disabled by default.

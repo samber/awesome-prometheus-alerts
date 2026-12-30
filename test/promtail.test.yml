@@ -1,0 +1,38 @@
+# Promtail labels its push requests with the Loki host and the HTTP status code, -1 when it gets no answer.
+rule_files:
+- rules/promtail/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one Loki that refuses connections, one that returns 5xx slowly, one healthy
+  interval: 30s
+  input_series:
+  - series: 'promtail_request_duration_seconds_count{instance="promtail:9080",job="promtail",host="loki-down:3100",status_code="-1"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-down:3100",status_code="-1",le="0.5"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-down:3100",status_code="-1",le="+Inf"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_count{instance="promtail:9080",job="promtail",host="loki-slow:3100",status_code="503"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-slow:3100",status_code="503",le="5"}'
+    values: 0x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-slow:3100",status_code="503",le="10"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-slow:3100",status_code="503",le="+Inf"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_count{instance="promtail:9080",job="promtail",host="loki-ok:3100",status_code="204"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-ok:3100",status_code="204",le="0.5"}'
+    values: 0+60x40
+  - series: 'promtail_request_duration_seconds_bucket{instance="promtail:9080",job="promtail",host="loki-ok:3100",status_code="204",le="+Inf"}'
+    values: 0+60x40
+  promql_expr_test:
+  - expr: count by (alertname, host) (ALERTS{alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{alertname="PromtailRequestErrors",host="loki-down:3100"}'
+      value: 1
+    - labels: '{alertname="PromtailRequestErrors",host="loki-slow:3100"}'
+      value: 1
+    - labels: '{alertname="PromtailRequestLatency",host="loki-slow:3100"}'
+      value: 1

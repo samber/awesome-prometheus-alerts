@@ -136,3 +136,32 @@ tests:
   - eval_time: 20m
     alertname: PostgresqlTooManyLocksAcquired
     exp_alerts: []
+- name: locks at 25% of the lock table, with and without the server label of postgres_exporter before v0.20.0, and one server at 10%
+  interval: 1m
+  input_series:
+  - series: 'pg_locks_count{instance="exporter-0.19",job="postgres",datname="shop",mode="accesssharelock"}'
+    values: 1600x20
+  - series: 'pg_settings_max_locks_per_transaction{instance="exporter-0.19",job="postgres",server="db-1:5432"}'
+    values: 64x20
+  - series: 'pg_settings_max_connections{instance="exporter-0.19",job="postgres",server="db-1:5432"}'
+    values: 100x20
+  - series: 'pg_locks_count{instance="exporter-0.20",job="postgres",datname="shop",mode="accesssharelock"}'
+    values: 1600x20
+  - series: 'pg_settings_max_locks_per_transaction{instance="exporter-0.20",job="postgres"}'
+    values: 64x20
+  - series: 'pg_settings_max_connections{instance="exporter-0.20",job="postgres"}'
+    values: 100x20
+  - series: 'pg_locks_count{instance="healthy",job="postgres",datname="shop",mode="accesssharelock"}'
+    values: 640x20
+  - series: 'pg_settings_max_locks_per_transaction{instance="healthy",job="postgres",server="db-3:5432"}'
+    values: 64x20
+  - series: 'pg_settings_max_connections{instance="healthy",job="postgres",server="db-3:5432"}'
+    values: 100x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="PostgresqlTooManyLocksAcquired",instance="exporter-0.19"}'
+      value: 1
+    - labels: '{alertname="PostgresqlTooManyLocksAcquired",instance="exporter-0.20"}'
+      value: 1

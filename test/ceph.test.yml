@@ -1,0 +1,18 @@
+# Each health check of the cluster is one ceph_health_detail series, named after the code that the MDS or the monitor reports.
+rule_files:
+- rules/ceph/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one filesystem in read-only mode and one healthy cluster
+  interval: 1m
+  input_series:
+  - series: 'ceph_health_detail{instance="ceph-a:9283",job="ceph",name="MDS_READ_ONLY",severity="HEALTH_WARN"}'
+    values: 1x10
+  - series: 'ceph_health_detail{instance="ceph-b:9283",job="ceph",name="MDS_READ_ONLY",severity="HEALTH_WARN"}'
+    values: 0x10
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{alertname="CephMdsUnhealthy",instance="ceph-a:9283"}'
+      value: 1

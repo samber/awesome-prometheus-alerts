@@ -1,0 +1,36 @@
+# Each JVM collector registers its own bean names. Old generation: G1, Parallel, Serial and CMS in this order.
+rule_files:
+- rules/jvm/jvm-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one old generation collection per second with each collector, and as many young ones
+  interval: 1m
+  input_series:
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="G1 Old Generation"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="PS MarkSweep"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="MarkSweepCompact"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="ConcurrentMarkSweep"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="G1 Young Generation"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="PS Scavenge"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="Copy"}'
+    values: 0+60x20
+  - series: 'jvm_gc_collection_seconds_count{instance="app:9404",job="app",gc="ParNew"}'
+    values: 0+60x20
+  promql_expr_test:
+  - expr: count by (alertname, gc) (ALERTS{alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{alertname="JvmOldGenGcFrequency",gc="ConcurrentMarkSweep"}'
+      value: 1
+    - labels: '{alertname="JvmOldGenGcFrequency",gc="G1 Old Generation"}'
+      value: 1
+    - labels: '{alertname="JvmOldGenGcFrequency",gc="MarkSweepCompact"}'
+      value: 1
+    - labels: '{alertname="JvmOldGenGcFrequency",gc="PS MarkSweep"}'
+      value: 1

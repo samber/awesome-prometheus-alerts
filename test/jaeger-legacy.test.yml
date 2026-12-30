@@ -1,0 +1,110 @@
+# The names changed in Jaeger v1.9.0 and v1.64.0, and in jaeger-client-go v2.16.0.
+rule_files:
+- rules/jaeger/embedded-exporter-legacy.yml
+evaluation_interval: 1m
+tests:
+- name: 5% of errors under the old and the new names, and no Cassandra alert for another storage
+  interval: 30s
+  input_series:
+  - series: 'jaeger_client_jaeger_rpc_http_requests{instance="jaeger:14269",job="old-names",status_code="5xx"}'
+    values: 0+5x80
+  - series: 'jaeger_client_jaeger_rpc_http_requests{instance="jaeger:14269",job="old-names",status_code="2xx"}'
+    values: 0+95x80
+  - series: 'jaeger_reporter_spans{instance="jaeger:14269",job="old-names",result="dropped"}'
+    values: 0+5x80
+  - series: 'jaeger_reporter_spans{instance="jaeger:14269",job="old-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_sampler_queries{instance="jaeger:14269",job="old-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_sampler_queries{instance="jaeger:14269",job="old-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_throttler_updates{instance="jaeger:14269",job="old-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_throttler_updates{instance="jaeger:14269",job="old-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_query_requests_total{instance="jaeger:14269",job="old-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_query_requests_total{instance="jaeger:14269",job="old-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_cassandra_errors_total{instance="jaeger:14269",job="old-names",table="traces"}'
+    values: 0+5x80
+  - series: 'jaeger_cassandra_attempts_total{instance="jaeger:14269",job="old-names",table="traces"}'
+    values: 0+95x80
+  - series: 'jaeger_cassandra_read_errors_total{instance="jaeger:14269",job="old-names",query="find_traces"}'
+    values: 0+5x80
+  - series: 'jaeger_cassandra_read_attempts_total{instance="jaeger:14269",job="old-names",query="find_traces"}'
+    values: 0+95x80
+  - series: 'jaeger_rpc_http_requests_total{instance="jaeger:14269",job="new-names",status_code="5xx"}'
+    values: 0+5x80
+  - series: 'jaeger_rpc_http_requests_total{instance="jaeger:14269",job="new-names",status_code="2xx"}'
+    values: 0+95x80
+  - series: 'jaeger_tracer_reporter_spans_total{instance="jaeger:14269",job="new-names",result="dropped"}'
+    values: 0+5x80
+  - series: 'jaeger_tracer_reporter_spans_total{instance="jaeger:14269",job="new-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_tracer_sampler_queries_total{instance="jaeger:14269",job="new-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_tracer_sampler_queries_total{instance="jaeger:14269",job="new-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_tracer_throttler_updates_total{instance="jaeger:14269",job="new-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_tracer_throttler_updates_total{instance="jaeger:14269",job="new-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_storage_requests_total{instance="jaeger:14269",job="new-names",result="err"}'
+    values: 0+5x80
+  - series: 'jaeger_storage_requests_total{instance="jaeger:14269",job="new-names",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_storage_errors_total{instance="jaeger:14269",job="new-names",kind="cassandra",table="traces"}'
+    values: 0+5x80
+  - series: 'jaeger_storage_attempts_total{instance="jaeger:14269",job="new-names",kind="cassandra",table="traces"}'
+    values: 0+95x80
+  - series: 'jaeger_storage_read_errors_total{instance="jaeger:14269",job="new-names",kind="cassandra",query="find_traces"}'
+    values: 0+5x80
+  - series: 'jaeger_storage_read_attempts_total{instance="jaeger:14269",job="new-names",kind="cassandra",query="find_traces"}'
+    values: 0+95x80
+  - series: 'jaeger_agent_http_server_errors_total{instance="jaeger:14269",job="agent",source="tcollector-proxy",status="5xx"}'
+    values: 0+5x80
+  - series: 'jaeger_agent_http_server_requests_total{instance="jaeger:14269",job="agent",type="sampling"}'
+    values: 0+95x80
+  - series: 'jaeger_tracer_reporter_spans_total{instance="jaeger:14269",job="healthy",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_storage_requests_total{instance="jaeger:14269",job="healthy",result="ok"}'
+    values: 0+95x80
+  - series: 'jaeger_storage_errors_total{instance="jaeger:14269",job="healthy",kind="elasticsearch"}'
+    values: 0+5x80
+  - series: 'jaeger_storage_attempts_total{instance="jaeger:14269",job="healthy",kind="elasticsearch"}'
+    values: 0+95x80
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 35m
+    exp_samples:
+    - labels: '{alertname="JaegerAgentHttpServerErrors",job="agent"}'
+      value: 1
+    - labels: '{alertname="JaegerCassandraReadsFailing",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerCassandraReadsFailing",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerCassandraWritesFailing",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerCassandraWritesFailing",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerClientRpcRequestErrors",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerClientRpcRequestErrors",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerClientSpansDropped",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerClientSpansDropped",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryRequestFailures",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryRequestFailures",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerSamplingUpdateFailing",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerSamplingUpdateFailing",job="old-names"}'
+      value: 1
+    - labels: '{alertname="JaegerThrottlingUpdateFailing",job="new-names"}'
+      value: 1
+    - labels: '{alertname="JaegerThrottlingUpdateFailing",job="old-names"}'
+      value: 1
