@@ -6,20 +6,26 @@ groups:
   rules:
 
     # 1m delay allows a restart without triggering an alert.
-    # Pinned to the cluster-health collector: optional collectors (ilm, snapshots...) also report 0 when they return no data.
+    # Down and flapping are 2 rules: this one catches a steady outage. A crash loop resets its 1m timer at each successful scrape, so only the flapping rule catches it.
+    # cluster-info exists since elasticsearch_exporter v1.5.0 (2022-07-28) and detects an unreachable Elasticsearch.
+    # cluster-health exists only in releases after v1.11.0 (2026-07-10) and also detects a cluster without an elected master.
+    # min without (collector) fires once per instance when either collector fails.
+    # Keep the collector selector: optional collectors (ilm, snapshots...) also report 0 when they return no data or lack privileges.
     - alert: ElasticsearchDown
-      expr: 'elasticsearch_scrape_success{collector="cluster-health"} == 0'
+      expr: 'min without (collector) (elasticsearch_scrape_success{collector=~"cluster-health|cluster-info"}) == 0'
       for: 1m
       labels:
         severity: critical
       annotations:
         summary: Elasticsearch down{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Elasticsearch is unreachable from the exporter on {{ $labels.instance }}, or has no elected master\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
     # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # cluster-info exists since elasticsearch_exporter v1.5.0 (2022-07-28), cluster-health only in releases after v1.11.0 (2026-07-10).
+    # max without (collector) fires once per instance, on the collector that changed the most.
     - alert: ElasticsearchFlapping
-      expr: 'changes(elasticsearch_scrape_success{collector="cluster-health"}[10m]) >= 4'
+      expr: 'max without (collector) (changes(elasticsearch_scrape_success{collector=~"cluster-health|cluster-info"}[10m])) >= 4'
       for: 0m
       labels:
         severity: critical
