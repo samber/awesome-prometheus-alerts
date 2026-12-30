@@ -1,0 +1,66 @@
+# kube-state-metrics serves one gotk_resource_info series per Flux object, always 1, with the state in its ready label.
+# A state change ends one series and starts another. All samples are synthetic.
+rule_files:
+- rules/fluxcd/embedded-exporter.yml
+evaluation_interval: 30s
+tests:
+- name: a source that fails one minute out of three never stays down for 15m, a healthy one stays quiet
+  interval: 1m
+  input_series:
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="GitRepository",exported_namespace="flux-system",name="app",ready="True"}
+    values: 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale 1 1 stale
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="GitRepository",exported_namespace="flux-system",name="app",ready="False"}
+    values: _ _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1 stale _ 1
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="GitRepository",exported_namespace="flux-system",name="healthy",ready="True"}
+    values: 1x40
+  alert_rule_test:
+  - eval_time: 35m
+    alertname: FluxSourceIssue
+    exp_alerts: []
+  - eval_time: 35m
+    alertname: FluxSourceFlapping
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        customresource_kind: GitRepository
+        exported_namespace: flux-system
+        name: app
+      exp_annotations:
+        summary: "Flux Source Flapping"
+        description: "Flux source GitRepository 'app' in namespace flux-system changed state 20 times in the last 30 minutes.\n  VALUE = 20\n  LABELS = map[customresource_kind:GitRepository exported_namespace:flux-system job:kube-state-metrics name:app]"
+- name: one outage of 10m followed by a recovery is not flapping
+  interval: 1m
+  input_series:
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="OCIRepository",exported_namespace="flux-system",name="app",ready="True"}
+    values: 1x9 stale _x9 1x20
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="OCIRepository",exported_namespace="flux-system",name="app",ready="False"}
+    values: _x9 1x9 stale
+  alert_rule_test:
+  - eval_time: 25m
+    alertname: FluxSourceFlapping
+    exp_alerts: []
+- name: a source that stays down is left to FluxSourceIssue
+  interval: 1m
+  input_series:
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="HelmRepository",exported_namespace="flux-system",name="charts",ready="True"}
+    values: 1x9 stale
+  - series: gotk_resource_info{job="kube-state-metrics",customresource_kind="HelmRepository",exported_namespace="flux-system",name="charts",ready="False"}
+    values: _x9 1x30
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: FluxSourceFlapping
+    exp_alerts: []
+  - eval_time: 30m
+    alertname: FluxSourceIssue
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        customresource_kind: HelmRepository
+        exported_namespace: flux-system
+        name: charts
+        ready: "False"
+      exp_annotations:
+        summary: "Flux Source Issue"
+        description: "Flux source HelmRepository 'charts' has issue(s).\n  VALUE = 1\n  LABELS = map[__name__:gotk_resource_info customresource_kind:HelmRepository exported_namespace:flux-system job:kube-state-metrics name:charts ready:False]"
