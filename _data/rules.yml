@@ -40,7 +40,7 @@ groups:
                 for: 1m
               - name: Prometheus target missing with warmup time
                 description: "Allow a job time to start up (10 minutes) before alerting that it's down."
-                query: "sum by (instance, job) ((up == 0) * on (instance) group_left(__name__) (node_time_seconds - node_boot_time_seconds > 600))"
+                query: "sum by (job, instance) ((up == 0) * on (instance) group_left(__name__) (node_time_seconds - node_boot_time_seconds > 600))"
                 severity: critical
                 for: 1m
               - name: Prometheus not connected to alertmanager
@@ -153,7 +153,7 @@ groups:
                 severity: warning
               - name: Prometheus target scraping slow
                 description: Prometheus is scraping exporters slowly since it exceeded the requested interval time. Your Prometheus server is under-provisioned.
-                query: 'prometheus_target_interval_length_seconds{quantile="0.9"} / on (interval, instance, job) prometheus_target_interval_length_seconds{quantile="0.5"} > 1.05'
+                query: 'prometheus_target_interval_length_seconds{quantile="0.9"} / on (job, instance, interval) prometheus_target_interval_length_seconds{quantile="0.5"} > 1.05'
                 severity: warning
                 for: 5m
               - name: Prometheus large scrape
@@ -488,7 +488,7 @@ groups:
                 severity: critical
               - name: SMART device temperature over trip value
                 description: Device temperature over trip value on {{ $labels.instance }} drive {{ $labels.device }}
-                query: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(device, instance) smartctl_device_temperature{temperature_type="drive_trip"}'
+                query: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(instance, device) smartctl_device_temperature{temperature_type="drive_trip"}'
                 severity: critical
               - name: SMART device temperature warning
                 description: Device temperature warning on {{ $labels.instance }} drive {{ $labels.device }} over 60°C
@@ -496,7 +496,7 @@ groups:
                 severity: warning
               - name: SMART device temperature nearing trip value
                 description: Device temperature at 80% of trip value on {{ $labels.instance }} drive {{ $labels.device }}
-                query: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(device, instance) (smartctl_device_temperature{temperature_type="drive_trip"} * .80)'
+                query: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(instance, device) (smartctl_device_temperature{temperature_type="drive_trip"} * .80)'
                 severity: warning
               #
               # Performance and errors (RED)
@@ -515,7 +515,7 @@ groups:
                 severity: critical
               - name: SMART device interface speed below maximum
                 description: Device interface on {{ $labels.instance }} drive {{ $labels.device }} is linked below its negotiated max speed, which may indicate a failing cable, connector, or backplane.
-                query: 'smartctl_device_interface_speed{speed_type="current"} != on(device, instance) smartctl_device_interface_speed{speed_type="max"}'
+                query: 'smartctl_device_interface_speed{speed_type="current"} != on(instance, device) smartctl_device_interface_speed{speed_type="max"}'
                 severity: warning
 
       - name: IPMI
@@ -754,7 +754,7 @@ groups:
                   Only fires for containers with explicit CPU limits. Containers without limits have cpu_quota=0, which is filtered out by the guard.
               - name: Container high throttle rate
                 description: "Container is being throttled ({{ $value | humanizePercentage }})"
-                query: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (job, instance, container, pod, namespace) / sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > 0'
+                query: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (job, instance, namespace, container, pod) / sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, namespace, container, pod) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, namespace, container, pod) > 0'
                 severity: warning
                 for: 5m
               - name: Container high low change CPU usage
@@ -1527,17 +1527,17 @@ groups:
                   5 connections is a rough default; the expected minimum depends heavily on your application's usage pattern and connection pooling — adjust based on your baseline. Non-application connections (ETL jobs, monitoring, admin/root sessions, cronjobs, replication jobs) also keep a baseline count above zero even when the app itself is idle.
               - name: Postgresql too many locks acquired
                 description: Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.
-                query: "((sum by (instance, job) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0"
+                query: "((sum by (job, instance) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0"
                 severity: critical
                 for: 2m
               - name: Postgresql max connections reached
                 description: PostgreSQL instance {{ $labels.instance }} has reached the maximum usable connection limit (max_connections minus superuser_reserved_connections). New client connections will be rejected until connections free up.
-                query: "sum by (instance, job, server) (pg_stat_activity_count) >= (min by (instance, job, server) (pg_settings_max_connections) - min by (instance, job, server) (pg_settings_superuser_reserved_connections))"
+                query: "sum by (job, instance, server) (pg_stat_activity_count) >= (min by (job, instance, server) (pg_settings_max_connections) - min by (job, instance, server) (pg_settings_superuser_reserved_connections))"
                 severity: critical
                 for: 1m
               - name: Postgresql too many connections
                 description: PostgreSQL instance has too many connections (> 80%).
-                query: "sum by (instance, job, server) (pg_stat_activity_count) > min by (instance, job, server) ((pg_settings_max_connections - pg_settings_superuser_reserved_connections) * 0.8)"
+                query: "sum by (job, instance, server) (pg_stat_activity_count) > min by (job, instance, server) ((pg_settings_max_connections - pg_settings_superuser_reserved_connections) * 0.8)"
                 severity: warning
                 for: 2m
               #
@@ -1576,7 +1576,7 @@ groups:
                 severity: warning
               - name: Postgresql high rollback rate
                 description: Ratio of transactions being aborted compared to committed is > 10 %
-                query: 'sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) / (sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (namespace,datname,instance) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0.10 and (sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (namespace,datname,instance) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0'
+                query: 'sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) / (sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (instance,namespace,datname) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0.10 and (sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (instance,namespace,datname) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0'
                 severity: warning
               - name: Postgresql low XID consumption
                 description: Postgresql seems to be consuming transaction IDs very slowly
@@ -1587,11 +1587,11 @@ groups:
                   pg_txid_current is not a default postgres_exporter metric. You need to define a custom query. See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql unused replication slot
                 description: Unused Replication Slots
-                query: "(pg_replication_slots_active == 0) and on (instance, job) (pg_replication_is_replica == 0)"
+                query: "(pg_replication_slots_active == 0) and on (job, instance) (pg_replication_is_replica == 0)"
                 severity: warning
                 for: 10m
                 comments: |
-                  pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (instance, job).
+                  pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (job, instance).
               - name: Postgresql too many dead tuples
                 description: PostgreSQL dead tuples is too large
                 query: "((pg_stat_user_tables_n_dead_tup > 10000) / (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup)) >= 0.1 and (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup) > 0"
@@ -1944,7 +1944,7 @@ groups:
                   1m delay allows a restart without triggering an alert.
               - name: Redis disconnected slaves
                 description: Redis not replicating for all slaves. Consider reviewing the redis replication status.
-                query: "count without (instance, job) (redis_connected_slaves) - sum without (instance, job) (redis_connected_slaves) - 1 > 0"
+                query: "count without (job, instance) (redis_connected_slaves) - sum without (job, instance) (redis_connected_slaves) - 1 > 0"
                 severity: critical
               - name: Redis replication broken
                 description: Redis instance lost a slave
@@ -2461,12 +2461,12 @@ groups:
               #
               - name: OpenSearch host CPU usage high
                 description: System CPU usage on OpenSearch node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above 90%, which may cause search and indexing latency.
-                query: "sum by (cluster, instance, node) (opensearch_os_cpu_percent) > 90"
+                query: "sum by (instance, cluster, node) (opensearch_os_cpu_percent) > 90"
                 severity: warning
                 for: 5m
               - name: OpenSearch process CPU usage high
                 description: CPU usage of the OpenSearch process on node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above 90%, indicating heavy load on the JVM process.
-                query: "sum by (cluster, instance, node) (opensearch_process_cpu_percent) > 90"
+                query: "sum by (instance, cluster, node) (opensearch_process_cpu_percent) > 90"
                 severity: warning
                 for: 5m
               - name: OpenSearch high heap usage
@@ -2476,12 +2476,12 @@ groups:
                 for: 10m
               - name: OpenSearch disk high watermark reached
                 description: "Disk usage on OpenSearch node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above the high watermark (90%): OpenSearch will start relocating existing shards away from this node."
-                query: "sum by (cluster, instance, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 90"
+                query: "sum by (instance, cluster, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 90"
                 severity: critical
                 for: 5m
               - name: OpenSearch disk low watermark reached
                 description: "Disk usage on OpenSearch node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above the low watermark (85%): OpenSearch will stop allocating new shards to this node."
-                query: "sum by (cluster, instance, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 85"
+                query: "sum by (instance, cluster, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 85"
                 severity: warning
                 for: 5m
               #
@@ -2542,7 +2542,7 @@ groups:
                 severity: warning
               - name: Meilisearch http response time
                 description: 'Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}'
-                query: "histogram_quantile(0.95, sum by (le, instance) (rate(meilisearch_http_response_time_seconds_bucket[5m]))) > 0.5"
+                query: "histogram_quantile(0.95, sum by (instance, le) (rate(meilisearch_http_response_time_seconds_bucket[5m]))) > 0.5"
                 severity: warning
                 comments: |
                   0.5s threshold is a rough default; normal response time depends on your query complexity and dataset size — adjust based on your baseline.
@@ -2569,7 +2569,7 @@ groups:
               #
               - name: "Cassandra connection timeouts total (Instaclustr)"
                 description: "Some connection between nodes are ending in timeout - {{ $labels.cassandra_cluster }}"
-                query: "sum by (cassandra_cluster,instance) (rate(cassandra_client_request_timeouts_total[5m])) > 5"
+                query: "sum by (instance,cassandra_cluster) (rate(cassandra_client_request_timeouts_total[5m])) > 5"
                 severity: critical
                 for: 2m
                 comments: |
@@ -2646,7 +2646,7 @@ groups:
                 severity: critical
               - name: Cassandra node down
                 description: Cassandra node down
-                query: 'sum(cassandra_stats{name="org:apache:cassandra:net:failuredetector:downendpointcount"}) by (service,group,cluster,env) > 0'
+                query: 'sum(cassandra_stats{name="org:apache:cassandra:net:failuredetector:downendpointcount"}) by (cluster,service,group,env) > 0'
                 severity: critical
                 for: 1m
                 comments: |
@@ -3398,20 +3398,20 @@ groups:
               #
               - name: Kafka topics replicas
                 description: Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.
-                query: "min(kafka_topic_partition_in_sync_replica) by (job, cluster, instance, topic) < 3"
+                query: "min(kafka_topic_partition_in_sync_replica) by (job, instance, cluster, topic) < 3"
                 severity: critical
                 comments: |
                   3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
               - name: Kafka consumer group lag
                 description: Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)
-                query: "sum(kafka_consumergroup_lag) by (job, cluster, instance, consumergroup) > 10000"
+                query: "sum(kafka_consumergroup_lag) by (job, instance, cluster, consumergroup) > 10000"
                 severity: warning
                 for: 1m
                 comments: |
                   10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
               - name: Kafka consumer group lag increasing
                 description: Kafka consumer group {{ $labels.consumergroup }} lag on topic {{ $labels.topic }} is continuously increasing over the last 15 minutes, meaning the consumer is falling further behind even though the absolute lag threshold hasn't been crossed yet.
-                query: 'sum by (job, cluster, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
+                query: 'sum by (job, instance, cluster, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
                 severity: warning
                 for: 15m
           - name: linkedin/Burrow
@@ -3427,7 +3427,7 @@ groups:
                 severity: warning
               - name: Kafka consumer lag
                 description: Kafka consumer has a 30 minutes and increasing lag
-                query: "kafka_burrow_topic_partition_offset - on(partition, cluster, topic) group_right() kafka_burrow_partition_current_offset >= (kafka_burrow_topic_partition_offset offset 15m - on(partition, cluster, topic) group_right() kafka_burrow_partition_current_offset offset 15m) AND kafka_burrow_topic_partition_offset - on(partition, cluster, topic) group_right() kafka_burrow_partition_current_offset > 0"
+                query: "kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset >= (kafka_burrow_topic_partition_offset offset 15m - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset offset 15m) AND kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset > 0"
                 severity: warning
                 for: 15m
 
@@ -4772,7 +4772,7 @@ groups:
               #
               - name: Spark no alive workers
                 description: "No Spark workers are alive. The cluster has no processing capacity."
-                query: "max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0"
+                query: "max by (job, cluster, namespace) (metrics_master_aliveWorkers_Value) == 0"
                 severity: critical
                 for: 1m
                 comments: |
@@ -5053,14 +5053,14 @@ groups:
                 for: 12h
               - name: Kubernetes API server errors
                 description: "Kubernetes API server is experiencing {{ $value | humanize }}% error rate"
-                query: 'sum(rate(apiserver_request_total{job="apiserver",code=~"(?:5..)"}[1m])) by (instance, job) / sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (instance, job) * 100 > 3 and sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (instance, job) > 0'
+                query: 'sum(rate(apiserver_request_total{job="apiserver",code=~"(?:5..)"}[1m])) by (job, instance) / sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (job, instance) * 100 > 3 and sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (job, instance) > 0'
                 severity: critical
                 for: 2m
                 comments: |
                   Replace job="apiserver" with the actual job name in your Prometheus configuration (kube-prometheus-stack uses "apiserver" by default). The 3% error rate threshold is a rough default; adjust based on your workload.
               - name: Kubernetes API client errors
                 description: "Kubernetes API client is experiencing {{ $value | humanize }}% error rate"
-                query: '(sum(rate(rest_client_requests_total{code=~"(4|5).."}[1m])) by (instance, job) / sum(rate(rest_client_requests_total[1m])) by (instance, job)) * 100 > 1 and sum(rate(rest_client_requests_total[1m])) by (instance, job) > 0'
+                query: '(sum(rate(rest_client_requests_total{code=~"(4|5).."}[1m])) by (job, instance) / sum(rate(rest_client_requests_total[1m])) by (job, instance)) * 100 > 1 and sum(rate(rest_client_requests_total[1m])) by (job, instance) > 0'
                 severity: critical
                 for: 2m
                 comments: |
@@ -5089,7 +5089,7 @@ groups:
                   This alarm can be useful to get warned if there are nodes which are longer unscheduled.
               - name: Kubernetes Node out of pod capacity
                 description: "Node {{ $labels.node }} is out of pod capacity"
-                query: 'sum by (job, node) ((kube_pod_status_phase{phase="Running"} == 1) + on(job, uid, instance) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (job, node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
+                query: 'sum by (job, node) ((kube_pod_status_phase{phase="Running"} == 1) + on(job, instance, uid) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (job, node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
                 severity: warning
                 for: 2m
               - name: Kubernetes Job failed
@@ -5115,7 +5115,7 @@ groups:
                 severity: warning
               - name: Kubernetes HPA scale inability
                 description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} is unable to scale
-                query: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, horizontalpodautoscaler, namespace) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
+                query: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, namespace, horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
                 severity: warning
                 for: 2m
               - name: Kubernetes HPA metrics unavailability
@@ -5356,7 +5356,7 @@ groups:
               #
               - name: Etcd insufficient Members
                 description: Etcd cluster should have an odd number of members
-                query: "count by (cluster, namespace, job) (etcd_server_id) % 2 == 0"
+                query: "count by (job, cluster, namespace) (etcd_server_id) % 2 == 0"
                 severity: critical
               - name: Etcd high number of failed GRPC requests critical
                 description: More than 5% GRPC request failure detected in Etcd
@@ -5809,7 +5809,7 @@ groups:
                 for: 15m
               - name: ArgoCD application sync failed
                 description: ArgoCD application {{ $labels.name }} failed to sync (phase {{ $labels.phase }}) in project {{ $labels.project }}, check the application controller logs for the root cause.
-                query: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (namespace, job, name, phase, project) > 0'
+                query: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (job, namespace, name, phase, project) > 0'
                 severity: warning
                 for: 1m
               - name: ArgoCD cluster connection error
@@ -5846,7 +5846,7 @@ groups:
                   30s threshold is a rough default; depends on your repository size and network latency to the git host — adjust based on your baseline.
               - name: ArgoCD application controller slow reconciliation
                 description: The 95th percentile application reconciliation duration is above 60 seconds, which can delay drift detection and slow down sync operations across the cluster.
-                query: "histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (namespace, job, le)) > 60"
+                query: "histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (job, namespace, le)) > 60"
                 severity: warning
                 for: 10m
                 comments: |
@@ -6332,7 +6332,7 @@ groups:
               #
               - name: Cert-Manager certificate not ready
                 description: "The certificate {{ $labels.name }} in namespace {{ $labels.exported_namespace }} is not ready to serve traffic."
-                query: 'max by (job, name, exported_namespace, namespace, condition) (certmanager_certificate_ready_status{condition!="True"} == 1)'
+                query: 'max by (job, namespace, name, exported_namespace, condition) (certmanager_certificate_ready_status{condition!="True"} == 1)'
                 severity: critical
                 for: 10m
               - name: Cert-Manager hitting ACME rate limits
@@ -6342,7 +6342,7 @@ groups:
                 for: 5m
               - name: Cert-Manager certificate expiring soon
                 description: The certificate {{ $labels.name }} is expiring in less than 21 days.
-                query: 'avg by (job, exported_namespace, namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
+                query: 'avg by (job, namespace, exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
                 severity: warning
                 for: 1h
                 comments: |
@@ -6400,7 +6400,7 @@ groups:
               #
               - name: CoreDNS Forward Plugin SERVFAIL Rate Critical
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests forwarded to upstream {{ $labels.to }}, indicating the upstream resolver is largely unreachable or broken.
-                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
+                query: 'sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03 or sum without (instance, pod, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
                 severity: critical
                 for: 10m
                 comments: |
@@ -6421,12 +6421,12 @@ groups:
                   4s threshold is a rough default; depends on your query volume and upstream resolver performance — adjust based on your baseline.
               - name: CoreDNS SERVFAIL Error Rate Critical
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of DNS responses, meaning a large share of client queries are failing to resolve.
-                query: 'sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.03'
+                query: 'sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.03'
                 severity: critical
                 for: 10m
               - name: CoreDNS Forward Plugin High Latency
                 description: CoreDNS 99th percentile latency forwarding requests to upstream {{ $labels.to }} is {{ $value }}s, indicating the upstream resolver is slow or overloaded.
-                query: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (pod, instance, rcode)) > 4 or histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (pod, instance, rcode)) > 4'
+                query: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (instance, pod, rcode)) > 4 or histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (instance, pod, rcode)) > 4'
                 severity: critical
                 for: 10m
                 comments: |
@@ -6434,24 +6434,24 @@ groups:
                   CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
               - name: CoreDNS Forward All Upstreams Broken
                 description: CoreDNS health checks have failed for every configured upstream server, meaning forwarded DNS queries can no longer be resolved.
-                query: "sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total[5m])) > 0"
+                query: "sum without (instance, pod) (rate(coredns_forward_healthcheck_broken_total[5m])) > 0"
                 severity: critical
                 for: 10m
               - name: CoreDNS SERVFAIL Error Rate High
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of DNS responses, meaning client queries are failing to resolve.
-                query: 'sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.01'
+                query: 'sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.01'
                 severity: warning
                 for: 10m
               - name: CoreDNS Forward Plugin SERVFAIL Rate High
                 description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests forwarded to upstream {{ $labels.to }}, indicating the upstream resolver is unhealthy.
-                query: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
+                query: 'sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01 or sum without (instance, pod, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
                 severity: warning
                 for: 10m
                 comments: |
                   CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
               - name: CoreDNS Forward Upstream Healthcheck Failing
                 description: CoreDNS health checks are failing for upstream server {{ $labels.to }}, which may be removed from the forwarding rotation if it stays unhealthy.
-                query: 'sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0 or sum without (pod, instance) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
+                query: 'sum without (instance, pod) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0 or sum without (instance, pod) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
                 severity: warning
                 for: 10m
                 comments: |
@@ -6572,7 +6572,7 @@ groups:
               # scraped under one job would hide each other.
               - name: Vault cluster health
                 description: "Vault cluster has no active node — the cluster cannot serve requests."
-                query: "sum by (cluster, job) (vault_core_active) < 1"
+                query: "sum by (job, cluster) (vault_core_active) < 1"
                 severity: critical
                 for: 5m
               # Each side must be compared to its threshold before the or. rate() drops __name__, so both
@@ -6809,7 +6809,7 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
               - name: SNMP interface down
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up."
-                query: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
+                query: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(job, instance, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
                 severity: critical
                 for: 2m
               #
@@ -8134,16 +8134,16 @@ groups:
               #
               - name: Loki request errors
                 description: 'The {{ $labels.job }} and {{ $labels.route }} are experiencing {{ printf "%.2f" $value }}% errors.'
-                query: '100 * sum(rate(loki_request_duration_seconds_count{status_code=~"5.."}[1m])) by (namespace, job, route) / sum(rate(loki_request_duration_seconds_count[1m])) by (namespace, job, route) > 10 and sum(rate(loki_request_duration_seconds_count[1m])) by (namespace, job, route) > 0'
+                query: '100 * sum(rate(loki_request_duration_seconds_count{status_code=~"5.."}[1m])) by (job, namespace, route) / sum(rate(loki_request_duration_seconds_count[1m])) by (job, namespace, route) > 10 and sum(rate(loki_request_duration_seconds_count[1m])) by (job, namespace, route) > 0'
                 severity: critical
                 for: 15m
               - name: Loki request panic
                 description: "{{ $labels.job }} is experiencing {{ $value | humanize }} panic(s) in the last 5 minutes."
-                query: sum(increase(loki_panic_total[5m])) by (namespace, job) > 0
+                query: sum(increase(loki_panic_total[5m])) by (job, namespace) > 0
                 severity: critical
               - name: Loki request latency
                 description: The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf "%.2f" $value }}s 99th percentile latency.
-                query: histogram_quantile(0.99, sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (namespace, job, route, le)) > 1
+                query: histogram_quantile(0.99, sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (job, namespace, route, le)) > 1
                 severity: critical
                 for: 5m
                 comments: |
@@ -8170,12 +8170,12 @@ groups:
               #
               - name: Promtail request errors
                 description: The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf "%.2f" $value }}% errors.
-                query: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|failed"}[1m])) by (namespace, job, route, instance) / sum(rate(promtail_request_duration_seconds_count[1m])) by (namespace, job, route, instance) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (namespace, job, route, instance) > 0'
+                query: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|failed"}[1m])) by (job, instance, namespace, route) / sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 0'
                 severity: critical
                 for: 5m
               - name: Promtail request latency
                 description: The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf "%.2f" $value }}s 99th percentile latency.
-                query: histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (namespace, job, route, le)) > 1
+                query: histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (job, namespace, route, le)) > 1
                 severity: critical
                 for: 5m
                 comments: |
@@ -8313,7 +8313,7 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Cortex ruler too many failed pushes
                 description: 'Cortex ruler {{ $labels.instance }} is failing to push {{ printf "%.2f" $value }}% of write requests when writing rule evaluation results back to Cortex.'
-                query: "100 * (sum by (instance, job) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m]))) > 1 and sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m])) > 0"
+                query: "100 * (sum by (job, instance) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m]))) > 1 and sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 0"
                 severity: critical
                 for: 5m
               #
@@ -8456,7 +8456,7 @@ groups:
                   Replace container="live-store" if your deployment names the Tempo container differently.
               - name: Tempo live store partitions unowned
                 description: "{{ $labels.job }} has live-store partitions with no owner in the partition ring; spans for those partitions are fully unqueryable."
-                query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (partition, job) (tempo_live_store_partition_owned)) by (job)'
+                query: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (job, partition) (tempo_live_store_partition_owned)) by (job)'
                 severity: critical
                 for: 10m
               - name: Tempo block builder partition lag critical
@@ -8504,7 +8504,7 @@ groups:
                 for: 15m
               - name: Tempo memcached errors elevated
                 description: 'Tempo memcached error rate is {{ printf "%.2f" $value }}% for {{ $labels.name }} in {{ $labels.job }}.'
-                query: '100 * sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count{status_code="500"}[5m])) / sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 20 and sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 0'
+                query: '100 * sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count{status_code="500"}[5m])) / sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 20 and sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 0'
                 severity: warning
                 for: 10m
                 comments: |
@@ -8561,7 +8561,7 @@ groups:
                   24-hour threshold is a rough default; depends on your ingestion volume and configured compaction schedule — adjust based on your workload.
               - name: Mimir ruler missed evaluations
                 description: 'Mimir ruler {{ $labels.instance }} is missing {{ printf "%.2f" $value }}% of rule group evaluations.'
-                query: '100 * sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_missed_total[5m])) / sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 5 and sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 0'
+                query: '100 * sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_missed_total[5m])) / sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 5 and sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 0'
                 severity: warning
                 for: 5m
               #
@@ -8689,7 +8689,7 @@ groups:
                   Threshold of 30 minutes. Adjust based on your sync interval.
               - name: Mimir bucket index not updated
                 description: 'Mimir bucket index for tenant {{ $labels.user }} has not been updated for more than 35 minutes.'
-                query: min by (user, job) (time() - cortex_bucket_index_last_successful_update_timestamp_seconds) > 2100
+                query: min by (job, user) (time() - cortex_bucket_index_last_successful_update_timestamp_seconds) > 2100
                 severity: critical
                 comments: |
                   35-minute threshold is a rough default; depends on your tenant activity and configured update cadence — adjust based on your workload.
@@ -8712,12 +8712,12 @@ groups:
                 for: 15m
               - name: Mimir ruler too many failed pushes
                 description: 'Mimir ruler {{ $labels.instance }} is failing to push {{ printf "%.2f" $value }}% of write requests.'
-                query: '100 * sum by (instance, job) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m])) > 1 and sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m])) > 0'
+                query: '100 * sum by (job, instance) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 1 and sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 0'
                 severity: critical
                 for: 5m
               - name: Mimir ruler too many failed queries
                 description: 'Mimir ruler {{ $labels.instance }} is failing {{ printf "%.2f" $value }}% of query evaluations.'
-                query: '100 * sum by (instance, job) (rate(cortex_ruler_queries_failed_total[5m])) / sum by (instance, job) (rate(cortex_ruler_queries_total[5m])) > 1 and sum by (instance, job) (rate(cortex_ruler_queries_total[5m])) > 0'
+                query: '100 * sum by (job, instance) (rate(cortex_ruler_queries_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_queries_total[5m])) > 1 and sum by (job, instance) (rate(cortex_ruler_queries_total[5m])) > 0'
                 severity: critical
                 for: 5m
               - name: Mimir ruler failed ring check
@@ -8790,7 +8790,7 @@ groups:
               # Core alerts
               - name: Mimir cache request errors
                 description: 'Mimir cache {{ $labels.name }} is experiencing {{ printf "%.2f" $value }}% errors for {{ $labels.operation }} operation.'
-                query: '(sum by (name, operation, job) (rate(thanos_cache_operation_failures_total[5m])) / sum by (name, operation, job) (rate(thanos_cache_operations_total[5m]))) * 100 > 5 and sum by (name, operation, job) (rate(thanos_cache_operations_total[5m])) > 0'
+                query: '(sum by (job, name, operation) (rate(thanos_cache_operation_failures_total[5m])) / sum by (job, name, operation) (rate(thanos_cache_operations_total[5m]))) * 100 > 5 and sum by (job, name, operation) (rate(thanos_cache_operations_total[5m])) > 0'
                 severity: warning
                 for: 5m
               - name: Mimir ruler instance has no rule groups
@@ -8812,7 +8812,7 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Mimir ring members mismatch
                 description: Mimir {{ $labels.name }} ring has inconsistent member counts across instances.
-                query: max by (name, job) (sum by (name, job, instance) (cortex_ring_members)) != min by (name, job) (sum by (name, job, instance) (cortex_ring_members))
+                query: max by (job, name) (sum by (job, instance, name) (cortex_ring_members)) != min by (job, name) (sum by (job, instance, name) (cortex_ring_members))
                 severity: warning
                 for: 15m
               # Instance limits
@@ -8824,7 +8824,7 @@ groups:
                   Threshold of 0.05/s avoids firing on transient single-event spikes.
               - name: Mimir store gateway no synced tenants
                 description: Mimir store-gateway {{ $labels.instance }} has no synced tenants.
-                query: (min by (instance, job) (cortex_bucket_stores_tenants_synced{component="store-gateway"}) == 0) and on (instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"} offset 1h > 0)
+                query: (min by (job, instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"}) == 0) and on (instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"} offset 1h > 0)
                 severity: warning
                 for: 1h
               - name: Mimir compactor skipped blocks
@@ -8981,7 +8981,7 @@ groups:
               #
               - name: OpenTelemetry Collector high memory usage
                 description: "OpenTelemetry Collector memory usage is above 90%"
-                query: '(otelcol_process_runtime_heap_alloc_bytes / on(instance, job) otelcol_process_runtime_total_sys_memory_bytes) > 0.9'
+                query: '(otelcol_process_runtime_heap_alloc_bytes / on(job, instance) otelcol_process_runtime_total_sys_memory_bytes) > 0.9'
                 severity: warning
                 for: 5m
               #
@@ -9090,7 +9090,7 @@ groups:
               #
               - name: Jaeger storage completely unavailable
                 description: "Jaeger on {{ $labels.instance }} has 100% storage errors for {{ $labels.operation }} — storage backend may be down."
-                query: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (instance, job, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (instance, job, namespace, operation) == 0'
+                query: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (job, instance, namespace, operation) == 0'
                 severity: critical
                 for: 2m
                 comments: |
@@ -9098,7 +9098,7 @@ groups:
                   Indicates the storage backend (Cassandra, Elasticsearch, etc.) is likely unreachable or misconfigured.
               - name: Jaeger no storage reads succeeding
                 description: "Jaeger on {{ $labels.instance }} has no successful storage reads for {{ $labels.operation }} in the past 15 minutes."
-                query: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (instance, job, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (instance, job, namespace, operation) > 0'
+                query: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (job, instance, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (job, instance, namespace, operation) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -9109,19 +9109,19 @@ groups:
               #
               - name: Jaeger high storage error rate
                 description: "Jaeger on {{ $labels.instance }} is experiencing {{ $value | humanize }}% storage errors on {{ $labels.operation }}."
-                query: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (instance, job, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (instance, job, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (instance, job, namespace, operation) > 0'
+                query: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 0'
                 severity: warning
                 for: 5m
               - name: Jaeger slow storage operations
                 description: "Jaeger on {{ $labels.instance }} storage p99 latency for {{ $labels.operation }} is {{ $value | humanizeDuration }}."
-                query: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (le, instance, job, namespace, operation)) > 1'
+                query: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (job, instance, namespace, le, operation)) > 1'
                 severity: warning
                 for: 5m
                 comments: |
                   Threshold of 1s is a rough default. Adjust based on your storage backend and data volume.
               - name: Jaeger query service high error rate
                 description: "Jaeger query service on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors."
-                query: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (instance, job, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (instance, job, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -9129,14 +9129,14 @@ groups:
                   metric is emitted by the otelhttp middleware used by the Jaeger query service.
               - name: Jaeger query service slow responses
                 description: "Jaeger query service on {{ $labels.instance }} p99 response latency is {{ $value | humanizeDuration }}."
-                query: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces"}[5m])) by (le, instance, job, namespace)) > 2'
+                query: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces"}[5m])) by (job, instance, namespace, le)) > 2'
                 severity: warning
                 for: 5m
                 comments: |
                   Threshold of 2s is a rough default. Adjust based on your storage backend and data volume.
               - name: Jaeger slow single trace retrieval
                 description: "Jaeger on {{ $labels.instance }} p99 latency for single trace retrieval is {{ $value | humanizeDuration }}."
-                query: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces/{traceID}"}[5m])) by (le, instance, job, namespace)) > 5'
+                query: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces/{traceID}"}[5m])) by (job, instance, namespace, le)) > 5'
                 severity: warning
                 for: 5m
                 comments: |
@@ -9144,7 +9144,7 @@ groups:
                   Threshold of 5s is a rough default.
               - name: Jaeger service discovery errors
                 description: "Jaeger on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors on the services endpoint."
-                query: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (instance, job, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (instance, job, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 5m
                 comments: |
@@ -9165,44 +9165,44 @@ groups:
               #
               - name: Jaeger agent HTTP server errors
                 description: "Jaeger agent on {{ $labels.instance }} is experiencing {{ $value | humanize }}% HTTP server errors."
-                query: '100 * sum(rate(jaeger_agent_http_server_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_agent_http_server_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_agent_http_server_total[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_agent_http_server_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_agent_http_server_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_agent_http_server_total[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger client RPC request errors
                 description: "Jaeger client on {{ $labels.instance }} is experiencing {{ $value | humanize }}% RPC HTTP errors."
-                query: '100 * sum(rate(jaeger_client_jaeger_rpc_http_requests{status_code=~"4xx|5xx"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_client_jaeger_rpc_http_requests{status_code=~"4xx|5xx"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
                 comments: |
                   1% threshold mixes 4xx (client-driven, varies by application) and 5xx (infra-fault, should be ~0%) into one ratio. Adjust based on your 4xx baseline; a pure 5xx spike should still be investigated regardless of this threshold.
               - name: Jaeger client spans dropped
                 description: "Jaeger client on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans."
-                query: '100 * sum(rate(jaeger_reporter_spans{result=~"dropped|err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_reporter_spans[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_reporter_spans[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_reporter_spans{result=~"dropped|err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_reporter_spans[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_reporter_spans[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger agent spans dropped
                 description: "Jaeger agent on {{ $labels.instance }} is dropping {{ $value | humanize }}% of span batches."
-                query: '100 * sum(rate(jaeger_agent_reporter_batches_failures_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_agent_reporter_batches_failures_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger collector dropping spans
                 description: "Jaeger collector on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans."
-                query: '100 * sum(rate(jaeger_collector_spans_dropped_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_collector_spans_received_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_collector_spans_received_total[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_collector_spans_dropped_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_collector_spans_received_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_collector_spans_received_total[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger sampling update failing
                 description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of sampling policy updates."
-                query: '100 * sum(rate(jaeger_sampler_queries{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_sampler_queries[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_sampler_queries[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_sampler_queries{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_sampler_queries[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_sampler_queries[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger throttling update failing
                 description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of throttling policy updates."
-                query: '100 * sum(rate(jaeger_throttler_updates{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_throttler_updates[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_throttler_updates[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_throttler_updates{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_throttler_updates[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_throttler_updates[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger query request failures
                 description: "Jaeger query on {{ $labels.instance }} is failing {{ $value | humanize }}% of requests."
-                query: '100 * sum(rate(jaeger_query_requests_total{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_query_requests_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_query_requests_total[1m])) by (instance, job, namespace) > 0'
+                query: '100 * sum(rate(jaeger_query_requests_total{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_query_requests_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_query_requests_total[1m])) by (job, instance, namespace) > 0'
                 severity: warning
                 for: 15m
               - name: Jaeger agent UDP packets dropped
@@ -9221,19 +9221,19 @@ groups:
                   1000 is a rough default; queue depth scales with your span ingestion throughput relative to collector processing capacity — adjust based on your workload.
               - name: Jaeger collector slow span persistence
                 description: Jaeger collector on {{ $labels.instance }} has a p99 span persistence latency of {{ $value }}s, indicating the storage backend is slow to accept span writes.
-                query: "histogram_quantile(0.99, sum by (le, instance, job, namespace) (rate(jaeger_collector_save_latency_bucket[5m]))) > 0.5"
+                query: "histogram_quantile(0.99, sum by (job, instance, namespace, le) (rate(jaeger_collector_save_latency_bucket[5m]))) > 0.5"
                 severity: warning
                 for: 5m
                 comments: |
                   0.5s threshold is a rough default; write latency depends on your storage backend and span ingestion volume — adjust based on your baseline.
               - name: Jaeger Cassandra writes failing
                 description: Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of writes to the Cassandra storage backend, which can lead to permanent span data loss.
-                query: "100 * sum(rate(jaeger_cassandra_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_cassandra_attempts_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_cassandra_attempts_total[1m])) by (instance, job, namespace) > 0"
+                query: "100 * sum(rate(jaeger_cassandra_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_cassandra_attempts_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_cassandra_attempts_total[1m])) by (job, instance, namespace) > 0"
                 severity: warning
                 for: 15m
               - name: Jaeger Cassandra reads failing
                 description: Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of reads from the Cassandra storage backend, which impacts trace query availability.
-                query: "100 * sum(rate(jaeger_cassandra_read_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 0"
+                query: "100 * sum(rate(jaeger_cassandra_read_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (job, instance, namespace) > 0"
                 severity: warning
                 for: 15m
 
@@ -9430,7 +9430,7 @@ groups:
                   The `error` finish reason exists since vLLM 0.13.0 (released 2025-12-19). Older versions do not emit it and the rule stays silent.
               - name: vLLM high time to first token
                 description: "Time to first token p95 for {{ $labels.model_name }} on {{ $labels.instance }} is {{ $value | humanizeDuration }}."
-                query: "histogram_quantile(0.95, sum by (le, instance, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2"
+                query: "histogram_quantile(0.95, sum by (instance, le, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2"
                 severity: warning
                 for: 10m
                 comments: |
