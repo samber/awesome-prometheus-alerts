@@ -1,0 +1,18 @@
+# The reload gauge is 0 after a failed reload, so its sum over the failing instances is 0 too.
+rule_files:
+- rules/grafana-tempo/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one deployment with a rejected overrides file and one healthy deployment
+  interval: 1m
+  input_series:
+  - series: 'tempo_runtime_config_last_reload_successful{instance="tempo:3200",job="rejected",config="overrides"}'
+    values: '0x30'
+  - series: 'tempo_runtime_config_last_reload_successful{instance="tempo:3200",job="healthy",config="overrides"}'
+    values: '1x30'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="TempoBadOverrides",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{job="rejected"}'
+      value: 1

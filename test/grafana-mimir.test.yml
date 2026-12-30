@@ -1,0 +1,85 @@
+# Mimir 3.2.8: the limits have a limit label that the usage metrics do not have, and the ingested samples have a user label that the shipper does not have.
+rule_files:
+- rules/grafana-mimir/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: instance limits at 95%, at 50%, and turned off
+  interval: 1m
+  input_series:
+  - series: 'cortex_ingester_memory_series{instance="mimir:8080",job="full"}'
+    values: '95x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="full",limit="max_series"}'
+    values: '100x200'
+  - series: 'cortex_ingester_memory_users{instance="mimir:8080",job="full"}'
+    values: '95x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="full",limit="max_tenants"}'
+    values: '100x200'
+  - series: 'cortex_distributor_inflight_push_requests{instance="mimir:8080",job="full"}'
+    values: '95x200'
+  - series: 'cortex_distributor_instance_limits{instance="mimir:8080",job="full",limit="max_inflight_push_requests"}'
+    values: '100x200'
+  - series: 'cortex_ingester_memory_series{instance="mimir:8080",job="healthy"}'
+    values: '50x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="healthy",limit="max_series"}'
+    values: '100x200'
+  - series: 'cortex_ingester_memory_users{instance="mimir:8080",job="healthy"}'
+    values: '50x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="healthy",limit="max_tenants"}'
+    values: '100x200'
+  - series: 'cortex_distributor_inflight_push_requests{instance="mimir:8080",job="healthy"}'
+    values: '50x200'
+  - series: 'cortex_distributor_instance_limits{instance="mimir:8080",job="healthy",limit="max_inflight_push_requests"}'
+    values: '100x200'
+  - series: 'cortex_ingester_memory_series{instance="mimir:8080",job="no-limit"}'
+    values: '95x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="no-limit",limit="max_series"}'
+    values: '0x200'
+  - series: 'cortex_ingester_memory_users{instance="mimir:8080",job="no-limit"}'
+    values: '95x200'
+  - series: 'cortex_ingester_instance_limits{instance="mimir:8080",job="no-limit",limit="max_tenants"}'
+    values: '0x200'
+  - series: 'cortex_distributor_inflight_push_requests{instance="mimir:8080",job="no-limit"}'
+    values: '95x200'
+  - series: 'cortex_distributor_instance_limits{instance="mimir:8080",job="no-limit",limit="max_inflight_push_requests"}'
+    values: '0x200'
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertname=~"MimirIngesterReachingSeriesLimitCritical|MimirIngesterReachingTenantsLimitCritical|MimirIngesterReachingSeriesLimitWarning|MimirIngesterReachingTenantsLimitWarning|MimirDistributorInflightRequestsHigh",alertstate="firing"})
+    eval_time: 190m
+    exp_samples:
+    - labels: '{alertname="MimirIngesterReachingSeriesLimitCritical",job="full"}'
+      value: 1
+    - labels: '{alertname="MimirIngesterReachingTenantsLimitCritical",job="full"}'
+      value: 1
+    - labels: '{alertname="MimirIngesterReachingSeriesLimitWarning",job="full"}'
+      value: 1
+    - labels: '{alertname="MimirIngesterReachingTenantsLimitWarning",job="full"}'
+      value: 1
+    - labels: '{alertname="MimirDistributorInflightRequestsHigh",job="full"}'
+      value: 1
+- name: one ingester without upload for 5 hours, one healthy, and one without traffic
+  interval: 1m
+  input_series:
+  - series: 'cortex_ingester_shipper_last_successful_upload_timestamp_seconds{instance="mimir:8080",job="stuck"}'
+    values: '1x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="stuck",user="tenant-a"}'
+    values: '0+600x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="stuck",user="tenant-b"}'
+    values: '0+600x300'
+  - series: 'cortex_ingester_shipper_last_successful_upload_timestamp_seconds{instance="mimir:8080",job="healthy"}'
+    values: '0+60x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="healthy",user="tenant-a"}'
+    values: '0+600x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="healthy",user="tenant-b"}'
+    values: '0+600x300'
+  - series: 'cortex_ingester_shipper_last_successful_upload_timestamp_seconds{instance="mimir:8080",job="idle"}'
+    values: '1x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="idle",user="tenant-a"}'
+    values: '0+0x300'
+  - series: 'cortex_ingester_ingested_samples_total{instance="mimir:8080",job="idle",user="tenant-b"}'
+    values: '0+0x300'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MimirIngesterNotShippingBlocks",alertstate="firing"})
+    eval_time: 290m
+    exp_samples:
+    - labels: '{job="stuck"}'
+      value: 1

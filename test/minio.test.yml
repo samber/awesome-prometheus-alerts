@@ -1,0 +1,41 @@
+# MinIO v2 metrics: request_failure counts the 5xx of the KMS, which include an unreachable KMS, and request_error counts the 4xx.
+# The online gauge is always 1 since RELEASE.2024-05-10T01-41-38Z.
+rule_files:
+- rules/minio/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: an unreachable KMS on a new and on an old release, and a KMS that rejects a few requests
+  interval: 1m
+  input_series:
+  - series: 'minio_cluster_kms_online{instance="minio:9000",job="unreachable",server="minio:9000"}'
+    values: '1x20'
+  - series: 'minio_cluster_kms_request_success{instance="minio:9000",job="unreachable",server="minio:9000"}'
+    values: '0+0x20'
+  - series: 'minio_cluster_kms_request_error{instance="minio:9000",job="unreachable",server="minio:9000"}'
+    values: '0+0x20'
+  - series: 'minio_cluster_kms_request_failure{instance="minio:9000",job="unreachable",server="minio:9000"}'
+    values: '0+60x20'
+  - series: 'minio_cluster_kms_online{instance="minio:9000",job="rejected",server="minio:9000"}'
+    values: '1x20'
+  - series: 'minio_cluster_kms_request_success{instance="minio:9000",job="rejected",server="minio:9000"}'
+    values: '0+600x20'
+  - series: 'minio_cluster_kms_request_error{instance="minio:9000",job="rejected",server="minio:9000"}'
+    values: '0+60x20'
+  - series: 'minio_cluster_kms_request_failure{instance="minio:9000",job="rejected",server="minio:9000"}'
+    values: '0+0x20'
+  - series: 'minio_cluster_kms_online{instance="minio:9000",job="before-2024-05-10",server="minio:9000"}'
+    values: '0x20'
+  - series: 'minio_cluster_kms_request_success{instance="minio:9000",job="before-2024-05-10",server="minio:9000"}'
+    values: '0+0x20'
+  - series: 'minio_cluster_kms_request_error{instance="minio:9000",job="before-2024-05-10",server="minio:9000"}'
+    values: '0+0x20'
+  - series: 'minio_cluster_kms_request_failure{instance="minio:9000",job="before-2024-05-10",server="minio:9000"}'
+    values: '0+0x20'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MinioKmsUnavailable",alertstate="firing"})
+    eval_time: 12m
+    exp_samples:
+    - labels: '{job="unreachable"}'
+      value: 1
+    - labels: '{job="before-2024-05-10"}'
+      value: 1

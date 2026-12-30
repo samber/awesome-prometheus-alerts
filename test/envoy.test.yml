@@ -66,3 +66,16 @@ tests:
   - eval_time: 10m
     alertname: EnvoyHighClusterUpstream4xxErrorRate
     exp_alerts: []
+- name: one expired certificate, and one that expires in a day
+  interval: 1m
+  input_series:
+  - series: 'envoy_server_days_until_first_cert_expiring{instance="10.0.0.9:9901",job="expired"}'
+    values: '0x5'
+  - series: 'envoy_server_days_until_first_cert_expiring{instance="10.0.0.9:9901",job="valid"}'
+    values: '1x5'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="EnvoySslCertificateExpired",alertstate="firing"})
+    eval_time: 2m
+    exp_samples:
+    - labels: '{job="expired"}'
+      value: 1

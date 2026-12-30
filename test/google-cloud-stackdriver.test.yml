@@ -1,0 +1,22 @@
+# stackdriver_exporter v0.20.0 sets the timestamp on every scrape, failed ones included.
+rule_files:
+- rules/google-cloud-stackdriver/stackdriver-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one project with failing scrapes and one healthy project
+  interval: 1m
+  input_series:
+  - series: 'stackdriver_monitoring_last_scrape_error{instance="stackdriver:9255",job="stackdriver",project_id="failing"}'
+    values: '1x20'
+  - series: 'stackdriver_monitoring_last_scrape_timestamp{instance="stackdriver:9255",job="stackdriver",project_id="failing"}'
+    values: '0+60x20'
+  - series: 'stackdriver_monitoring_last_scrape_error{instance="stackdriver:9255",job="stackdriver",project_id="healthy"}'
+    values: '0x20'
+  - series: 'stackdriver_monitoring_last_scrape_timestamp{instance="stackdriver:9255",job="stackdriver",project_id="healthy"}'
+    values: '0+60x20'
+  promql_expr_test:
+  - expr: count by (project_id) (ALERTS{alertname="StackdriverExporterScrapeStale",alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{project_id="failing"}'
+      value: 1
