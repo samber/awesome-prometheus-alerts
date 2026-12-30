@@ -1,5 +1,7 @@
 # CLAUDE.md — Share server
 
+Project overview: `../CLAUDE.md`.
+
 Supabase Edge Function (Deno, TypeScript) receiving uploads from the share CLI (`../cli`) and storing
 them in Supabase Storage. Bucket layout, manifest, API, deployment and configuration: `README.md`.
 

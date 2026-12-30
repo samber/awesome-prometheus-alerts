@@ -1,5 +1,7 @@
 # CLAUDE.md — Share CLI
 
+Project overview: `../CLAUDE.md`.
+
 The `awesome-prometheus-alerts` npm package. `npx awesome-prometheus-alerts share <paths...>`
 uploads Prometheus rule files to the share server (`../server`). User-facing docs: `README.md`.
 
