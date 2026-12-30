@@ -100,3 +100,30 @@ tests:
       exp_annotations:
         summary: OpenTelemetry Collector exporter queue nearly full (instance localhost:8888)
         description: "OpenTelemetry Collector exporter otlp_grpc queue is over 80% full\n  VALUE = 0.9\n  LABELS = map[cluster:a data_type:traces exporter:otlp_grpc instance:localhost:8888 job:otel-collector]"
+- name: memory limiter that refuses data, before and after the rename of v0.155, and one that accepts everything
+  interval: 1m
+  input_series:
+  - series: 'otelcol_processor_refused_spans{instance="v0.154",job="otel-collector",processor="memory_limiter"}'
+    values: 0+60x20
+  - series: 'otelcol_processor_memory_limiter_refused_spans{instance="v0.155",job="otel-collector",processor="memory_limiter"}'
+    values: 0+60x20
+  - series: 'otelcol_processor_memory_limiter_refused_spans{instance="healthy",job="otel-collector",processor="memory_limiter"}'
+    values: 0x20
+  - series: 'otelcol_processor_refused_metric_points{instance="v0.154",job="otel-collector",processor="memory_limiter"}'
+    values: 0+60x20
+  - series: 'otelcol_processor_memory_limiter_refused_metric_points{instance="v0.155",job="otel-collector",processor="memory_limiter"}'
+    values: 0+60x20
+  - series: 'otelcol_processor_memory_limiter_refused_metric_points{instance="healthy",job="otel-collector",processor="memory_limiter"}'
+    values: 0x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{alertname="OpentelemetryCollectorProcessorRefusedMetricPoints",instance="v0.154"}'
+      value: 1
+    - labels: '{alertname="OpentelemetryCollectorProcessorRefusedMetricPoints",instance="v0.155"}'
+      value: 1
+    - labels: '{alertname="OpentelemetryCollectorProcessorRefusedSpans",instance="v0.154"}'
+      value: 1
+    - labels: '{alertname="OpentelemetryCollectorProcessorRefusedSpans",instance="v0.155"}'
+      value: 1

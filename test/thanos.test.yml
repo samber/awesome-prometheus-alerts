@@ -1,0 +1,82 @@
+# Thanos v0.31.0 renamed the series gate histogram of the store, and v0.38.0 removed the --store flag and its DNS metrics from the querier.
+rule_files:
+- rules/thanos/thanos-query.yml
+- rules/thanos/thanos-store.yml
+- rules/thanos/thanos-ruler.yml
+evaluation_interval: 1m
+tests:
+- name: 5% of DNS failures under both names, and one healthy querier
+  interval: 1m
+  input_series:
+  - series: 'thanos_query_store_apis_dns_failures_total{instance="thanos:10902",job="query-0.37"}'
+    values: 0+3x30
+  - series: 'thanos_query_store_apis_dns_lookups_total{instance="thanos:10902",job="query-0.37"}'
+    values: 0+60x30
+  - series: 'thanos_query_endpoints_dns_failures_total{instance="thanos:10902",job="query-0.38"}'
+    values: 0+3x30
+  - series: 'thanos_query_endpoints_dns_lookups_total{instance="thanos:10902",job="query-0.38"}'
+    values: 0+60x30
+  - series: 'thanos_query_endpoints_dns_failures_total{instance="thanos:10902",job="healthy"}'
+    values: 0x30
+  - series: 'thanos_query_endpoints_dns_lookups_total{instance="thanos:10902",job="healthy"}'
+    values: 0+60x30
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{alertname="ThanosQueryHighDNSFailures",job="query-0.37"}'
+      value: 1
+    - labels: '{alertname="ThanosQueryHighDNSFailures",job="query-0.38"}'
+      value: 1
+- name: slow series gate under both names, and one healthy store
+  interval: 1m
+  input_series:
+  - series: 'thanos_bucket_store_series_gate_duration_seconds_bucket{instance="thanos:10902",job="store-0.30",le="1"}'
+    values: 0x30
+  - series: 'thanos_bucket_store_series_gate_duration_seconds_bucket{instance="thanos:10902",job="store-0.30",le="5"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_duration_seconds_bucket{instance="thanos:10902",job="store-0.30",le="+Inf"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_duration_seconds_count{instance="thanos:10902",job="store-0.30"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="store-0.31",le="1"}'
+    values: 0x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="store-0.31",le="5"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="store-0.31",le="+Inf"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_count{instance="thanos:10902",job="store-0.31"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="healthy",le="1"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="healthy",le="5"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_bucket{instance="thanos:10902",job="healthy",le="+Inf"}'
+    values: 0+60x30
+  - series: 'thanos_bucket_store_series_gate_queries_duration_seconds_count{instance="thanos:10902",job="healthy"}'
+    values: 0+60x30
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{alertname="ThanosStoreSeriesGateLatencyHigh",job="store-0.30"}'
+      value: 1
+    - labels: '{alertname="ThanosStoreSeriesGateLatencyHigh",job="store-0.31"}'
+      value: 1
+- name: ruler, one stuck rule group next to a healthy one
+  interval: 1m
+  input_series:
+  - series: 'prometheus_rule_group_last_evaluation_timestamp_seconds{instance="thanos:10902",job="thanos-rule",rule_group="rules.yml;healthy"}'
+    values: 0+60x30
+  - series: 'prometheus_rule_group_last_evaluation_timestamp_seconds{instance="thanos:10902",job="thanos-rule",rule_group="rules.yml;stuck"}'
+    values: 0x30
+  - series: 'prometheus_rule_group_interval_seconds{instance="thanos:10902",job="thanos-rule",rule_group="rules.yml;healthy"}'
+    values: 60x30
+  - series: 'prometheus_rule_group_interval_seconds{instance="thanos:10902",job="thanos-rule",rule_group="rules.yml;stuck"}'
+    values: 60x30
+  promql_expr_test:
+  - expr: count by (alertname, rule_group) (ALERTS{alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{alertname="ThanosRuleNoEvaluationFor10Intervals",rule_group="rules.yml;stuck"}'
+      value: 1

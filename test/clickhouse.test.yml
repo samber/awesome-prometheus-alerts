@@ -1,0 +1,52 @@
+# ClickHouse 26.8 moved the disk name from the metric name to a disk label.
+rule_files:
+- rules/clickhouse/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: 5% free on the default disk and 15% on the backups disk, under both names, and one server with 50%
+  interval: 1m
+  input_series:
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable_default{instance="ch:9363",job="ch-26.7"}'
+    values: 5000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed_default{instance="ch:9363",job="ch-26.7"}'
+    values: 95000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable_backups{instance="ch:9363",job="ch-26.7"}'
+    values: 15000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed_backups{instance="ch:9363",job="ch-26.7"}'
+    values: 85000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable{instance="ch:9363",job="ch-26.8",disk="default"}'
+    values: 5000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed{instance="ch:9363",job="ch-26.8",disk="default"}'
+    values: 95000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable{instance="ch:9363",job="ch-26.8",disk="backups"}'
+    values: 15000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed{instance="ch:9363",job="ch-26.8",disk="backups"}'
+    values: 85000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable{instance="ch:9363",job="healthy",disk="default"}'
+    values: 50000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed{instance="ch:9363",job="healthy",disk="default"}'
+    values: 50000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable{instance="ch:9363",job="healthy",disk="backups"}'
+    values: 50000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed{instance="ch:9363",job="healthy",disk="backups"}'
+    values: 50000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskAvailable{instance="ch:9363",job="healthy",disk="logs"}'
+    values: 5000000000x10
+  - series: 'ClickHouseAsyncMetrics_DiskUsed{instance="ch:9363",job="healthy",disk="logs"}'
+    values: 95000000000x10
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{alertname="ClickhouseDiskSpaceCriticalOnDefault",job="ch-26.7"}'
+      value: 1
+    - labels: '{alertname="ClickhouseDiskSpaceCriticalOnDefault",job="ch-26.8"}'
+      value: 1
+    - labels: '{alertname="ClickhouseDiskSpaceLowOnBackups",job="ch-26.7"}'
+      value: 1
+    - labels: '{alertname="ClickhouseDiskSpaceLowOnBackups",job="ch-26.8"}'
+      value: 1
+    - labels: '{alertname="ClickhouseDiskSpaceLowOnDefault",job="ch-26.7"}'
+      value: 1
+    - labels: '{alertname="ClickhouseDiskSpaceLowOnDefault",job="ch-26.8"}'
+      value: 1

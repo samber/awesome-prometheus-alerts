@@ -1,0 +1,28 @@
+# Loki 4.0 renamed the loki_boltdb_shipper_ prefix to loki_tsdb_shipper_.
+rule_files:
+- rules/loki/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: 2 active compactors under both names, and one cluster with a single one
+  interval: 1m
+  input_series:
+  - series: 'loki_boltdb_shipper_compactor_running{cluster="loki-3",instance="loki-1",job="loki"}'
+    values: 1x10
+  - series: 'loki_boltdb_shipper_compactor_running{cluster="loki-3",instance="loki-2",job="loki"}'
+    values: 1x10
+  - series: 'loki_tsdb_shipper_compactor_running{cluster="loki-4",instance="loki-1",job="loki"}'
+    values: 1x10
+  - series: 'loki_tsdb_shipper_compactor_running{cluster="loki-4",instance="loki-2",job="loki"}'
+    values: 1x10
+  - series: 'loki_tsdb_shipper_compactor_running{cluster="healthy",instance="loki-1",job="loki"}'
+    values: 1x10
+  - series: 'loki_tsdb_shipper_compactor_running{cluster="healthy",instance="loki-2",job="loki"}'
+    values: 0x10
+  promql_expr_test:
+  - expr: count by (alertname, cluster) (ALERTS{alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{alertname="LokiTooManyCompactorsRunning",cluster="loki-3"}'
+      value: 1
+    - labels: '{alertname="LokiTooManyCompactorsRunning",cluster="loki-4"}'
+      value: 1

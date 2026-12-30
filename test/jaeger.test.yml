@@ -1,0 +1,234 @@
+# Jaeger v2.18.0 dropped the unit and _total suffixes from its metric names, v2.21.0 dropped the /api/traces search
+# and /api/services routes. The first bucket of both histograms ends at 5, so a healthy p99 reads 4.95.
+rule_files:
+- rules/jaeger/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: storage that only returns errors, slowly, and one healthy storage
+  interval: 30s
+  input_series:
+  - series: 'jaeger_storage_requests_total{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="ok"}'
+    values: 0x80
+  - series: 'jaeger_storage_requests_total{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="err"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_seconds_bucket{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="err",le="0"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_seconds_bucket{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="err",le="5"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_seconds_bucket{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="err",le="10"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_seconds_bucket{instance="jaeger:8888",job="jaeger-2.17",name="some_storage",operation="find_traces",role="tracestore",result="err",le="+Inf"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_requests{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="ok"}'
+    values: 0x80
+  - series: 'jaeger_storage_requests{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="err"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="err",le="0"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="err",le="5"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="err",le="10"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="jaeger-2.18",name="some_storage",operation="find_traces",role="tracestore",result="err",le="+Inf"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_requests{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="ok"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_requests{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="err"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="ok",le="0"}'
+    values: 0x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="ok",le="5"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="ok",le="10"}'
+    values: 0+60x80
+  - series: 'jaeger_storage_latency_bucket{instance="jaeger:8888",job="healthy",name="some_storage",operation="find_traces",role="tracestore",result="ok",le="+Inf"}'
+    values: 0+60x80
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{alertname="JaegerHighStorageErrorRate",job="jaeger-2.17"}'
+      value: 1
+    - labels: '{alertname="JaegerHighStorageErrorRate",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerNoStorageReadsSucceeding",job="jaeger-2.17"}'
+      value: 1
+    - labels: '{alertname="JaegerNoStorageReadsSucceeding",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerSlowStorageOperations",job="jaeger-2.17"}'
+      value: 1
+    - labels: '{alertname="JaegerSlowStorageOperations",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerStorageCompletelyUnavailable",job="jaeger-2.17"}'
+      value: 1
+    - labels: '{alertname="JaegerStorageCompletelyUnavailable",job="jaeger-2.18"}'
+      value: 1
+- name: slow query API with 5% of 5xx errors, before and after each rename, and one healthy query API
+  interval: 30s
+  input_series:
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_seconds_count{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_seconds_bucket{instance="jaeger:8888",job="jaeger-2.14",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/traces/{traceID}",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.18",http_request_method="GET",http_route="/api/services",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200"}'
+    values: 0+57x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="500"}'
+    values: 0+3x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="5"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="jaeger-2.21",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="5"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/trace-summaries",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="5"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/traces/{trace_id}",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_count{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="0"}'
+    values: 0x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="5"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="10"}'
+    values: 0+60x80
+  - series: 'http_server_request_duration_bucket{instance="jaeger:8888",job="healthy",http_request_method="GET",http_route="/api/v3/services",http_response_status_code="200",le="+Inf"}'
+    values: 0+60x80
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{alertname="JaegerQueryServiceHighErrorRate",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryServiceHighErrorRate",job="jaeger-2.21"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryServiceHighErrorRate(<V2.18)",job="jaeger-2.14"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryServiceSlowResponses",job="jaeger-2.14"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryServiceSlowResponses",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerQueryServiceSlowResponses",job="jaeger-2.21"}'
+      value: 1
+    - labels: '{alertname="JaegerServiceDiscoveryErrors",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerServiceDiscoveryErrors",job="jaeger-2.21"}'
+      value: 1
+    - labels: '{alertname="JaegerServiceDiscoveryErrors(<V2.18)",job="jaeger-2.14"}'
+      value: 1
+    - labels: '{alertname="JaegerSlowSingleTraceRetrieval",job="jaeger-2.14"}'
+      value: 1
+    - labels: '{alertname="JaegerSlowSingleTraceRetrieval",job="jaeger-2.18"}'
+      value: 1
+    - labels: '{alertname="JaegerSlowSingleTraceRetrieval",job="jaeger-2.21"}'
+      value: 1

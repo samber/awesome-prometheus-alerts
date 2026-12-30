@@ -50,3 +50,109 @@ tests:
       exp_annotations:
         summary: MongoDB too many connections (DCU) (instance mongo-a:9001)
         description: "Too many connections (> 80%)\n  VALUE = 90\n  LABELS = map[instance:mongo-a:9001 job:mongodb]"
+- name: percona exporter, a secondary 60 seconds late with a 40 second oplog, and one 1 second late
+  interval: 1m
+  input_series:
+  - series: 'mongodb_rs_members_optimeDate{instance="late",job="mongodb",member_idx="late-a:27017",member_state="PRIMARY",rs_nm="rs0",rs_state="1"}'
+    values: 1060000x20
+  - series: 'mongodb_rs_members_optimeDate{instance="late",job="mongodb",member_idx="late-b:27017",member_state="SECONDARY",rs_nm="rs0",rs_state="2"}'
+    values: 1000000x20
+  - series: 'mongodb_mongod_replset_oplog_head_timestamp{instance="late",job="mongodb",set="rs0"}'
+    values: 1040x20
+  - series: 'mongodb_mongod_replset_oplog_tail_timestamp{instance="late",job="mongodb",set="rs0"}'
+    values: 1000x20
+  - series: 'mongodb_rs_members_optimeDate{instance="healthy",job="mongodb",member_idx="healthy-a:27017",member_state="PRIMARY",rs_nm="rs0",rs_state="1"}'
+    values: 1001000x20
+  - series: 'mongodb_rs_members_optimeDate{instance="healthy",job="mongodb",member_idx="healthy-b:27017",member_state="SECONDARY",rs_nm="rs0",rs_state="2"}'
+    values: 1000000x20
+  - series: 'mongodb_mongod_replset_oplog_head_timestamp{instance="healthy",job="mongodb",set="rs0"}'
+    values: 1040x20
+  - series: 'mongodb_mongod_replset_oplog_tail_timestamp{instance="healthy",job="mongodb",set="rs0"}'
+    values: 1000x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="MongodbReplicationHeadroom",instance="late"}'
+      value: 1
+    - labels: '{alertname="MongodbReplicationLag(percona)",instance="late"}'
+      value: 1
+- name: percona exporter, no read ticket and 5% of write tickets left, and an idle MongoDB 7 with a pool of 4 tickets
+  interval: 1m
+  input_series:
+  - series: 'mongodb_ss_wt_concurrentTransactions_available{instance="busy",job="mongodb",txn_rw="read"}'
+    values: 0x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_out{instance="busy",job="mongodb",txn_rw="read"}'
+    values: 128x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_available{instance="busy",job="mongodb",txn_rw="write"}'
+    values: 6x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_out{instance="busy",job="mongodb",txn_rw="write"}'
+    values: 122x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_available{instance="idle",job="mongodb",txn_rw="read"}'
+    values: 4x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_out{instance="idle",job="mongodb",txn_rw="read"}'
+    values: 0x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_available{instance="idle",job="mongodb",txn_rw="write"}'
+    values: 4x20
+  - series: 'mongodb_ss_wt_concurrentTransactions_out{instance="idle",job="mongodb",txn_rw="write"}'
+    values: 0x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{alertname="MongodbWiredtigerReadTicketsExhausted",instance="busy"}'
+      value: 1
+    - labels: '{alertname="MongodbWiredtigerWriteTicketsExhausted",instance="busy"}'
+      value: 1
+- name: dcu exporter, a secondary 60 seconds late, with and without the state label of v1.0.0, and one 1 second late
+  interval: 1m
+  input_series:
+  - series: 'mongodb_replset_member_optime_date{instance="v1.0.0",job="mongodb",name="v1.0.0-a:27017",set="v1.0.0",state="PRIMARY"}'
+    values: 1060x20
+  - series: 'mongodb_replset_member_state{instance="v1.0.0",job="mongodb",name="v1.0.0-a:27017",set="v1.0.0",state="PRIMARY"}'
+    values: 1x20
+  - series: 'mongodb_replset_member_optime_date{instance="v1.0.0",job="mongodb",name="v1.0.0-b:27017",set="v1.0.0",state="SECONDARY"}'
+    values: 1000x20
+  - series: 'mongodb_replset_member_state{instance="v1.0.0",job="mongodb",name="v1.0.0-b:27017",set="v1.0.0",state="SECONDARY"}'
+    values: 2x20
+  - series: 'mongodb_replset_member_optime_date{instance="last-build",job="mongodb",name="last-build-a:27017",set="last-build"}'
+    values: 1060x20
+  - series: 'mongodb_replset_member_state{instance="last-build",job="mongodb",name="last-build-a:27017",set="last-build"}'
+    values: 1x20
+  - series: 'mongodb_replset_member_optime_date{instance="last-build",job="mongodb",name="last-build-b:27017",set="last-build"}'
+    values: 1000x20
+  - series: 'mongodb_replset_member_state{instance="last-build",job="mongodb",name="last-build-b:27017",set="last-build"}'
+    values: 2x20
+  - series: 'mongodb_replset_member_optime_date{instance="healthy",job="mongodb",name="healthy-a:27017",set="healthy"}'
+    values: 1001x20
+  - series: 'mongodb_replset_member_state{instance="healthy",job="mongodb",name="healthy-a:27017",set="healthy"}'
+    values: 1x20
+  - series: 'mongodb_replset_member_optime_date{instance="healthy",job="mongodb",name="healthy-b:27017",set="healthy"}'
+    values: 1000x20
+  - series: 'mongodb_replset_member_state{instance="healthy",job="mongodb",name="healthy-b:27017",set="healthy"}'
+    values: 2x20
+  promql_expr_test:
+  - expr: count by (alertname, set) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="MongodbReplicationLag(dcu)",set="last-build"}'
+      value: 1
+    - labels: '{alertname="MongodbReplicationLag(dcu)",set="v1.0.0"}'
+      value: 1
+- name: dcu exporter, 20000 open cursors and 20
+  interval: 1m
+  input_series:
+  - series: 'mongodb_metrics_cursor_open{instance="busy",job="mongodb",state="total"}'
+    values: 20000x20
+  - series: 'mongodb_metrics_cursor_open{instance="busy",job="mongodb",state="pinned"}'
+    values: 5x20
+  - series: 'mongodb_metrics_cursor_open{instance="healthy",job="mongodb",state="total"}'
+    values: 20x20
+  - series: 'mongodb_metrics_cursor_open{instance="healthy",job="mongodb",state="pinned"}'
+    values: 5x20
+  promql_expr_test:
+  - expr: count by (alertname, instance) (ALERTS{alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="MongodbNumberCursorsOpen(dcu)",instance="busy"}'
+      value: 1

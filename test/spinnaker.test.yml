@@ -1,0 +1,28 @@
+# Kork exports the delays of the AWS SDK v1 and of the AWS SDK v2 under 2 names. Spinnaker 2026.3.0 only has the second one.
+rule_files:
+- rules/spinnaker/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: API and AWS rate limiting, under both AWS names, and one deployment with little of it
+  interval: 1m
+  input_series:
+  - series: 'rateLimit_throttling_total{instance="spin:8008",job="gate",spinSvc="gate"}'
+    values: 0+6x20
+  - series: 'amazonClientProvider_rateLimitDelayMillis_total{instance="spin:8008",job="clouddriver-2026.1",spinSvc="clouddriver"}'
+    values: 0+500x20
+  - series: 'amazonClientProvider_v2_rateLimitDelayMillis_total{instance="spin:8008",job="clouddriver-2026.3",spinSvc="clouddriver"}'
+    values: 0+500x20
+  - series: 'rateLimit_throttling_total{instance="spin:8008",job="healthy",spinSvc="gate"}'
+    values: 0+1x20
+  - series: 'amazonClientProvider_v2_rateLimitDelayMillis_total{instance="spin:8008",job="healthy",spinSvc="clouddriver"}'
+    values: 90000+100x20
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{alertname="SpinnakerApiRateLimitThrottling",job="gate"}'
+      value: 1
+    - labels: '{alertname="SpinnakerAwsRateLimiting",job="clouddriver-2026.1"}'
+      value: 1
+    - labels: '{alertname="SpinnakerAwsRateLimiting",job="clouddriver-2026.3"}'
+      value: 1
