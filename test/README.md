@@ -26,6 +26,10 @@ in the order of their exporters in `_data/rules.yml`:
   the default list collects `DCGM_FI_DEV_GPU_UTIL_RATIO`, one gauge per GPU, so a healthy exporter
   always serves it. `/health` writes OK without checking DCGM collection, so `up` stays 1 while the
   GPU series are gone. `up` and `absent(up{job=...})` are evaluated per scrape target.
+- [cAdvisor v0.62.0 prometheus.go, lines 2205–2230](https://github.com/google/cadvisor/blob/v0.62.0/lib/metrics/prometheus.go#L2205-L2230)
+  and [Kubernetes v1.38.0 server.go, lines 1482–1518](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/server/server.go#L1482-L1518):
+  a standalone cAdvisor labels a container with `id`, `name` and `image`. The kubelet adds `pod`, `namespace` and `container`,
+  so `container!=""` selects Kubernetes containers and `pod=""` everything else.
 - [Netdata v2.13.1 plugin_diskspace.c, lines 301–325](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/diskspace.plugin/plugin_diskspace.c#L301-L325):
   each dimension of a chart (`avail`, `used`, `reserved for root`) is its own series with a `dimension` label,
   and the unit of the chart is part of the metric name. Disk space has been in `GiB` since Netdata 1.12,
