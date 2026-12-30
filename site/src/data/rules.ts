@@ -234,7 +234,7 @@ const ANCHOR_REDIRECT_MAP: Record<string, string> = {
   'rabbitmq-1': '/rules/message-brokers/rabbitmq/#exporter-rabbitmq-exporter',
   'rabbitmq-2': '/rules/message-brokers/rabbitmq/#exporter-kbudde-rabbitmq-exporter',
   'zookeeper': '/rules/message-brokers/zookeeper/',
-  'zookeeper-1': '/rules/message-brokers/zookeeper/#exporter-cloudflare-kafka-zookeeper-exporter',
+  'zookeeper-1': '/rules/message-brokers/zookeeper/',
   'zookeeper-2': '/rules/message-brokers/zookeeper/#exporter-dabealu-zookeeper-exporter',
   'kafka': '/rules/message-brokers/kafka/',
   'kafka-1': '/rules/message-brokers/kafka/#exporter-danielqsj-kafka-exporter',

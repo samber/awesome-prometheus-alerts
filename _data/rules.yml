@@ -3520,10 +3520,6 @@ groups:
       - name: Zookeeper
         logo: /images/services/zookeeper.svg
         exporters:
-          - name: cloudflare/kafka_zookeeper_exporter
-            slug: cloudflare-kafka-zookeeper-exporter
-            doc_url: https://github.com/cloudflare/kafka_zookeeper_exporter
-            rules:
           - name: dabealu/zookeeper-exporter
             slug: dabealu-zookeeper-exporter
             doc_url: https://github.com/dabealu/zookeeper-exporter
