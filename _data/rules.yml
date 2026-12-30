@@ -9395,6 +9395,18 @@ groups:
               Metric names are from the V1 engine (vllm/v1/metrics/loggers.py).
             rules:
               #
+              # Availability
+              #
+              - name: vLLM answers without tokens
+                description: 'vLLM on {{ $labels.instance }} ends {{ $value | printf "%.2f" }} requests/s with HTTP 200 but generates no tokens. The engine is probably stuck, while `/health` still answers 200.'
+                query: 'sum by (job, instance) (rate(http_requests_total{handler=~"/v1/(chat/)?completions", status="2xx"}[2m])) > 0 and sum by (job, instance) (rate(vllm:generation_tokens_total[2m])) == 0'
+                severity: critical
+                for: 1m
+                comments: |
+                  vLLM sends the 200 before the first token. When the engine process hangs, streaming clients time out, but the 5xx rate, the queue and the time to first token do not move.
+                  Fires only when clients send traffic and give up. To notice a hang without traffic, probe `/health_generate` with the blackbox exporter.
+                  Use a longer range than [2m] if you scrape less often than every 30s.
+              #
               # Resource saturation (USE)
               #
               - name: vLLM KV cache almost full (> 90%)
