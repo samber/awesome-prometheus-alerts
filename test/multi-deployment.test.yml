@@ -1,0 +1,270 @@
+# Two deployments of the same service share every name (scope, set, datname, service...) and differ
+# only by job. A broken one must fire alone, and healthy ones must never add up to an alert.
+rule_files:
+- rules/nginx/knyar-nginx-exporter.yml
+- rules/patroni/embedded-exporter-patroni.yml
+- rules/postgresql/postgres-exporter.yml
+- rules/mongodb/percona-mongodb-exporter.yml
+- rules/redis/oliver006-redis-exporter.yml
+- rules/longhorn/embedded-exporter.yml
+- rules/ceph/embedded-exporter.yml
+- rules/zookeeper/dabealu-zookeeper-exporter.yml
+- rules/prometheus-self-monitoring/embedded-exporter.yml
+- rules/traefik/embedded-exporter-v2.yml
+- rules/thanos/thanos-receiver.yml
+evaluation_interval: 1m
+tests:
+- name: Patroni has no Leader
+  interval: 1m
+  input_series:
+  - series: patroni_primary{job="a",instance="a",scope="m"}
+    values: 0x40
+  - series: patroni_standby_leader{job="a",instance="a",scope="m"}
+    values: 0x40
+  - series: patroni_primary{job="b",instance="b",scope="m"}
+    values: 1x40
+  - series: patroni_standby_leader{job="b",instance="b",scope="m"}
+    values: 0x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PatroniHasNoLeader",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Postgresql not enough connections
+  interval: 1m
+  input_series:
+  - series: pg_stat_activity_count{job="a",instance="a",datname="app"}
+    values: 1x40
+  - series: pg_stat_activity_count{job="b",instance="b",datname="app"}
+    values: 50x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PostgresqlNotEnoughConnections",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: MongoDB replication lag (Percona)
+  interval: 1m
+  input_series:
+  - series: mongodb_rs_members_optimeDate{job="a",instance="a",set="rs0",member_state="PRIMARY",member_idx="p"}
+    values: 100000x40
+  - series: mongodb_rs_members_optimeDate{job="a",instance="a",set="rs0",member_state="SECONDARY",member_idx="s"}
+    values: 0x40
+  - series: mongodb_rs_members_optimeDate{job="b",instance="b",set="rs0",member_state="PRIMARY",member_idx="p"}
+    values: 100000x40
+  - series: mongodb_rs_members_optimeDate{job="b",instance="b",set="rs0",member_state="SECONDARY",member_idx="s"}
+    values: 99000x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MongodbReplicationLag(percona)",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: MongoDB replica set has no primary
+  interval: 1m
+  input_series:
+  - series: mongodb_ss_repl_isWritablePrimary{job="a",instance="a",rs_nm="x"}
+    values: 0x40
+  - series: mongodb_ss_repl_isWritablePrimary{job="a",instance="a",rs_nm="y"}
+    values: 1x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MongodbReplicaSetHasNoPrimary",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Redis too many masters
+  interval: 1m
+  input_series:
+  - series: redis_instance_info{job="a",instance="a",role="master"}
+    values: 1x40
+  - series: redis_instance_info{job="b",instance="b",role="master"}
+    values: 1x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="RedisTooManyMasters",alertstate="firing"})
+    eval_time: 30m
+    exp_samples: []
+- name: Redis missing master
+  interval: 1m
+  input_series:
+  - series: redis_instance_info{job="a",instance="a",role="slave"}
+    values: 1x40
+  - series: redis_instance_info{job="b",instance="b",role="master"}
+    values: 1x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="RedisMissingMaster",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Longhorn node down
+  interval: 1m
+  input_series:
+  - series: longhorn_node_count_total{job="a",instance="a"}
+    values: 3x40
+  - series: longhorn_node_status{job="a",node="n0",condition="ready"}
+    values: 1x40
+  - series: longhorn_node_status{job="a",node="n1",condition="ready"}
+    values: 1x40
+  - series: longhorn_node_status{job="a",node="n2",condition="ready"}
+    values: 0x40
+  - series: longhorn_node_count_total{job="b",instance="b"}
+    values: 3x40
+  - series: longhorn_node_status{job="b",node="n0",condition="ready"}
+    values: 1x40
+  - series: longhorn_node_status{job="b",node="n1",condition="ready"}
+    values: 1x40
+  - series: longhorn_node_status{job="b",node="n2",condition="ready"}
+    values: 1x40
+  - series: longhorn_node_count_total{job="c",instance="c"}
+    values: 3x40
+  - series: longhorn_node_status{job="c",node="n0",condition="ready"}
+    values: 0x40
+  - series: longhorn_node_status{job="c",node="n1",condition="ready"}
+    values: 0x40
+  - series: longhorn_node_status{job="c",node="n2",condition="ready"}
+    values: 0x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="LonghornNodeDown",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+    - labels: '{job="c"}'
+      value: 1
+- name: Ceph monitor quorum at risk
+  interval: 1m
+  input_series:
+  - series: ceph_mon_quorum_status{job="a",ceph_daemon="m0"}
+    values: 1x40
+  - series: ceph_mon_metadata{job="a",ceph_daemon="m0"}
+    values: 1x40
+  - series: ceph_mon_quorum_status{job="a",ceph_daemon="m1"}
+    values: 1x40
+  - series: ceph_mon_metadata{job="a",ceph_daemon="m1"}
+    values: 1x40
+  - series: ceph_mon_quorum_status{job="a",ceph_daemon="m2"}
+    values: 0x40
+  - series: ceph_mon_metadata{job="a",ceph_daemon="m2"}
+    values: 1x40
+  - series: ceph_mon_quorum_status{job="b",ceph_daemon="m0"}
+    values: 1x40
+  - series: ceph_mon_metadata{job="b",ceph_daemon="m0"}
+    values: 1x40
+  - series: ceph_mon_quorum_status{job="b",ceph_daemon="m1"}
+    values: 1x40
+  - series: ceph_mon_metadata{job="b",ceph_daemon="m1"}
+    values: 1x40
+  - series: ceph_mon_quorum_status{job="b",ceph_daemon="m2"}
+    values: 1x40
+  - series: ceph_mon_metadata{job="b",ceph_daemon="m2"}
+    values: 1x40
+  - series: ceph_health_detail{job="a",name="MON_DOWN"}
+    values: 1x40
+  - series: ceph_health_detail{job="b",name="MON_DOWN"}
+    values: 0x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="CephMonitorQuorumAtRisk",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Zookeeper missing leader
+  interval: 1m
+  input_series:
+  - series: zk_server_leader{job="a",instance="a"}
+    values: 0x40
+  - series: zk_server_leader{job="b",instance="b"}
+    values: 1x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ZookeeperMissingLeader",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Prometheus AlertManager config not synced
+  interval: 1m
+  input_series:
+  - series: alertmanager_config_hash{job="a",instance="a"}
+    values: 1x40
+  - series: alertmanager_config_hash{job="b",instance="b"}
+    values: 2x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PrometheusAlertmanagerConfigNotSynced",alertstate="firing"})
+    eval_time: 30m
+    exp_samples: []
+- name: Traefik service down
+  interval: 1m
+  input_series:
+  - series: traefik_service_server_up{job="a",instance="a",service="s"}
+    values: 0x40
+  - series: traefik_service_server_up{job="b",instance="b",service="s"}
+    values: 1x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="TraefikServiceDown",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+- name: Thanos Receive High Replication Failures
+  interval: 1m
+  input_series:
+  - series: thanos_receive_replication_factor{job="a",instance="a"}
+    values: 3x40
+  - series: thanos_receive_hashring_nodes{job="a",instance="a"}
+    values: 3x40
+  - series: thanos_receive_replications_total{job="a",instance="a",result="error"}
+    values: 0+100x40
+  - series: thanos_receive_replications_total{job="a",instance="a",result="success"}
+    values: 0+0x40
+  - series: thanos_receive_replication_factor{job="b",instance="b"}
+    values: 3x40
+  - series: thanos_receive_hashring_nodes{job="b",instance="b"}
+    values: 3x40
+  - series: thanos_receive_replications_total{job="b",instance="b",result="error"}
+    values: 0+1x40
+  - series: thanos_receive_replications_total{job="b",instance="b",result="success"}
+    values: 0+99x40
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ThanosReceiveHighReplicationFailures",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="a"}'
+      value: 1
+# One postgres_exporter watching two servers: `server` tells them apart, `instance` does not.
+- name: Postgresql bloat index high
+  interval: 1m
+  input_series:
+  - series: pg_bloat_btree_bloat_pct{job="a",instance="e",server="small:5432",idxname="i"}
+    values: 90x150
+  - series: pg_bloat_btree_real_size{job="a",instance="e",server="small:5432",idxname="i"}
+    values: 1000x150
+  - series: pg_bloat_btree_bloat_pct{job="a",instance="e",server="big:5432",idxname="i"}
+    values: 10x150
+  - series: pg_bloat_btree_real_size{job="a",instance="e",server="big:5432",idxname="i"}
+    values: 900000000x150
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PostgresqlBloatIndexHigh(>80%)",alertstate="firing"})
+    eval_time: 90m
+    exp_samples: []
+# Replicas of one pool are summed: pool a fails on 10% of the requests of two replicas, pool b is healthy.
+- name: Nginx 5xx ratio per pool
+  interval: 15s
+  input_series:
+  - series: 'nginx_http_requests_total{job="a",instance="a1",host="www",status="500"}'
+    values: '0+100x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a1",host="www",status="200"}'
+    values: '0+900x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a2",host="www",status="500"}'
+    values: '0+100x160'
+  - series: 'nginx_http_requests_total{job="a",instance="a2",host="www",status="200"}'
+    values: '0+900x160'
+  - series: 'nginx_http_requests_total{job="b",instance="b1",host="www",status="200"}'
+    values: '0+1000x160'
+  promql_expr_test:
+  - expr: ALERTS{alertname="NginxHighHttp5xxErrorRate",alertstate="firing"}
+    eval_time: 30m
+    exp_samples:
+    - labels: 'ALERTS{alertname="NginxHighHttp5xxErrorRate",alertstate="firing",host="www",job="a",severity="critical"}'
+      value: 1

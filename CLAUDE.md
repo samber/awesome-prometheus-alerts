@@ -204,7 +204,8 @@ The service process serves `/metrics` itself (e.g. etcd, Consul servers, Ceph, N
 member exposes nothing and only `up` could see it.
 
 - Detect a lost member from the surviving peers' view of the cluster: leader presence, quorum, member or node
-  count. Examples: `etcd_server_has_leader == 0`, `count(ceph_osd_up == 0) / count(ceph_osd_up) >= 0.1`.
+  count. Examples: `etcd_server_has_leader == 0`,
+  `count by (job) (ceph_osd_up == 0) / count by (job) (ceph_osd_up) >= 0.1`.
 - Compare against a member count the service reports itself (configured peers, raft voters). Fall back to a
   hard-coded count only when none exists, and flag it as a knob in `comments:`.
 - Never use `up{job=...} == 0` to detect a lost member.
@@ -241,16 +242,21 @@ chart, a regex only guesses the job name: it can silently match nothing, or unre
 Nothing reports the loss: a whole embedded cluster is down, a non-clustered embedded service is down, or a
 standalone exporter drops the service series without exposing a reachability metric.
 
-- Alert when a service metric seen recently is gone from a deployment:
+- Alert when a service metric seen recently is gone from a deployment. This variant groups by `job` only:
 
   ```promql
-  group by (cluster, namespace, job) (present_over_time(etcd_server_has_leader[1d]))
-  unless on (cluster, namespace, job)
-  group by (cluster, namespace, job) (etcd_server_has_leader)
+  group by (job) (present_over_time(etcd_server_has_leader[1d]))
+  unless on (job)
+  group by (job) (etcd_server_has_leader)
   ```
 
-- Group by `(cluster, namespace, job)`, never by `instance`: pod IPs change on every reschedule, so a
-  per-instance presence check fires on normal cloud churn.
+- Choose the grouping by what `instance` means for the tool, and use the same labels in both `group by` and in `on`:
+  - Stable address naming one deployment (one exporter per cluster or account, several in one job, e.g. multiple
+    Cloudflare exporters): group by `(job, instance)`. Grouped by `job` only, the others hide a vanished one.
+  - Address that changes on reschedule (Kubernetes pods), or one member of a cluster (etcd): group by `job` only.
+    A per-instance presence check fires on normal cloud churn.
+  - State in `comments:` which label to change for the other setup: add `instance` when each instance is its own
+    deployment, or remove it when instances are rescheduled pods.
 - Use the same service metric on both sides, never `up`: a standalone exporter keeps `up == 1` while the
   service series vanish.
 - State in `comments:` that the alert resolves itself once the outage outlasts the `[1d]` window.
@@ -258,8 +264,8 @@ standalone exporter drops the service series without exposing a reachability met
   name as a knob in `comments:`.
 
 Why it works: `present_over_time()` remembers which deployments emitted the metric, so a vanished deployment
-appears in the difference without naming its `job`. A label missing from a setup (e.g. `cluster`) groups as
-empty on both sides, so the join still matches.
+appears in the difference without hard-coding its `job` or `instance`. Prometheus sets both labels on every scraped
+series, so the join works with either grouping.
 
 ### Version differences
 
@@ -359,7 +365,7 @@ prove that the metric and label names of a query exist: the synthetic samples of
 - If a newer exporter version deprecates or removes a metric series, support both the old and new names per "Version differences" above. Keep the old name for users on older releases, and state the version and its cut-off release date (YYYY-MM-DD) in `comments:`. Known examples: `kube_hpa_*` renamed to `kube_horizontalpodautoscaler_*` in kube-state-metrics 2.x; node-exporter CLI flags get renamed across versions.
 - When writing or reviewing a query, search the internet (exporter docs, GitHub issues, changelogs) to validate correctness and catch outdated series names. When you are not sure about a metric name, always search the internet to confirm it exists and is spelled correctly before using it.
 - Pay special attention to metric naming conventions: many exporters add `_total` suffixes for counters and `_seconds_total` for time-based counters. Verify the exact name from source code, not just docs. Known examples: Spark's PrometheusResource adds `_total` and `_seconds_total` suffixes (e.g., `metrics_executor_failedTasks_total`, not `metrics_executor_failedTasks`); Oracle's `oracledb_sessions_value` not `oracledb_sessions_activity`.
-- Verify that label names used in `{{ $labels.xxx }}` template variables actually exist on the metric. Check the exporter source code for the exact label names. Known examples: cloudflare/ebpf_exporter uses `id` not `name` for programs, and `config` not `name` for decoder errors.
+- Verify that every label used in selectors, `by()`, `on()`, `group_left` and `{{ $labels.xxx }}` template variables actually exists on the very metric it is read from. Check the exporter docs or source code for the exact label names. Only exceptions: `job` and `instance`, which Prometheus always sets. Known examples: cloudflare/ebpf_exporter uses `id` not `name` for programs, and `config` not `name` for decoder errors.
 - When a metric uses info-style patterns (value always 1, information carried in labels), `== 0` will never be true — the metric simply won't exist. Use `absent()` instead. Known examples: `ebpf_exporter_enabled_configs`, `istio_build`. This also defeats range functions: `avg_over_time(istio_build[1m]) < 1` can never fire, because every sample in the window is `1` until the series vanishes and the expression returns no data at all.
 - A single metric name can mix counters and gauges, discriminated by a label — the exporter's declared type is then meaningless and correctness rests entirely on the label selector. Known example: `couchdb_replicator_jobs` / `couchdb_replicator_connections` (gesellix exporter declares both `GaugeVec`, but CouchDB's `stats_descriptions.cfg` types them per `metric` label): `crashes`, `starts`, `stops`, `adds`, `removes`, `owner_crashes`, `worker_crashes` are counters (use `rate()`/`increase()`), while `running`, `pending`, `total`, `crashed` are gauges (compare directly). `increase(couchdb_replicator_jobs{metric="running"}[5m])` would be silently wrong and neither the exporter nor promtool would catch it.
 - Some metrics are version-dependent. When a metric was renamed or removed in a newer version, add a comment noting the version requirement. Known examples: `go_memstats_gc_cpu_fraction` removed in client_golang v1.12+; `traefik_config_reloads_failure_total` removed in Traefik v3 with no replacement.
@@ -385,7 +391,24 @@ These are the most frequent issues raised during code review on this repo:
 ### Query design
 - Prefer symptom-based alerts over cause-based alerts to reduce alert fatigue. Example: "service is unreachable" is better than "specific internal counter changed". Metrics like heap object count, allocation rate, or free heap slots are causes, not symptoms — prefer GC duration, latency, or error rate alerts instead.
 - Don't add unnecessary aggregation (`avg()`, `avg_over_time()`) on metrics that are local to a single node/instance. Only aggregate when the alert is cluster-wide.
-- Before writing `max by (...)` / `min by (...)`, check whether the metric's own labels already identify a single instance. If they do, the aggregation collapses nothing and only drops `instance` — the label naming the pod to fix. Known example: `tempo_ingest_group_partition_lag_seconds` carries only `group` and `partition`, and Tempo derives `group` from the StatefulSet prefix and `partition` from the pod ordinal, so `(group, partition)` is already one pod. Aggregate only to cross instances on purpose (e.g. `min by (partition)` across zones to mean "every owner is lagging").
+- Report each deployment on its own. The same exporter often runs in several jobs or instances, and an aggregation that drops their labels lets a healthy one hide a broken one (`max`, `sum`), or makes healthy ones fire together (`count(redis_instance_info{role="master"}) > 1`).
+  - Map the layers first: one Prometheus server scrapes several jobs, a job several instances, and an instance may report several nodes (e.g. postgres_exporter watching several PostgreSQL nodes).
+  - Count service discovery as one more layer of abstraction and aggregation: it chooses which targets share a `job`, and relabeling can rewrite `job` and `instance`.
+  - Name the observed object (cluster, pool, node), then group by the labels that identify it: `job`, `instance`, node label. Adapt to each exporter and each question.
+  - Give every aggregation a `by()`, and start it with `job`.
+  - Never group or join by any label (e.g. `namespace`, `pod`) unless the exporter sets it on that very metric, even for Kubernetes-only tools. Check its docs or source. Only exceptions: `job` and `instance`, which Prometheus always sets.
+  - Keep the identity labels the exporter sets itself: `cluster` on Vault, `cluster` on Elasticsearch and Pulsar, `server_id` on NATS, `server` on postgres_exporter custom queries. Find them in the exporter docs or source: no need to start the exporter.
+  - When only an info metric carries the identity label, join it: `x * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)`.
+  - Embedded exporter: expect one node per instance most of the time, so `(job, instance)` identifies the node.
+  - Standalone exporter: check whether one instance reports several nodes. If so, `instance` names the exporter: add the node label the exporter sets, e.g. `server`.
+  - Add `instance` when each instance stands alone: databases, and exporters that each watch one whole cluster (Kafka, Solr). Omit it when the value only makes sense across members (quorum, leader count, replicas of one service).
+  - Sum the replicas of a proxy (HAProxy, Nginx, Traefik): group by `job` and the pool name (`backend`, `proxy`, `service`, `host`), never `instance`, except if you want to measure a single proxy metric.
+  - Drop `job` when the compared series come from several jobs of one deployment (`kubernetes_build_info`, `gitlab_build_info`, Tempo blocklist).
+  - Put the same labels in every `on()`. Otherwise two replica sets both named `rs0` abort the rule with `many-to-many matching not allowed`.
+  - Never use `count(...) or vector(0)` to detect a missing member: `vector(0)` carries no labels, so it cannot name the deployment. Use `group by (<labels>) (x) unless group by (<labels>) (x{role="master"})`.
+  - Skip these labels only when the grouping label is already globally unique, e.g. a Cloudflare `zone`.
+  - Test with two deployments sharing the same names, one healthy and one broken: exactly one alert must fire.
+- Before writing `max by (...)` / `min by (...)`, check whether the metric's own labels already identify a single instance. If they do, the aggregation collapses nothing and only drops `instance` — the label naming the pod to fix. Known example: `tempo_ingest_group_partition_lag_seconds` carries only `group` and `partition`, and Tempo derives `group` from the StatefulSet prefix and `partition` from the pod ordinal, so `(group, partition)` is already one pod. Aggregate only to cross instances on purpose (e.g. `min by (job, partition)` across zones to mean "every owner is lagging").
 - Never combine `avg_over_time()` (or any `*_over_time()` smoothing) with a `for:` — that declares the same window twice. Pick one, based on how the metric behaves:
   - The metric swings and dips back under the threshold within the interval → use `avg_over_time()`. A `for:` requires a *continuous* breach, so every dip resets its timer and the alert never fires.
   - The metric is not expected to vary much → use `for:`. It is cheaper and keeps the raw current value, which `avg_over_time()` obscures.
@@ -393,7 +416,7 @@ These are the most frequent issues raised during code review on this repo:
 - For projection alerts ("resource X exhausted in N days", typically `predict_linear()`), fit the trend over a multi-day range window (e.g. `[3d]`/`[7d]`), not hours — a short window lets a transient spike or a daily cycle dominate the slope and produce wild over/under-estimates. And set the lead time generously: project at least 4 days ahead of the critical point (e.g. `predict_linear(node_filesystem_avail_bytes[3d], 4 * 24 * 3600) < 0`), so a breach forecast landing on a weekend or public holiday still surfaces while the team is around to act.
 - Remove unnecessary label filters (e.g., `job="cassandra"` or `cluster=~".*"`) that add noise without value.
 - Verify comparison operators match the intent — e.g., "high snapshot count" must use `> N`, not `< N`.
-- Never test emptiness with `count(...) == 0` or `count(x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (service) (traefik_service_server_up) == 0`.
+- Never test emptiness with `count by (job) (...) == 0` or `count by (job) (x{state="ok"}) < 1`: `count()` over an empty set returns no series, not `0`, so the rule never fires. Aggregate a gauge that keeps a series per member instead, e.g. `max by (job, service) (traefik_service_server_up) == 0`.
 - When dividing counters (e.g., error rate = errors / total), guard against division by zero with `and total > 0` or filter appropriately. This is the most common issue in new PRs — check every ratio query.
 - Filter out system/template databases explicitly in DB queries (e.g., PostgreSQL: add `datid!="0"` alongside `datname!~"template.*|postgres"`).
 - Never use `rate()` on a gauge metric — use `deriv()` instead. `rate()` is for monotonically increasing counters only.
@@ -404,8 +427,8 @@ These are the most frequent issues raised during code review on this repo:
 - When filtering gRPC error codes, don't use `grpc_code!="OK"` — this includes normal application responses like `NotFound`, `AlreadyExists`, and `Cancelled`. Filter to actual errors: `grpc_code=~"Internal|Unavailable|DeadlineExceeded|ResourceExhausted|Aborted|Unknown"`.
 - When computing ratios with `rate()` on a metric that is itself already a normalized rate (e.g., Oracle's `v$waitclassmetric`), applying `rate()` computes the rate-of-change of a rate, which is not meaningful.
 - When a multi-label metric is used in a binary operation with a metric that has fewer labels, use `ignoring(extra_label)` to avoid join failures. Known example: `systemd_unit_tasks_current / ignoring(type) systemd_unit_tasks_max`.
-- Never write `rate(a) or rate(b)` to mean "a or b is happening". `rate()` drops `__name__`, so both operands end up with identical label sets, and `or` keeps only elements of the right side that have *no* match on the left — i.e. it silently discards `rate(b)` entirely and degenerates into `rate(a)`. This is worse when `a` is always present (Vault increments `vault_audit_log_request_failure` on every request, with `0.0` on success, so the masking branch is always taken). Compare each side against its threshold *before* the `or`: `sum(rate(a[5m])) by (instance) > 0 or sum(rate(b[5m])) by (instance) > 0`. Note `sum(rate({__name__=~"a|b"}[5m]))` does not work either — it errors with "vector cannot contain metrics with the same labelset".
-- When a query groups by labels (e.g., `by (le, worker)`), consider the cardinality impact — hundreds of label values means hundreds of independent alerts.
+- Never write `rate(a) or rate(b)` to mean "a or b is happening". `rate()` drops `__name__`, so both operands end up with identical label sets, and `or` keeps only elements of the right side that have *no* match on the left — i.e. it silently discards `rate(b)` entirely and degenerates into `rate(a)`. This is worse when `a` is always present (Vault increments `vault_audit_log_request_failure` on every request, with `0.0` on success, so the masking branch is always taken). Compare each side against its threshold *before* the `or`: `sum(rate(a[5m])) by (job, instance) > 0 or sum(rate(b[5m])) by (job, instance) > 0`. Note `sum(rate({__name__=~"a|b"}[5m])) by (job, instance)` does not work either — it errors with "vector cannot contain metrics with the same labelset".
+- When a query groups by labels (e.g., `by (job, le, worker)`), consider the cardinality impact — hundreds of label values means hundreds of independent alerts.
 - Ensure `{{ $value | humanizeDuration }}` is only used on values in seconds. If the metric is in milliseconds, divide by 1000 first or use `{{ $value | humanize }}ms`.
 - Avoid using `up{job=~"exporter-name"} == 0` to detect whether a service is down. When targets are managed via service discovery or a job reaches multiple targets, a disappeared target causes the `up` series to become stale and vanish rather than drop to 0, so the alert never fires. Prefer application-level or cluster-level metrics instead (e.g., "number of consul cluster members < 3", "PostgreSQL primary node absent"). Exception: an exporter that fails its scrape whenever the service is unreachable, where `up{job="<job>"} == 0` is the service signal (see "Standalone exporter that fails with the service").
 - `absent(up{...} == 1)` is **not** an instance of the rule above — it is the fix for it. `absent()` fires *because* the series vanished, which is the failure mode `== 0` misses. Its actual limitation is different: it is cluster-wide (fires only once every matching target is gone) and cannot name the failing instance. To alert on one specific job/instance disappearing rather than waiting for the whole cluster to go dark, pin its identity into the selector as an equality matcher (e.g. `absent(up{job="x", instance="y"})`) — those are also the only labels `absent()` propagates onto the resulting alert. Because of this, one `absent()` rule covers exactly one job/instance combination, so an environment tracking several jobs/instances individually needs roughly as many `absent()` rules. Always pair `absent()` with a `for:` (e.g. `for: 5m`) so it doesn't fire on Prometheus's own startup, before the first scrape has populated the series.
@@ -418,7 +441,7 @@ These are the most frequent issues raised during code review on this repo:
 - Prefer relative (proportional) thresholds over absolute ones. These rules are copied into many environments that mix clusters of the same technology at wildly different scales, so an absolute value that fits one deployment is wrong for the next. Express the threshold as a fraction of a capacity, budget, or reference series the query itself carries, so it self-adjusts:
   - Saturation → compare against the resource's own limit/capacity, not a hard-coded amount: `node_network_transmit_bytes_total` rate vs `node_network_speed_bytes` (fire at 80% of link speed, not "> 100MB/s"); connections vs `max_connections` (fire at > 80% of available slots, not "> 500"); used vs total for memory/disk/file-descriptors/pool slots.
   - Flow balance → compare the two sides of a pipeline instead of thresholding one: a queue is backing up when consumption stays below ~75% of production for a sustained window, which generalizes across throughputs where any fixed backlog count would not.
-  - Error ratio → threshold the failure fraction, not the raw failure count: alert when more than 5% of requests through a proxy error out (`sum(rate(errors[5m])) / sum(rate(total[5m])) > 0.05`, guarding the denominator per the ratio rule in "Query design"), so it holds whether the proxy sees 10 or 10,000 req/s where a fixed "> N errors/s" would fire constantly on a busy node and never on a quiet one.
+  - Error ratio → threshold the failure fraction, not the raw failure count: alert when more than 5% of requests through a proxy error out (`sum by (job) (rate(errors[5m])) / sum by (job) (rate(total[5m])) > 0.05`, guarding the denominator per the ratio rule in "Query design"), so it holds whether the proxy sees 10 or 10,000 req/s where a fixed "> N errors/s" would fire constantly on a busy node and never on a quiet one.
   - When no capacity series exists, a percentage/ratio is still more portable than a raw count.
   Absolute thresholds are acceptable only when the metric has a workload-independent meaning (latency in seconds, error ratio, TLS days-to-expiry).
 - Alternatively, encode a service-level objective directly as the threshold when the service has one: e.g. cap replication lag at 10s, p99 latency at a target, error budget burn rate. An SLO is portable because it expresses the acceptable user-facing outcome, not an infrastructure size.
@@ -444,8 +467,9 @@ The split between the two `comments:` fields and a plain `#` comment is by audie
 Explain a non-obvious query shape in the rule-level `comments:` field: an operator or agent copying the rule would
 otherwise "simplify" it and bring the bug back. Recurring cases:
 - `max` instead of `count`: `count()` counts series, not values, and returns no series for an empty group. So
-  `count by (service) (x) == 0` is never true, and `count(x{state="active"}) < 1` vanishes once no member is active.
-- `max by (service) (x) == 0` keeps one result per group while any member reports, and reads `0` once every member
+  `count by (job, service) (x) == 0` is never true, and `count by (job) (x{state="active"}) < 1` vanishes once no
+  member is active.
+- `max by (job, service) (x) == 0` keeps one result per group while any member reports, and reads `0` once every member
   is down. Known fixes: `traefik_service_server_up`, `solr_collections_replica_state`.
 - A subquery around a label that flips with the state: see the `changes()` bullets in "Service-down pattern".
 

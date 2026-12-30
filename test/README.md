@@ -61,6 +61,9 @@ in the order of their exporters in `_data/rules.yml`:
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
   `status_codes` has `code` and `node_name`, `requests` only `node_name`.
+- [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
+  `rabbitmq_identity_info` is 1 on every node and is the metric carrying `rabbitmq_cluster`, so cluster-wide
+  rules join on it.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
   the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
   `upstream_rq_completed` does not have.
@@ -119,6 +122,10 @@ in the order of their exporters in `_data/rules.yml`:
   the Summary observes completed collections. A 15-minute average is not an in-flight
   duration; choose a window longer than the probe interval. The slow fixture completes
   a 400-second collection every 10 minutes, with exporter stats scraped every minute.
+- [Grafana Alloy controller/metrics.go](https://github.com/grafana/alloy/blob/main/internal/runtime/internal/controller/metrics.go)
+  and [ckit metrics.go](https://github.com/grafana/ckit/blob/main/metrics.go): slow evaluations carry `controller_path`,
+  `controller_id` and `component_id`; `cluster_node_*` metrics carry `cluster_name`; `alloy_build_info` has no
+  `cluster` or `namespace` label.
 - [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
@@ -130,6 +137,10 @@ in the order of their exporters in `_data/rules.yml`:
   no longer has them. The collector for the new view is disabled by default.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
+
+`multi-deployment.test.yml` covers grouping across exporters: two deployments share every name and
+differ only by `job`, so a broken one must fire alone and healthy ones must stay quiet. Its replica set
+label `rs_nm` comes from [percona/mongodb_exporter topology_info.go](https://github.com/percona/mongodb_exporter/blob/main/exporter/topology_info.go).
 
 These are rule-level regressions, not live deployment tests. GitLab histogram emission
 and application metrics must be enabled. No producer metrics or bucket boundaries are invented.

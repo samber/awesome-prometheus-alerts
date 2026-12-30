@@ -1,0 +1,234 @@
+# rabbitmq_prometheus: only rabbitmq_identity_info carries rabbitmq_cluster, one series per node.
+# Two clusters share one job and every queue name.
+rule_files:
+- rules/rabbitmq/rabbitmq-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: cluster a lost a node
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b2",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqNodeDown",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
+- name: connection churn in cluster a only
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b2",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_connections{job="rabbitmq",instance="a0"}'
+    values: '100x80'
+  - series: 'rabbitmq_connections{job="rabbitmq",instance="a1"}'
+    values: '100x80'
+  - series: 'rabbitmq_connections_opened_total{job="rabbitmq",instance="a0"}'
+    values: '0+6000x80'
+  - series: 'rabbitmq_connections_opened_total{job="rabbitmq",instance="a1"}'
+    values: '0+6000x80'
+  - series: 'rabbitmq_connections_closed_total{job="rabbitmq",instance="a0"}'
+    values: '0+6000x80'
+  - series: 'rabbitmq_connections_closed_total{job="rabbitmq",instance="a1"}'
+    values: '0+6000x80'
+  - series: 'rabbitmq_connections{job="rabbitmq",instance="b0"}'
+    values: '100x80'
+  - series: 'rabbitmq_connections{job="rabbitmq",instance="b1"}'
+    values: '100x80'
+  - series: 'rabbitmq_connections{job="rabbitmq",instance="b2"}'
+    values: '100x80'
+  - series: 'rabbitmq_connections_opened_total{job="rabbitmq",instance="b0"}'
+    values: '0x80'
+  - series: 'rabbitmq_connections_opened_total{job="rabbitmq",instance="b1"}'
+    values: '0x80'
+  - series: 'rabbitmq_connections_opened_total{job="rabbitmq",instance="b2"}'
+    values: '0x80'
+  - series: 'rabbitmq_connections_closed_total{job="rabbitmq",instance="b0"}'
+    values: '0x80'
+  - series: 'rabbitmq_connections_closed_total{job="rabbitmq",instance="b1"}'
+    values: '0x80'
+  - series: 'rabbitmq_connections_closed_total{job="rabbitmq",instance="b2"}'
+    values: '0x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqHighConnectionChurn",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
+- name: each cluster runs its own version
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.1"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.1"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+- name: cluster a is half upgraded
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.1"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.2"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
+- name: 600 ready messages in each cluster stay quiet
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_queue_messages_ready{job="rabbitmq",instance="a0",queue="q"}'
+    values: '600x80'
+  - series: 'rabbitmq_queue_messages_ready{job="rabbitmq",instance="b0",queue="q"}'
+    values: '600x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqTooManyReadyMessages",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+- name: 2000 ready messages in cluster a
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_queue_messages_ready{job="rabbitmq",instance="a0",queue="q"}'
+    values: '2000x80'
+  - series: 'rabbitmq_queue_messages_ready{job="rabbitmq",instance="b0",queue="q"}'
+    values: '0x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqTooManyReadyMessages",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
+- name: 600 unacked messages in each cluster stay quiet
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_queue_messages_unacked{job="rabbitmq",instance="a0",queue="q"}'
+    values: '600x80'
+  - series: 'rabbitmq_queue_messages_unacked{job="rabbitmq",instance="b0",queue="q"}'
+    values: '600x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqTooManyUnackMessages",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+- name: 2000 unacked messages in cluster a
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b",rabbitmq_endpoint="aggregated"}'
+    values: '1x80'
+  - series: 'rabbitmq_queue_messages_unacked{job="rabbitmq",instance="a0",queue="q"}'
+    values: '2000x80'
+  - series: 'rabbitmq_queue_messages_unacked{job="rabbitmq",instance="b0",queue="q"}'
+    values: '0x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqTooManyUnackMessages",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
+- name: each cluster runs its own Erlang release
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentErlangVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples: []
+- name: cluster a mixes Erlang releases
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a0",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="a1",rabbitmq_cluster="a"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b0",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_identity_info{job="rabbitmq",instance="b1",rabbitmq_cluster="b"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a0",rabbitmq_version="4.2",erlang_version="27"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="a1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b0",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  - series: 'rabbitmq_build_info{job="rabbitmq",instance="b1",rabbitmq_version="4.2",erlang_version="28"}'
+    values: '1x80'
+  promql_expr_test:
+  - expr: count by (rabbitmq_cluster) (ALERTS{alertname="RabbitmqInstancesDifferentErlangVersions",alertstate="firing"})
+    eval_time: 75m
+    exp_samples:
+    - labels: '{rabbitmq_cluster="a"}'
+      value: 1
