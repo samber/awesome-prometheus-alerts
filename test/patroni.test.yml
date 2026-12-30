@@ -61,23 +61,3 @@ tests:
       exp_annotations:
         summary: Patroni replication lag (instance b:8008)
         description: "Replica pg-b of cluster main is 400MiB of WAL behind the leader.\n  VALUE = 4.194304e+08\n  LABELS = map[instance:b:8008 job:patroni name:pg-b scope:main]"
-
-- name: one member disappears, another cluster reusing its name stays up
-  interval: 1m
-  input_series:
-  - series: patroni_postgres_running{instance="a:8008",job="patroni",scope="one",name="pg-a"}
-    values: 1x20
-  - series: patroni_postgres_running{instance="b:8008",job="patroni",scope="two",name="pg-a"}
-    values: 1x5 stale
-  alert_rule_test:
-  - eval_time: 15m
-    alertname: PatroniMemberMissing
-    exp_alerts:
-    - exp_labels:
-        severity: critical
-        job: patroni
-        scope: two
-        name: pg-a
-      exp_annotations:
-        summary: Patroni member missing
-        description: "Patroni member pg-a of cluster two was scraped in the last day but no longer is.\n  VALUE = 1\n  LABELS = map[job:patroni name:pg-a scope:two]"

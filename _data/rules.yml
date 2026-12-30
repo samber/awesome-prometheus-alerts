@@ -1820,14 +1820,6 @@ groups:
                 comments: |
                   Catches a crash-looping PostgreSQL, which the down rule misses because each successful scrape resets its for: timer.
                   The postmaster start time also changes on restarts faster than the scrape interval, which patroni_postgres_running does not see.
-              - name: Patroni member missing
-                description: 'Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} was scraped in the last day but no longer is.'
-                query: "group by (job, scope, name) (present_over_time(patroni_postgres_running[1d])) unless on (job, scope, name) group by (job, scope, name) (patroni_postgres_running)"
-                severity: critical
-                for: 5m
-                comments: |
-                  A dead Patroni process exposes nothing, so members are compared with those seen over the last day.
-                  The alert resolves itself once the member has been gone longer than the [1d] window, for example after a scale-down.
               - name: Patroni DCS unreachable
                 description: 'Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} has not reached the DCS for {{ $value | humanizeDuration }}.'
                 query: "time() - patroni_dcs_last_seen > 60"
