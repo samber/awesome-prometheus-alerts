@@ -64,20 +64,20 @@ in the order of their exporters in `_data/rules.yml`:
   and the replication lag query reports 0 once everything received has been replayed.
 - [memcached_exporter v0.18.0 exporter.go, lines 1027–1028](https://github.com/prometheus/memcached_exporter/blob/v0.18.0/pkg/exporter/exporter.go#L1027-L1028):
   hits and misses are two series of `memcached_commands_total`, told apart by `status`.
-- [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
-  and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
-  open and free connections are two series of one metric, told apart by `conn_type` or `state`.
 - [mongodb_exporter v0.56.0 metrics.go, lines 957–980](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L957-L980)
   and [v1_compatibility.go, lines 974–980](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/v1_compatibility.go#L974-L980):
   the tickets have `txn_rw`, the replica set members have `rs_nm`. The oplog timestamps are in seconds, `optimeDate` is in milliseconds.
 - [dcu/mongodb_exporter v1.0.0 replset_status.go, lines 58–62](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/replset_status.go#L58-L62)
   and [metrics.go, lines 400–402](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/metrics.go#L400-L402):
   the last build has no `state` on the optime date. Open cursors are split into `total`, `pinned` and `timed_out`.
-- [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
-  each disk is one series of `DiskAvailable` and `DiskUsed` with a `disk` label. Before 26.8, the disk name ended the metric name.
+- [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
+  and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
+  open and free connections are two series of one metric, told apart by `conn_type` or `state`.
 - [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
   and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
+- [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
+  each disk is one series of `DiskAvailable` and `DiskUsed` with a `disk` label. Before 26.8, the disk name ended the metric name.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
   `status_codes` has `code` and `node_name`, `requests` only `node_name`.
 - [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
