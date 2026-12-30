@@ -158,7 +158,7 @@ groups:
         description: "Tempo live-store {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; recent traces on this partition may be significantly delayed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoLiveStorePartitionsUnowned
-      expr: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (partition, job) (tempo_live_store_partition_owned)) by (job)'
+      expr: 'max by (job) (tempo_partition_ring_partitions{name="livestore-partitions", state=~"Active|Inactive"}) > count(count by (job, partition) (tempo_live_store_partition_owned)) by (job)'
       for: 10m
       labels:
         severity: critical
@@ -236,7 +236,7 @@ groups:
 
     # Fires when the memcached error rate exceeds 20%. Only relevant if Tempo is configured with memcached caching.
     - alert: TempoMemcachedErrorsElevated
-      expr: '100 * sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count{status_code="500"}[5m])) / sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 20 and sum by (name, job) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 0'
+      expr: '100 * sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count{status_code="500"}[5m])) / sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 20 and sum by (job, name) (rate(tempo_memcache_request_duration_seconds_count[5m])) > 0'
       for: 10m
       labels:
         severity: warning

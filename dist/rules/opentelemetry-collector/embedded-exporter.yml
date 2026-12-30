@@ -32,7 +32,7 @@ groups:
         description: "OpenTelemetry Collector on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpentelemetryCollectorHighMemoryUsage
-      expr: '(otelcol_process_runtime_heap_alloc_bytes / on(instance, job) otelcol_process_runtime_total_sys_memory_bytes) > 0.9'
+      expr: '(otelcol_process_runtime_heap_alloc_bytes / on(job, instance) otelcol_process_runtime_total_sys_memory_bytes) > 0.9'
       for: 5m
       labels:
         severity: warning

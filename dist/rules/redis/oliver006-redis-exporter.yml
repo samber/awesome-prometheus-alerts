@@ -46,7 +46,7 @@ groups:
         description: "Redis cluster has too many nodes marked as master.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: RedisDisconnectedSlaves
-      expr: 'count without (instance, job) (redis_connected_slaves) - sum without (instance, job) (redis_connected_slaves) - 1 > 0'
+      expr: 'count without (job, instance) (redis_connected_slaves) - sum without (job, instance) (redis_connected_slaves) - 1 > 0'
       for: 0m
       labels:
         severity: critical

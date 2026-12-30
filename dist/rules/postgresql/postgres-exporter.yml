@@ -85,7 +85,7 @@ groups:
         description: "PostgreSQL instance should have more connections (> 5)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyLocksAcquired
-      expr: '((sum by (instance, job) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
+      expr: '((sum by (job, instance) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
       for: 2m
       labels:
         severity: critical
@@ -94,7 +94,7 @@ groups:
         description: "Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlMaxConnectionsReached
-      expr: 'sum by (instance, job, server) (pg_stat_activity_count) >= (min by (instance, job, server) (pg_settings_max_connections) - min by (instance, job, server) (pg_settings_superuser_reserved_connections))'
+      expr: 'sum by (job, instance, server) (pg_stat_activity_count) >= (min by (job, instance, server) (pg_settings_max_connections) - min by (job, instance, server) (pg_settings_superuser_reserved_connections))'
       for: 1m
       labels:
         severity: critical
@@ -103,7 +103,7 @@ groups:
         description: "PostgreSQL instance {{ $labels.instance }} has reached the maximum usable connection limit (max_connections minus superuser_reserved_connections). New client connections will be rejected until connections free up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlTooManyConnections
-      expr: 'sum by (instance, job, server) (pg_stat_activity_count) > min by (instance, job, server) ((pg_settings_max_connections - pg_settings_superuser_reserved_connections) * 0.8)'
+      expr: 'sum by (job, instance, server) (pg_stat_activity_count) > min by (job, instance, server) ((pg_settings_max_connections - pg_settings_superuser_reserved_connections) * 0.8)'
       for: 2m
       labels:
         severity: warning
@@ -169,7 +169,7 @@ groups:
         description: "PostgreSQL has dead-locks ({{ $value }} in the last minute)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PostgresqlHighRollbackRate
-      expr: 'sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) / (sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (namespace,datname,instance) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0.10 and (sum by (namespace,datname,instance) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (namespace,datname,instance) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0'
+      expr: 'sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) / (sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (instance,namespace,datname) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0.10 and (sum by (instance,namespace,datname) (rate(pg_stat_database_xact_rollback{datname!~"template.*|postgres",datid!="0"}[3m])) + sum by (instance,namespace,datname) (rate(pg_stat_database_xact_commit{datname!~"template.*|postgres",datid!="0"}[3m]))) > 0'
       for: 0m
       labels:
         severity: warning
@@ -187,9 +187,9 @@ groups:
         summary: Postgresql low XID consumption{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql seems to be consuming transaction IDs very slowly\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (instance, job).
+    # pg_replication_slots_active has one series per slot, pg_replication_is_replica one per server without the slot labels, hence on (job, instance).
     - alert: PostgresqlUnusedReplicationSlot
-      expr: '(pg_replication_slots_active == 0) and on (instance, job) (pg_replication_is_replica == 0)'
+      expr: '(pg_replication_slots_active == 0) and on (job, instance) (pg_replication_is_replica == 0)'
       for: 10m
       labels:
         severity: warning

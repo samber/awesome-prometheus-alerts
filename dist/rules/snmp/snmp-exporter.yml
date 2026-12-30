@@ -29,7 +29,7 @@ groups:
         description: "SNMP target on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SnmpInterfaceDown
-      expr: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(instance, job, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
+      expr: '(ifOperStatus{job=~".*snmp.*"} == 2) and on(job, instance, ifIndex) (ifAdminStatus{job=~".*snmp.*"} == 1)'
       for: 2m
       labels:
         severity: critical

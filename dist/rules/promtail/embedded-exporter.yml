@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: PromtailRequestErrors
-      expr: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|failed"}[1m])) by (namespace, job, route, instance) / sum(rate(promtail_request_duration_seconds_count[1m])) by (namespace, job, route, instance) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (namespace, job, route, instance) > 0'
+      expr: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|failed"}[1m])) by (job, instance, namespace, route) / sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 0'
       for: 5m
       labels:
         severity: critical
@@ -16,7 +16,7 @@ groups:
 
     # 1s p99 latency threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
     - alert: PromtailRequestLatency
-      expr: 'histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (namespace, job, route, le)) > 1'
+      expr: 'histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (job, namespace, route, le)) > 1'
       for: 5m
       labels:
         severity: critical

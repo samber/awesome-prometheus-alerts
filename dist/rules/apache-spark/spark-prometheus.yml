@@ -33,7 +33,7 @@ groups:
     # A standby master (ZooKeeper HA) rejects worker registrations but still reports aliveWorkers = 0,
     # so only the max across the masters of a deployment is meaningful.
     - alert: SparkNoAliveWorkers
-      expr: 'max by (cluster, namespace, job) (metrics_master_aliveWorkers_Value) == 0'
+      expr: 'max by (job, cluster, namespace) (metrics_master_aliveWorkers_Value) == 0'
       for: 1m
       labels:
         severity: critical

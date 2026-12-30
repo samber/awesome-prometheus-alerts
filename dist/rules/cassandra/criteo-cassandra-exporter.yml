@@ -16,7 +16,7 @@ groups:
 
     # 1m delay allows a restart without triggering an alert.
     - alert: CassandraNodeDown
-      expr: 'sum(cassandra_stats{name="org:apache:cassandra:net:failuredetector:downendpointcount"}) by (service,group,cluster,env) > 0'
+      expr: 'sum(cassandra_stats{name="org:apache:cassandra:net:failuredetector:downendpointcount"}) by (cluster,service,group,env) > 0'
       for: 1m
       labels:
         severity: critical

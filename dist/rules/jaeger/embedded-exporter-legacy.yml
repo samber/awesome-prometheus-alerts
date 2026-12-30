@@ -11,7 +11,7 @@ groups:
   rules:
 
     - alert: JaegerAgentHttpServerErrors
-      expr: '100 * sum(rate(jaeger_agent_http_server_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_agent_http_server_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_agent_http_server_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_agent_http_server_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_agent_http_server_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_agent_http_server_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -21,7 +21,7 @@ groups:
 
     # 1% threshold mixes 4xx (client-driven, varies by application) and 5xx (infra-fault, should be ~0%) into one ratio. Adjust based on your 4xx baseline; a pure 5xx spike should still be investigated regardless of this threshold.
     - alert: JaegerClientRpcRequestErrors
-      expr: '100 * sum(rate(jaeger_client_jaeger_rpc_http_requests{status_code=~"4xx|5xx"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_client_jaeger_rpc_http_requests{status_code=~"4xx|5xx"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_client_jaeger_rpc_http_requests[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -30,7 +30,7 @@ groups:
         description: "Jaeger client on {{ $labels.instance }} is experiencing {{ $value | humanize }}% RPC HTTP errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerClientSpansDropped
-      expr: '100 * sum(rate(jaeger_reporter_spans{result=~"dropped|err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_reporter_spans[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_reporter_spans[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_reporter_spans{result=~"dropped|err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_reporter_spans[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_reporter_spans[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -39,7 +39,7 @@ groups:
         description: "Jaeger client on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerAgentSpansDropped
-      expr: '100 * sum(rate(jaeger_agent_reporter_batches_failures_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_agent_reporter_batches_failures_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_agent_reporter_batches_submitted_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -48,7 +48,7 @@ groups:
         description: "Jaeger agent on {{ $labels.instance }} is dropping {{ $value | humanize }}% of span batches.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCollectorDroppingSpans
-      expr: '100 * sum(rate(jaeger_collector_spans_dropped_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_collector_spans_received_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_collector_spans_received_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_collector_spans_dropped_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_collector_spans_received_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_collector_spans_received_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -57,7 +57,7 @@ groups:
         description: "Jaeger collector on {{ $labels.instance }} is dropping {{ $value | humanize }}% of spans.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerSamplingUpdateFailing
-      expr: '100 * sum(rate(jaeger_sampler_queries{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_sampler_queries[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_sampler_queries[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_sampler_queries{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_sampler_queries[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_sampler_queries[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -66,7 +66,7 @@ groups:
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of sampling policy updates.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerThrottlingUpdateFailing
-      expr: '100 * sum(rate(jaeger_throttler_updates{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_throttler_updates[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_throttler_updates[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_throttler_updates{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_throttler_updates[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_throttler_updates[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -75,7 +75,7 @@ groups:
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of throttling policy updates.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerQueryRequestFailures
-      expr: '100 * sum(rate(jaeger_query_requests_total{result="err"}[1m])) by (instance, job, namespace) / sum(rate(jaeger_query_requests_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_query_requests_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_query_requests_total{result="err"}[1m])) by (job, instance, namespace) / sum(rate(jaeger_query_requests_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_query_requests_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -105,7 +105,7 @@ groups:
 
     # 0.5s threshold is a rough default; write latency depends on your storage backend and span ingestion volume — adjust based on your baseline.
     - alert: JaegerCollectorSlowSpanPersistence
-      expr: 'histogram_quantile(0.99, sum by (le, instance, job, namespace) (rate(jaeger_collector_save_latency_bucket[5m]))) > 0.5'
+      expr: 'histogram_quantile(0.99, sum by (job, instance, namespace, le) (rate(jaeger_collector_save_latency_bucket[5m]))) > 0.5'
       for: 5m
       labels:
         severity: warning
@@ -114,7 +114,7 @@ groups:
         description: "Jaeger collector on {{ $labels.instance }} has a p99 span persistence latency of {{ $value }}s, indicating the storage backend is slow to accept span writes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCassandraWritesFailing
-      expr: '100 * sum(rate(jaeger_cassandra_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_cassandra_attempts_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_cassandra_attempts_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_cassandra_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_cassandra_attempts_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_cassandra_attempts_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning
@@ -123,7 +123,7 @@ groups:
         description: "Jaeger on {{ $labels.instance }} is failing {{ $value | humanize }}% of writes to the Cassandra storage backend, which can lead to permanent span data loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerCassandraReadsFailing
-      expr: '100 * sum(rate(jaeger_cassandra_read_errors_total[1m])) by (instance, job, namespace) / sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 1 and sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(jaeger_cassandra_read_errors_total[1m])) by (job, instance, namespace) / sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (job, instance, namespace) > 1 and sum(rate(jaeger_cassandra_read_attempts_total[1m])) by (job, instance, namespace) > 0'
       for: 15m
       labels:
         severity: warning

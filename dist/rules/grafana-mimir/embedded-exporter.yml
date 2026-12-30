@@ -17,7 +17,7 @@ groups:
         description: "Mimir compactor {{ $labels.instance }} has not run compaction in the last 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerMissedEvaluations
-      expr: '100 * sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_missed_total[5m])) / sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 5 and sum by (instance, job) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 0'
+      expr: '100 * sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_missed_total[5m])) / sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 5 and sum by (job, instance) (rate(cortex_prometheus_rule_group_iterations_total[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -216,7 +216,7 @@ groups:
 
     # 35-minute threshold is a rough default; depends on your tenant activity and configured update cadence — adjust based on your workload.
     - alert: MimirBucketIndexNotUpdated
-      expr: 'min by (user, job) (time() - cortex_bucket_index_last_successful_update_timestamp_seconds) > 2100'
+      expr: 'min by (job, user) (time() - cortex_bucket_index_last_successful_update_timestamp_seconds) > 2100'
       for: 0m
       labels:
         severity: critical
@@ -253,7 +253,7 @@ groups:
         description: "Mimir compactor {{ $labels.instance }} has not uploaded any block in the last 24 hours.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerTooManyFailedPushes
-      expr: '100 * sum by (instance, job) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m])) > 1 and sum by (instance, job) (rate(cortex_ruler_write_requests_total[5m])) > 0'
+      expr: '100 * sum by (job, instance) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 1 and sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 0'
       for: 5m
       labels:
         severity: critical
@@ -262,7 +262,7 @@ groups:
         description: "Mimir ruler {{ $labels.instance }} is failing to push {{ printf \"%.2f\" $value }}% of write requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRulerTooManyFailedQueries
-      expr: '100 * sum by (instance, job) (rate(cortex_ruler_queries_failed_total[5m])) / sum by (instance, job) (rate(cortex_ruler_queries_total[5m])) > 1 and sum by (instance, job) (rate(cortex_ruler_queries_total[5m])) > 0'
+      expr: '100 * sum by (job, instance) (rate(cortex_ruler_queries_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_queries_total[5m])) > 1 and sum by (job, instance) (rate(cortex_ruler_queries_total[5m])) > 0'
       for: 5m
       labels:
         severity: critical
@@ -370,7 +370,7 @@ groups:
         description: "Mimir compactor {{ $labels.instance }} has not run compaction since it started, over 12 hours ago.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirCacheRequestErrors
-      expr: '(sum by (name, operation, job) (rate(thanos_cache_operation_failures_total[5m])) / sum by (name, operation, job) (rate(thanos_cache_operations_total[5m]))) * 100 > 5 and sum by (name, operation, job) (rate(thanos_cache_operations_total[5m])) > 0'
+      expr: '(sum by (job, name, operation) (rate(thanos_cache_operation_failures_total[5m])) / sum by (job, name, operation) (rate(thanos_cache_operations_total[5m]))) * 100 > 5 and sum by (job, name, operation) (rate(thanos_cache_operations_total[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -407,7 +407,7 @@ groups:
         description: "Mimir store-gateway {{ $labels.job }} bucket operations are failing ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirRingMembersMismatch
-      expr: 'max by (name, job) (sum by (name, job, instance) (cortex_ring_members)) != min by (name, job) (sum by (name, job, instance) (cortex_ring_members))'
+      expr: 'max by (job, name) (sum by (job, instance, name) (cortex_ring_members)) != min by (job, name) (sum by (job, instance, name) (cortex_ring_members))'
       for: 15m
       labels:
         severity: warning
@@ -426,7 +426,7 @@ groups:
         description: "Mimir ingester {{ $labels.instance }} is failing to truncate TSDB WAL ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirStoreGatewayNoSyncedTenants
-      expr: '(min by (instance, job) (cortex_bucket_stores_tenants_synced{component="store-gateway"}) == 0) and on (instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"} offset 1h > 0)'
+      expr: '(min by (job, instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"}) == 0) and on (instance) (cortex_bucket_stores_tenants_synced{component="store-gateway"} offset 1h > 0)'
       for: 1h
       labels:
         severity: warning

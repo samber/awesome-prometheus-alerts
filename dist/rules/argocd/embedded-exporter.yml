@@ -24,7 +24,7 @@ groups:
         description: "Service {{ $labels.name }} run by argo is currently not healthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ArgocdApplicationSyncFailed
-      expr: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (namespace, job, name, phase, project) > 0'
+      expr: 'sum(increase(argocd_app_sync_total{phase!="Succeeded"}[10m])) by (job, namespace, name, phase, project) > 0'
       for: 1m
       labels:
         severity: warning
@@ -81,7 +81,7 @@ groups:
 
     # 60s threshold is a rough default; depends on your number of managed apps and manifest complexity — adjust based on your workload.
     - alert: ArgocdApplicationControllerSlowReconciliation
-      expr: 'histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (namespace, job, le)) > 60'
+      expr: 'histogram_quantile(0.95, sum(rate(argocd_app_reconcile_bucket[5m])) by (job, namespace, le)) > 60'
       for: 10m
       labels:
         severity: warning

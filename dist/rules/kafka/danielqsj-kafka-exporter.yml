@@ -8,7 +8,7 @@ groups:
 
     # 3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
     - alert: KafkaTopicsReplicas
-      expr: 'min(kafka_topic_partition_in_sync_replica) by (job, cluster, instance, topic) < 3'
+      expr: 'min(kafka_topic_partition_in_sync_replica) by (job, instance, cluster, topic) < 3'
       for: 0m
       labels:
         severity: critical
@@ -18,7 +18,7 @@ groups:
 
     # 10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
     - alert: KafkaConsumerGroupLag
-      expr: 'sum(kafka_consumergroup_lag) by (job, cluster, instance, consumergroup) > 10000'
+      expr: 'sum(kafka_consumergroup_lag) by (job, instance, cluster, consumergroup) > 10000'
       for: 1m
       labels:
         severity: warning
@@ -27,7 +27,7 @@ groups:
         description: "Kafka consumer group {{ $labels.consumergroup }} is lagging behind ({{ $value }} messages)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KafkaConsumerGroupLagIncreasing
-      expr: 'sum by (job, cluster, instance, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
+      expr: 'sum by (job, instance, cluster, topic, consumergroup) (delta(kafka_consumergroup_lag{topic!="__consumer_offsets",consumergroup!=""}[5m])) > 0'
       for: 15m
       labels:
         severity: warning

@@ -6,7 +6,7 @@ groups:
   rules:
 
     - alert: OpensearchHostCpuUsageHigh
-      expr: 'sum by (cluster, instance, node) (opensearch_os_cpu_percent) > 90'
+      expr: 'sum by (instance, cluster, node) (opensearch_os_cpu_percent) > 90'
       for: 5m
       labels:
         severity: warning
@@ -15,7 +15,7 @@ groups:
         description: "System CPU usage on OpenSearch node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above 90%, which may cause search and indexing latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpensearchProcessCpuUsageHigh
-      expr: 'sum by (cluster, instance, node) (opensearch_process_cpu_percent) > 90'
+      expr: 'sum by (instance, cluster, node) (opensearch_process_cpu_percent) > 90'
       for: 5m
       labels:
         severity: warning
@@ -33,7 +33,7 @@ groups:
         description: "OpenSearch heap usage on cluster {{ $labels.cluster }} is too high\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpensearchDiskHighWatermarkReached
-      expr: 'sum by (cluster, instance, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 90'
+      expr: 'sum by (instance, cluster, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 90'
       for: 5m
       labels:
         severity: critical
@@ -42,7 +42,7 @@ groups:
         description: "Disk usage on OpenSearch node {{ $labels.node }} (cluster {{ $labels.cluster }}) is above the high watermark (90%): OpenSearch will start relocating existing shards away from this node.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: OpensearchDiskLowWatermarkReached
-      expr: 'sum by (cluster, instance, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 85'
+      expr: 'sum by (instance, cluster, node) (round((1 - (opensearch_fs_path_available_bytes / opensearch_fs_path_total_bytes)) * 100, 0.001)) > 85'
       for: 5m
       labels:
         severity: warning

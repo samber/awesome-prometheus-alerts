@@ -24,7 +24,7 @@ groups:
         description: "Device temperature critical on {{ $labels.instance }} drive {{ $labels.device }} over 70°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SmartDeviceTemperatureOverTripValue
-      expr: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(device, instance) smartctl_device_temperature{temperature_type="drive_trip"}'
+      expr: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(instance, device) smartctl_device_temperature{temperature_type="drive_trip"}'
       for: 0m
       labels:
         severity: critical
@@ -42,7 +42,7 @@ groups:
         description: "Device temperature warning on {{ $labels.instance }} drive {{ $labels.device }} over 60°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SmartDeviceTemperatureNearingTripValue
-      expr: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(device, instance) (smartctl_device_temperature{temperature_type="drive_trip"} * .80)'
+      expr: 'max_over_time(smartctl_device_temperature{temperature_type="current"} [10m]) >= on(instance, device) (smartctl_device_temperature{temperature_type="drive_trip"} * .80)'
       for: 0m
       labels:
         severity: warning
@@ -78,7 +78,7 @@ groups:
         description: "Device is wearing out on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: SmartDeviceInterfaceSpeedBelowMaximum
-      expr: 'smartctl_device_interface_speed{speed_type="current"} != on(device, instance) smartctl_device_interface_speed{speed_type="max"}'
+      expr: 'smartctl_device_interface_speed{speed_type="current"} != on(instance, device) smartctl_device_interface_speed{speed_type="max"}'
       for: 0m
       labels:
         severity: warning

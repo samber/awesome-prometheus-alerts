@@ -152,7 +152,7 @@ groups:
 
     # Replace job="apiserver" with the actual job name in your Prometheus configuration (kube-prometheus-stack uses "apiserver" by default). The 3% error rate threshold is a rough default; adjust based on your workload.
     - alert: KubernetesApiServerErrors
-      expr: 'sum(rate(apiserver_request_total{job="apiserver",code=~"(?:5..)"}[1m])) by (instance, job) / sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (instance, job) * 100 > 3 and sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (instance, job) > 0'
+      expr: 'sum(rate(apiserver_request_total{job="apiserver",code=~"(?:5..)"}[1m])) by (job, instance) / sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (job, instance) * 100 > 3 and sum(rate(apiserver_request_total{job="apiserver"}[1m])) by (job, instance) > 0'
       for: 2m
       labels:
         severity: critical
@@ -164,7 +164,7 @@ groups:
     # existence, and a 404 is expected in that case, not a real error. Narrow the regex to
     # "5.." if 4xx responses cause noise.
     - alert: KubernetesApiClientErrors
-      expr: '(sum(rate(rest_client_requests_total{code=~"(4|5).."}[1m])) by (instance, job) / sum(rate(rest_client_requests_total[1m])) by (instance, job)) * 100 > 1 and sum(rate(rest_client_requests_total[1m])) by (instance, job) > 0'
+      expr: '(sum(rate(rest_client_requests_total{code=~"(4|5).."}[1m])) by (job, instance) / sum(rate(rest_client_requests_total[1m])) by (job, instance)) * 100 > 1 and sum(rate(rest_client_requests_total[1m])) by (job, instance) > 0'
       for: 2m
       labels:
         severity: critical
@@ -203,7 +203,7 @@ groups:
         description: "Node {{ $labels.node }} has been marked as unschedulable for more than 30 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesNodeOutOfPodCapacity
-      expr: 'sum by (job, node) ((kube_pod_status_phase{phase="Running"} == 1) + on(job, uid, instance) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (job, node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
+      expr: 'sum by (job, node) ((kube_pod_status_phase{phase="Running"} == 1) + on(job, instance, uid) group_left(node) (0 * kube_pod_info{pod_template_hash=""})) / sum by (job, node) (kube_node_status_allocatable{resource="pods"}) * 100 > 90'
       for: 2m
       labels:
         severity: warning
@@ -257,7 +257,7 @@ groups:
         description: "Volume under {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is expected to fill up within four days. Currently {{ $value | humanize }}% is available.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KubernetesHpaScaleInability
-      expr: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, horizontalpodautoscaler, namespace) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
+      expr: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, namespace, horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
       for: 2m
       labels:
         severity: warning

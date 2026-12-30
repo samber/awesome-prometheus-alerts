@@ -49,7 +49,7 @@ groups:
 
     # 2s is a rough default. Acceptable TTFT depends on prompt length, model size and your SLO, adjust based on your baseline.
     - alert: VllmHighTimeToFirstToken
-      expr: 'histogram_quantile(0.95, sum by (le, instance, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2'
+      expr: 'histogram_quantile(0.95, sum by (instance, le, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 2'
       for: 10m
       labels:
         severity: warning

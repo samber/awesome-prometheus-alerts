@@ -8,7 +8,7 @@ groups:
 
     # CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
     - alert: CorednsForwardPluginServfailRateCritical
-      expr: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
+      expr: 'sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.03 or sum without (instance, pod, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_forward_responses_total[5m])) > 0.03'
       for: 10m
       labels:
         severity: critical
@@ -36,7 +36,7 @@ groups:
         description: "CoreDNS 99th percentile request duration on server {{ $labels.server }} zone {{ $labels.zone }} is {{ $value }}s, indicating the resolver is overloaded or struggling to answer queries in time.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CorednsServfailErrorRateCritical
-      expr: 'sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.03'
+      expr: 'sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.03'
       for: 10m
       labels:
         severity: critical
@@ -47,7 +47,7 @@ groups:
     # 4s threshold is a rough default; depends on your upstream resolver's performance and network path — adjust based on your baseline.
     # CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
     - alert: CorednsForwardPluginHighLatency
-      expr: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (pod, instance, rcode)) > 4 or histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (pod, instance, rcode)) > 4'
+      expr: 'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward"}[5m])) without (instance, pod, rcode)) > 4 or histogram_quantile(0.99, sum(rate(coredns_forward_request_duration_seconds_bucket[5m])) without (instance, pod, rcode)) > 4'
       for: 10m
       labels:
         severity: critical
@@ -56,7 +56,7 @@ groups:
         description: "CoreDNS 99th percentile latency forwarding requests to upstream {{ $labels.to }} is {{ $value }}s, indicating the upstream resolver is slow or overloaded.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CorednsForwardAllUpstreamsBroken
-      expr: 'sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total[5m])) > 0'
+      expr: 'sum without (instance, pod) (rate(coredns_forward_healthcheck_broken_total[5m])) > 0'
       for: 10m
       labels:
         severity: critical
@@ -65,7 +65,7 @@ groups:
         description: "CoreDNS health checks have failed for every configured upstream server, meaning forwarded DNS queries can no longer be resolved.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CorednsServfailErrorRateHigh
-      expr: 'sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.01'
+      expr: 'sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total[5m])) > 0.01'
       for: 10m
       labels:
         severity: warning
@@ -75,7 +75,7 @@ groups:
 
     # CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
     - alert: CorednsForwardPluginServfailRateHigh
-      expr: 'sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01 or sum without (pod, instance, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (pod, instance, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
+      expr: 'sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward", rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward"}[5m])) > 0.01 or sum without (instance, pod, rcode) (rate(coredns_forward_responses_total{rcode="SERVFAIL"}[5m])) / sum without (instance, pod, rcode) (rate(coredns_forward_responses_total[5m])) > 0.01'
       for: 10m
       labels:
         severity: warning
@@ -85,7 +85,7 @@ groups:
 
     # CoreDNS before 1.11.0 (released 2023-08-08) exposes coredns_forward_* instead of coredns_proxy_*.
     - alert: CorednsForwardUpstreamHealthcheckFailing
-      expr: 'sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0 or sum without (pod, instance) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
+      expr: 'sum without (instance, pod) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward"}[5m])) > 0 or sum without (instance, pod) (rate(coredns_forward_healthcheck_failures_total[5m])) > 0'
       for: 10m
       labels:
         severity: warning

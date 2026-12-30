@@ -17,7 +17,7 @@ groups:
 
     # 5/s is a rough default; timeout volume correlates with cluster load and network conditions — adjust based on your baseline.
     - alert: CassandraConnectionTimeoutsTotal(instaclustr)
-      expr: 'sum by (cassandra_cluster,instance) (rate(cassandra_client_request_timeouts_total[5m])) > 5'
+      expr: 'sum by (instance,cassandra_cluster) (rate(cassandra_client_request_timeouts_total[5m])) > 5'
       for: 2m
       labels:
         severity: critical

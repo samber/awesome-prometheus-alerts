@@ -16,7 +16,7 @@ groups:
         description: "The Loki compactor in {{ $labels.namespace }} has not completed a successful compaction in over 3 hours (or never since startup), leaving index growth unbounded and retention unenforced.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LokiRequestErrors
-      expr: '100 * sum(rate(loki_request_duration_seconds_count{status_code=~"5.."}[1m])) by (namespace, job, route) / sum(rate(loki_request_duration_seconds_count[1m])) by (namespace, job, route) > 10 and sum(rate(loki_request_duration_seconds_count[1m])) by (namespace, job, route) > 0'
+      expr: '100 * sum(rate(loki_request_duration_seconds_count{status_code=~"5.."}[1m])) by (job, namespace, route) / sum(rate(loki_request_duration_seconds_count[1m])) by (job, namespace, route) > 10 and sum(rate(loki_request_duration_seconds_count[1m])) by (job, namespace, route) > 0'
       for: 15m
       labels:
         severity: critical
@@ -25,7 +25,7 @@ groups:
         description: "The {{ $labels.job }} and {{ $labels.route }} are experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: LokiRequestPanic
-      expr: 'sum(increase(loki_panic_total[5m])) by (namespace, job) > 0'
+      expr: 'sum(increase(loki_panic_total[5m])) by (job, namespace) > 0'
       for: 0m
       labels:
         severity: critical
@@ -35,7 +35,7 @@ groups:
 
     # 1s p99 latency threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
     - alert: LokiRequestLatency
-      expr: 'histogram_quantile(0.99, sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (namespace, job, route, le)) > 1'
+      expr: 'histogram_quantile(0.99, sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (job, namespace, route, le)) > 1'
       for: 5m
       labels:
         severity: critical

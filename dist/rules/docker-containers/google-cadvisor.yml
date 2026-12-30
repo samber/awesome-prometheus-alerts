@@ -36,7 +36,7 @@ groups:
         description: "Container CPU utilization is above 80% (current: {{ $value | printf \"%.2f\" }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ContainerHighThrottleRate
-      expr: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (job, instance, container, pod, namespace) / sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, container, pod, namespace) > 0'
+      expr: 'sum(rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m])) by (job, instance, namespace, container, pod) / sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, namespace, container, pod) > ( 25 / 100 ) and sum(rate(container_cpu_cfs_periods_total[5m])) by (job, instance, namespace, container, pod) > 0'
       for: 5m
       labels:
         severity: warning

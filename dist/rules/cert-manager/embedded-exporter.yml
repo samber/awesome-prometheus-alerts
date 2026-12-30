@@ -16,7 +16,7 @@ groups:
         description: "Cert-Manager has disappeared from Prometheus service discovery. New certificates will not be able to be minted, and existing ones can't be renewed until cert-manager is back.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: Cert-managerCertificateNotReady
-      expr: 'max by (job, name, exported_namespace, namespace, condition) (certmanager_certificate_ready_status{condition!="True"} == 1)'
+      expr: 'max by (job, namespace, name, exported_namespace, condition) (certmanager_certificate_ready_status{condition!="True"} == 1)'
       for: 10m
       labels:
         severity: critical
@@ -35,7 +35,7 @@ groups:
 
     # Threshold of 21 days is a rough default. ACME certificates are typically renewed 30 days before expiry, so expiring within 21 days may indicate issuer misconfiguration.
     - alert: Cert-managerCertificateExpiringSoon
-      expr: 'avg by (job, exported_namespace, namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
+      expr: 'avg by (job, namespace, exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)'
       for: 1h
       labels:
         severity: warning

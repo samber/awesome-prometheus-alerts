@@ -13,7 +13,7 @@ groups:
     # Fires when all storage operations for a given type are failing and none are succeeding.
     # Indicates the storage backend (Cassandra, Elasticsearch, etc.) is likely unreachable or misconfigured.
     - alert: JaegerStorageCompletelyUnavailable
-      expr: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (instance, job, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (instance, job, namespace, operation) == 0'
+      expr: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (job, instance, namespace, operation) == 0'
       for: 2m
       labels:
         severity: critical
@@ -24,7 +24,7 @@ groups:
     # Fires when an operation (e.g. find_traces, get_services) has received requests but none succeeded.
     # May indicate a persistent storage error or a backend that is slow to recover.
     - alert: JaegerNoStorageReadsSucceeding
-      expr: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (instance, job, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (instance, job, namespace, operation) > 0'
+      expr: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (job, instance, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (job, instance, namespace, operation) > 0'
       for: 5m
       labels:
         severity: warning
@@ -33,7 +33,7 @@ groups:
         description: "Jaeger on {{ $labels.instance }} has no successful storage reads for {{ $labels.operation }} in the past 15 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JaegerHighStorageErrorRate
-      expr: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (instance, job, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (instance, job, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (instance, job, namespace, operation) > 0'
+      expr: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 0'
       for: 5m
       labels:
         severity: warning
@@ -43,7 +43,7 @@ groups:
 
     # Threshold of 1s is a rough default. Adjust based on your storage backend and data volume.
     - alert: JaegerSlowStorageOperations
-      expr: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (le, instance, job, namespace, operation)) > 1'
+      expr: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (job, instance, namespace, le, operation)) > 1'
       for: 5m
       labels:
         severity: warning
@@ -54,7 +54,7 @@ groups:
     # Filters on http_route="/api/traces" (the trace search endpoint). The http_server_request_duration_seconds
     # metric is emitted by the otelhttp middleware used by the Jaeger query service.
     - alert: JaegerQueryServiceHighErrorRate
-      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (instance, job, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (instance, job, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 0'
       for: 5m
       labels:
         severity: warning
@@ -64,7 +64,7 @@ groups:
 
     # Threshold of 2s is a rough default. Adjust based on your storage backend and data volume.
     - alert: JaegerQueryServiceSlowResponses
-      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces"}[5m])) by (le, instance, job, namespace)) > 2'
+      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces"}[5m])) by (job, instance, namespace, le)) > 2'
       for: 5m
       labels:
         severity: warning
@@ -75,7 +75,7 @@ groups:
     # Single trace retrieval (/api/traces/{traceID}) can be slower than search, especially for large traces.
     # Threshold of 5s is a rough default.
     - alert: JaegerSlowSingleTraceRetrieval
-      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces/{traceID}"}[5m])) by (le, instance, job, namespace)) > 5'
+      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces/{traceID}"}[5m])) by (job, instance, namespace, le)) > 5'
       for: 5m
       labels:
         severity: warning
@@ -86,7 +86,7 @@ groups:
     # Errors on /api/services indicate the storage backend cannot return the list of instrumented services,
     # which breaks the Jaeger UI service selector.
     - alert: JaegerServiceDiscoveryErrors
-      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (instance, job, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (instance, job, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (instance, job, namespace) > 0'
+      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 0'
       for: 5m
       labels:
         severity: warning

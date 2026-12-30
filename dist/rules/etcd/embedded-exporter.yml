@@ -64,7 +64,7 @@ groups:
         description: "Etcd database in-use size is below 50% of its allocated size ({{ $value | humanizePercentage }}), indicating fragmentation; run 'etcdctl defrag' to reclaim disk space.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: EtcdInsufficientMembers
-      expr: 'count by (cluster, namespace, job) (etcd_server_id) % 2 == 0'
+      expr: 'count by (job, cluster, namespace) (etcd_server_id) % 2 == 0'
       for: 0m
       labels:
         severity: critical
