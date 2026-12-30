@@ -2,6 +2,8 @@ groups:
 
 - name: EmbeddedExporter
 
+  # Cilium does not set the pod label. The Prometheus Operator adds it with the ServiceMonitor of the official Helm chart.
+  # With another scrape configuration, add it by relabeling or replace pod with instance: without it, the values of all agents are summed together.
   
   rules:
 
@@ -23,8 +25,11 @@ groups:
         summary: Cilium agent unreachable health endpoints{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} cannot reach {{ $value }} health endpoint(s). Node-to-node health probes are failing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # available_ips is the IP capacity of a node, used IPs included, not its number of free IPs.
+    # Cilium 1.14.0 (released 2023-07-27) added available_ips and used_ips. Cilium 1.20.0 (released 2026-07-29) removed cilium_operator_ipam_ips.
+    # From Cilium 1.20.0, a cloud subnet that runs out of IPs before the nodes reach their capacity is not detected here: watch cilium_operator_ipam_available_ips_per_subnet.
     - alert: CiliumOperatorExhaustedIpamIps
-      expr: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0'
+      expr: 'sum(cilium_operator_ipam_ips{type="available"}) by (job) <= 0 or sum(cilium_operator_ipam_used_ips) by (job) >= sum(cilium_operator_ipam_available_ips) by (job) and sum(cilium_operator_ipam_available_ips) by (job) > 0'
       for: 5m
       labels:
         severity: critical
@@ -132,15 +137,6 @@ groups:
         summary: Cilium agent endpoint regeneration failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium agent {{ $labels.pod }} is failing to regenerate endpoints. Network policy enforcement may be stale.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    - alert: CiliumAgentEndpointUpdateFailure
-      expr: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"(PUT|POST|PATCH)", endpoint="endpoint", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
-      for: 5m
-      labels:
-        severity: warning
-      annotations:
-        summary: Cilium agent endpoint update failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Cilium agent {{ $labels.pod }} is failing K8s endpoint update API calls ({{ $labels.method }} {{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
-
     - alert: CiliumAgentMapOperationFailures
       expr: 'sum(rate(cilium_bpf_map_ops_total{outcome="fail"}[5m])) by (job, map_name, pod) > 0.05'
       for: 5m
@@ -225,8 +221,10 @@ groups:
         description: "Cilium cluster-wide identity allocation is above 80%. Approaching the maximum identity limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 90% is a rough default. Adjust based on your pod churn rate and IP pool size.
+    # available_ips is the IP capacity of a node, used IPs included, not its number of free IPs.
+    # Cilium 1.14.0 (released 2023-07-27) added available_ips and used_ips. Cilium 1.20.0 (released 2026-07-29) removed cilium_operator_ipam_ips.
     - alert: CiliumOperatorLowAvailableIpamIps
-      expr: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0'
+      expr: 'sum(cilium_operator_ipam_ips{type!="available"}) by (job) / sum(cilium_operator_ipam_ips) by (job) > 0.9 and sum(cilium_operator_ipam_ips) by (job) > 0 or sum(cilium_operator_ipam_used_ips) by (job) / sum(cilium_operator_ipam_available_ips) by (job) > 0.9 and sum(cilium_operator_ipam_available_ips) by (job) > 0'
       for: 5m
       labels:
         severity: warning
@@ -256,6 +254,16 @@ groups:
       annotations:
         summary: Cilium operator IPAM interface creation failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cilium operator is failing to create IPAM network interfaces. IP allocation may be impacted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # The metric does not identify the K8s resource, so this covers every write, not only endpoint updates.
+    - alert: CiliumAgentKubernetesApiWriteFailure
+      expr: 'sum(rate(cilium_k8s_client_api_calls_total{method=~"PUT|POST|PATCH", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, method, return_code) > 0.05'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Cilium agent Kubernetes API write failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Cilium agent {{ $labels.pod }} is failing write calls to the K8s API ({{ $labels.method }} {{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentApiErrors
       expr: 'sum(rate(cilium_agent_api_process_time_seconds_count{return_code=~"5[0-9][0-9]"}[5m])) by (job, pod, return_code) > 0.05'
@@ -295,10 +303,10 @@ groups:
         description: "Cilium agent {{ $labels.pod }} is failing CNI endpoint-create calls. New pods may fail to get networking.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: CiliumAgentKubernetesClientErrors
-      expr: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics", return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, endpoint, return_code) > 0.05'
+      expr: 'sum(rate(cilium_k8s_client_api_calls_total{return_code!~"2[0-9][0-9]"}[5m])) by (job, pod, host, return_code) > 0.05'
       for: 5m
       labels:
         severity: info
       annotations:
         summary: Cilium agent Kubernetes client errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Cilium agent {{ $labels.pod }} is receiving errors from K8s API for endpoint {{ $labels.endpoint }} ({{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Cilium agent {{ $labels.pod }} is receiving errors from the K8s API server {{ $labels.host }} ({{ $labels.return_code }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

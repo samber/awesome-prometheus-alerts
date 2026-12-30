@@ -8,13 +8,13 @@ groups:
     # This metric name is path-dependent and may differ based on your BookKeeper data directory configuration.
     # Adjust the metric name to match your actual ledger directory path.
     - alert: PulsarHighLedgerDiskUsage
-      expr: 'sum(bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage) by (job, kubernetes_pod_name) > 75'
+      expr: 'bookie_ledger_dir__pulsar_data_bookkeeper_ledgers_usage > 75'
       for: 1h
       labels:
         severity: critical
       annotations:
         summary: Pulsar high ledger disk usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Observing Ledger Disk Usage (> 75%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Ledger disk usage is above 75% on {{ $labels.instance }} (current: {{ $value | printf \"%.0f\" }}%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 100k is a rough default; backlog depth scales with your message throughput and consumer processing speed — adjust based on your workload.
     - alert: PulsarSubscriptionVeryHighNumberOfBacklogEntries
@@ -48,13 +48,13 @@ groups:
         description: "Pulsar topic {{ $labels.topic }} has {{ $value }} storage write operations exceeding the maximum latency bucket (> 1000ms)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PulsarReadOnlyBookies
-      expr: 'count(bookie_SERVER_STATUS{} == 0) by (job, pod)'
+      expr: 'bookie_SERVER_STATUS == 0'
       for: 5m
       labels:
         severity: critical
       annotations:
         summary: Pulsar read only bookies{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Observing Readonly Bookies\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Bookie {{ $labels.instance }} is read-only and accepts no new writes\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10/s is a rough default; absolute error count scales with your function's invocation volume — adjust based on your workload.
     - alert: PulsarHighNumberOfFunctionErrors
