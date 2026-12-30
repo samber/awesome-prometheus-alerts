@@ -54,8 +54,9 @@ groups:
         summary: Netdata predicted disk full{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata predicted disk full in 24 hours\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Netdata < 1.46.0 reads disks with the smartd_log collector. Netdata 1.46.0 (2024-06-19) replaced it with the smartctl collector.
     - alert: NetdataReportedUncorrectableDiskSectors
-      expr: 'increase(netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average[2m]) > 0'
+      expr: 'increase(netdata_smartd_log_offline_uncorrectable_sector_count_sectors_average[2m]) > 0 or increase(netdata_smartctl_device_smart_attr_offline_uncorrectable_sectors_average[2m]) > 0'
       for: 0m
       labels:
         severity: warning
@@ -63,8 +64,9 @@ groups:
         summary: Netdata reported uncorrectable disk sectors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Reported uncorrectable disk sectors ({{ $value }} sectors)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Netdata < 1.46.0 reads disks with the smartd_log collector. Netdata 1.46.0 (2024-06-19) replaced it with the smartctl collector.
     - alert: NetdataDiskReallocatedSectors
-      expr: 'increase(netdata_smartd_log_reallocated_sectors_count_sectors_average[1m]) > 0'
+      expr: 'increase(netdata_smartd_log_reallocated_sectors_count_sectors_average[1m]) > 0 or increase(netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average[1m]) > 0'
       for: 0m
       labels:
         severity: info
@@ -82,8 +84,9 @@ groups:
         summary: Netdata MD mismatch cnt unsynchronized blocks{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RAID Array have unsynchronized blocks\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Netdata < 1.46.0 reads disks with the smartd_log collector. Netdata 1.46.0 (2024-06-19) replaced it with the smartctl collector.
     - alert: NetdataDiskCurrentPendingSector
-      expr: 'netdata_smartd_log_current_pending_sector_count_sectors_average > 0'
+      expr: 'netdata_smartd_log_current_pending_sector_count_sectors_average > 0 or netdata_smartctl_device_smart_attr_current_pending_sector_sectors_average > 0'
       for: 0m
       labels:
         severity: warning

@@ -82,8 +82,9 @@ groups:
         summary: ClickHouse Memory Usage Warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memory usage is over 80%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # ClickHouse < 26.8 puts the disk name in the metric name. ClickHouse 26.8 (2026-08-27) moved it to a disk label.
     - alert: ClickhouseDiskSpaceCriticalOnDefault
-      expr: 'ClickHouseAsyncMetrics_DiskAvailable_default / (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) * 100 < 10 and (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) > 0'
+      expr: 'ClickHouseAsyncMetrics_DiskAvailable_default / (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) * 100 < 10 and (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) > 0 or ClickHouseAsyncMetrics_DiskAvailable{disk="default"} / (ClickHouseAsyncMetrics_DiskAvailable{disk="default"} + ClickHouseAsyncMetrics_DiskUsed{disk="default"}) * 100 < 10 and (ClickHouseAsyncMetrics_DiskAvailable{disk="default"} + ClickHouseAsyncMetrics_DiskUsed{disk="default"}) > 0'
       for: 2m
       labels:
         severity: critical
@@ -91,8 +92,9 @@ groups:
         summary: ClickHouse Disk Space Critical on Default{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Disk space on default disk is critically low, below 10%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # ClickHouse < 26.8 puts the disk name in the metric name. ClickHouse 26.8 (2026-08-27) moved it to a disk label.
     - alert: ClickhouseDiskSpaceLowOnDefault
-      expr: 'ClickHouseAsyncMetrics_DiskAvailable_default / (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) > 0'
+      expr: 'ClickHouseAsyncMetrics_DiskAvailable_default / (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable_default + ClickHouseAsyncMetrics_DiskUsed_default) > 0 or ClickHouseAsyncMetrics_DiskAvailable{disk="default"} / (ClickHouseAsyncMetrics_DiskAvailable{disk="default"} + ClickHouseAsyncMetrics_DiskUsed{disk="default"}) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable{disk="default"} + ClickHouseAsyncMetrics_DiskUsed{disk="default"}) > 0'
       for: 2m
       labels:
         severity: warning
@@ -206,8 +208,9 @@ groups:
         summary: ClickHouse delayed insert queries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "INSERTs delayed due to high number of active parts.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # ClickHouse < 26.8 puts the disk name in the metric name. ClickHouse 26.8 (2026-08-27) moved it to a disk label.
     - alert: ClickhouseDiskSpaceLowOnBackups
-      expr: 'ClickHouseAsyncMetrics_DiskAvailable_backups / (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) > 0'
+      expr: 'ClickHouseAsyncMetrics_DiskAvailable_backups / (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) > 0 or ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} / (ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} + ClickHouseAsyncMetrics_DiskUsed{disk="backups"}) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} + ClickHouseAsyncMetrics_DiskUsed{disk="backups"}) > 0'
       for: 2m
       labels:
         severity: warning

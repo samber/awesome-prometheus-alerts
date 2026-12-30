@@ -6,6 +6,7 @@ groups:
   rules:
 
     # 3-hour threshold is a rough default; depends on your ingestion volume and configured compaction schedule — adjust based on your workload.
+    # Loki < 4.0 uses the loki_boltdb_shipper_ prefix. Loki 4.0 renames it to loki_tsdb_shipper_ (first release candidate on 2026-11-03).
     - alert: LokiCompactorNotRunningCompaction
       expr: 'min(time() - ((loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0) or (loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds > 0))) by (cluster, namespace) > 10800 or max(max_over_time(loki_tsdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h]) or max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[3h])) by (cluster, namespace) == 0'
       for: 1h
@@ -53,8 +54,9 @@ groups:
         summary: Loki process too many restarts{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A loki process had too many restarts (target {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Loki < 4.0 uses the loki_boltdb_shipper_ prefix. Loki 4.0 renames it to loki_tsdb_shipper_ (first release candidate on 2026-11-03).
     - alert: LokiTooManyCompactorsRunning
-      expr: 'sum(loki_boltdb_shipper_compactor_running) by (cluster) > 1'
+      expr: 'sum(loki_boltdb_shipper_compactor_running) by (cluster) > 1 or sum(loki_tsdb_shipper_compactor_running) by (cluster) > 1'
       for: 5m
       labels:
         severity: warning

@@ -45,8 +45,10 @@ groups:
         description: "Too many connections (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
+    # Only v1.0.0 (2016-11-23) of the exporter has a state label on mongodb_replset_member_optime_date. The last build (2018-05-22) does not.
+    # mongodb_replset_member_state gives the role in both: 1 is PRIMARY, 2 is SECONDARY.
     - alert: MongodbReplicationLag(dcu)
-      expr: 'avg by (job, set) (mongodb_replset_member_optime_date{state="PRIMARY"}) - avg by (job, set) (mongodb_replset_member_optime_date{state="SECONDARY"}) > 10'
+      expr: 'avg by (job, set) (mongodb_replset_member_optime_date and mongodb_replset_member_state == 1) - avg by (job, set) (mongodb_replset_member_optime_date and mongodb_replset_member_state == 2) > 10'
       for: 0m
       labels:
         severity: critical
@@ -91,8 +93,9 @@ groups:
         description: "MongoDB Replication set member was once in a replica set but was subsequently removed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10k cursors is a rough default; cursor count scales with your concurrent client and query load — adjust based on your workload.
+    # state is total, pinned or timed_out on this metric. total_open only exists on mongodb_cursors.
     - alert: MongodbNumberCursorsOpen(dcu)
-      expr: 'mongodb_metrics_cursor_open{state="total_open"} > 10000'
+      expr: 'mongodb_metrics_cursor_open{state="total"} > 10000'
       for: 2m
       labels:
         severity: warning

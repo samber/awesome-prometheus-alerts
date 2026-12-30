@@ -19,6 +19,7 @@ groups:
         summary: Tempo live store unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tempo has {{ $value }} unhealthy live store(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Only for Tempo < 3.0.0. Tempo 3.0.0 (2026-05-28) removed the metrics-generator ring, with no replacement.
     - alert: TempoMetricsGeneratorUnhealthy
       expr: 'max by (cluster, namespace) (tempo_ring_members{state="Unhealthy", name="metrics-generator"}) > 0'
       for: 15m

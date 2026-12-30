@@ -152,8 +152,9 @@ groups:
     # This metric requires the emit_sidekiq_histogram_metrics feature flag to be enabled.
     # GitLab's largest finite completion bucket is 300 seconds, so p95 cannot exceed it.
     # This rule measures the percentage of completed jobs above that boundary, not an interpolated p95.
+    # Prometheus < 3.0.0 stores this bucket as le="300". Since Prometheus 3.0.0 (2024-11-14), it is stored as le="300.0".
     - alert: GitlabSidekiqHighJobCompletionTime
-      expr: '100 * (sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="300"}[5m]))) / sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
+      expr: '100 * (sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) - sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le=~"300|300\\.0"}[5m]))) / sum by (job, worker) (rate(sidekiq_jobs_completion_seconds_bucket{le="+Inf"}[5m])) > 5'
       for: 10m
       labels:
         severity: warning
@@ -165,8 +166,9 @@ groups:
     # High queue latency means jobs are stuck waiting. Check Sidekiq concurrency and queue sizes.
     # GitLab's largest finite queue-duration bucket is 60 seconds, so p95 cannot exceed it.
     # This rule measures the percentage of observed waits above that boundary, not an interpolated p95.
+    # Prometheus < 3.0.0 stores this bucket as le="60". Since Prometheus 3.0.0 (2024-11-14), it is stored as le="60.0".
     - alert: GitlabSidekiqHighQueueLatency
-      expr: '100 * (sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="60"}[5m]))) / sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
+      expr: '100 * (sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) - sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le=~"60|60\\.0"}[5m]))) / sum by (job) (rate(sidekiq_jobs_queue_duration_seconds_bucket{le="+Inf"}[5m])) > 5'
       for: 5m
       labels:
         severity: warning

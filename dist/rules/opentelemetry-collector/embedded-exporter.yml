@@ -120,9 +120,10 @@ groups:
         description: "OpenTelemetry Collector exporter {{ $labels.exporter }} queue is over 80% full\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
-    # These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
+    # Collector < v0.155.0 uses otelcol_processor_refused_spans, deprecated since v0.110.0 (released 2024-09-23).
+    # Collector v0.155.0 (2026-06-23) renamed it to otelcol_processor_memory_limiter_refused_spans.
     - alert: OpentelemetryCollectorProcessorRefusedSpans
-      expr: 'rate(otelcol_processor_refused_spans[5m]) > 0.05'
+      expr: 'rate(otelcol_processor_refused_spans[5m]) > 0.05 or rate(otelcol_processor_memory_limiter_refused_spans[5m]) > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -131,9 +132,10 @@ groups:
         description: "OpenTelemetry Collector processor {{ $labels.processor }} is refusing spans ({{ $value | humanize }}/s), likely due to backpressure.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 0.05/s avoids firing on transient single-event spikes.
-    # These processor metrics are deprecated since collector v0.110.0 (released 2024-09-23).
+    # Collector < v0.155.0 uses otelcol_processor_refused_metric_points, deprecated since v0.110.0 (released 2024-09-23).
+    # Collector v0.155.0 (2026-06-23) renamed it to otelcol_processor_memory_limiter_refused_metric_points.
     - alert: OpentelemetryCollectorProcessorRefusedMetricPoints
-      expr: 'rate(otelcol_processor_refused_metric_points[5m]) > 0.05'
+      expr: 'rate(otelcol_processor_refused_metric_points[5m]) > 0.05 or rate(otelcol_processor_memory_limiter_refused_metric_points[5m]) > 0.05'
       for: 5m
       labels:
         severity: warning

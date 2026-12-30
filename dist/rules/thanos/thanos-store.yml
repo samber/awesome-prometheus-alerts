@@ -16,8 +16,10 @@ groups:
         description: "Thanos Store {{$labels.job}} is failing to handle {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 2s threshold is a rough default; gate latency scales with your query concurrency and data volume — adjust based on your baseline.
+    # Thanos < v0.31.0 uses thanos_bucket_store_series_gate_duration_seconds.
+    # Thanos v0.31.0 (2023-03-23) renamed it to thanos_bucket_store_series_gate_queries_duration_seconds.
     - alert: ThanosStoreSeriesGateLatencyHigh
-      expr: '(histogram_quantile(0.99, sum by (job, le) (rate(thanos_bucket_store_series_gate_duration_seconds_bucket[5m]))) > 2 and sum by (job) (rate(thanos_bucket_store_series_gate_duration_seconds_count[5m])) > 0)'
+      expr: '(histogram_quantile(0.99, sum by (job, le) (rate(thanos_bucket_store_series_gate_duration_seconds_bucket[5m]))) > 2 and sum by (job) (rate(thanos_bucket_store_series_gate_duration_seconds_count[5m])) > 0) or (histogram_quantile(0.99, sum by (job, le) (rate(thanos_bucket_store_series_gate_queries_duration_seconds_bucket[5m]))) > 2 and sum by (job) (rate(thanos_bucket_store_series_gate_queries_duration_seconds_count[5m])) > 0)'
       for: 10m
       labels:
         severity: warning

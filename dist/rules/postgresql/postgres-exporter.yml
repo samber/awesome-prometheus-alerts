@@ -84,8 +84,10 @@ groups:
         summary: Postgresql not enough connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL instance should have more connections (> 5)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # postgres_exporter < v0.20.0 adds a server label to the pg_settings_* metrics. v0.20.0 (2026-06-29) removed it.
+    # min by (job, instance) drops this label, because pg_locks_count never has it.
     - alert: PostgresqlTooManyLocksAcquired
-      expr: '((sum by (job, instance) (pg_locks_count)) / (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
+      expr: '((sum by (job, instance) (pg_locks_count)) / min by (job, instance) (pg_settings_max_locks_per_transaction * pg_settings_max_connections)) > 0.20 and min by (job, instance) (pg_settings_max_locks_per_transaction * pg_settings_max_connections) > 0'
       for: 2m
       labels:
         severity: critical
@@ -93,6 +95,7 @@ groups:
         summary: Postgresql too many locks acquired{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many locks acquired on the database. If this alert happens frequently, we may need to increase the postgres setting max_locks_per_transaction.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # postgres_exporter < v0.20.0 adds a server label to these metrics. v0.20.0 (2026-06-29) removed it: by (server) then has no effect.
     - alert: PostgresqlMaxConnectionsReached
       expr: 'sum by (job, instance, server) (pg_stat_activity_count) >= (min by (job, instance, server) (pg_settings_max_connections) - min by (job, instance, server) (pg_settings_superuser_reserved_connections))'
       for: 1m
@@ -102,6 +105,7 @@ groups:
         summary: Postgresql max connections reached{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PostgreSQL instance {{ $labels.instance }} has reached the maximum usable connection limit (max_connections minus superuser_reserved_connections). New client connections will be rejected until connections free up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # postgres_exporter < v0.20.0 adds a server label to these metrics. v0.20.0 (2026-06-29) removed it: by (server) then has no effect.
     - alert: PostgresqlTooManyConnections
       expr: 'sum by (job, instance, server) (pg_stat_activity_count) > min by (job, instance, server) ((pg_settings_max_connections - pg_settings_superuser_reserved_connections) * 0.8)'
       for: 2m

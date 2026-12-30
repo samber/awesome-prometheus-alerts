@@ -7,13 +7,17 @@ groups:
   # For span ingestion pipeline alerts (refused spans, export failures, queue saturation),
   # use the OpenTelemetry Collector rules instead.
   # Jaeger 2.0.0, the cut-off between the legacy and v2+ rules, was released on 2024-11-10.
+  # Prometheus 3 keeps the dots of the HTTP metric and its labels (http.server.request.duration, http.route), which no rule here matches.
+  # Set metric_name_escaping_scheme: underscores on the Jaeger scrape job to get http_server_request_duration and http_route.
+  # Jaeger v2.16.0 and v2.17.0 do not set http_route, so the alerts that filter on it do not fire on these versions.
   
   rules:
 
     # Fires when all storage operations for a given type are failing and none are succeeding.
     # Indicates the storage backend (Cassandra, Elasticsearch, etc.) is likely unreachable or misconfigured.
+    # Jaeger < v2.18.0 uses jaeger_storage_requests_total. Jaeger v2.18.0 (2026-05-13) renamed it to jaeger_storage_requests.
     - alert: JaegerStorageCompletelyUnavailable
-      expr: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (job, instance, namespace, operation) == 0'
+      expr: 'sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) > 0 and sum(rate(jaeger_storage_requests_total{result="ok"}[1m])) by (job, instance, namespace, operation) == 0 or sum(rate(jaeger_storage_requests{result="err"}[1m])) by (job, instance, namespace, operation) > 0 and sum(rate(jaeger_storage_requests{result="ok"}[1m])) by (job, instance, namespace, operation) == 0'
       for: 2m
       labels:
         severity: critical
@@ -23,8 +27,9 @@ groups:
 
     # Fires when an operation (e.g. find_traces, get_services) has received requests but none succeeded.
     # May indicate a persistent storage error or a backend that is slow to recover.
+    # Jaeger < v2.18.0 uses jaeger_storage_requests_total. Jaeger v2.18.0 (2026-05-13) renamed it to jaeger_storage_requests.
     - alert: JaegerNoStorageReadsSucceeding
-      expr: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (job, instance, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (job, instance, namespace, operation) > 0'
+      expr: 'sum(increase(jaeger_storage_requests_total{result="ok"}[15m])) by (job, instance, namespace, operation) == 0 and sum(increase(jaeger_storage_requests_total[15m])) by (job, instance, namespace, operation) > 0 or sum(increase(jaeger_storage_requests{result="ok"}[15m])) by (job, instance, namespace, operation) == 0 and sum(increase(jaeger_storage_requests[15m])) by (job, instance, namespace, operation) > 0'
       for: 5m
       labels:
         severity: warning
@@ -32,8 +37,9 @@ groups:
         summary: Jaeger no storage reads succeeding{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} has no successful storage reads for {{ $labels.operation }} in the past 15 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Jaeger < v2.18.0 uses jaeger_storage_requests_total. Jaeger v2.18.0 (2026-05-13) renamed it to jaeger_storage_requests.
     - alert: JaegerHighStorageErrorRate
-      expr: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 0'
+      expr: '100 * sum(rate(jaeger_storage_requests_total{result="err"}[1m])) by (job, instance, namespace, operation) / sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 1 and sum(rate(jaeger_storage_requests_total[1m])) by (job, instance, namespace, operation) > 0 or 100 * sum(rate(jaeger_storage_requests{result="err"}[1m])) by (job, instance, namespace, operation) / sum(rate(jaeger_storage_requests[1m])) by (job, instance, namespace, operation) > 1 and sum(rate(jaeger_storage_requests[1m])) by (job, instance, namespace, operation) > 0'
       for: 5m
       labels:
         severity: warning
@@ -41,9 +47,11 @@ groups:
         summary: Jaeger high storage error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is experiencing {{ $value | humanize }}% storage errors on {{ $labels.operation }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Threshold of 1s is a rough default. Adjust based on your storage backend and data volume.
+    # Threshold of 5s is a rough default. Adjust based on your storage backend and data volume.
+    # The first histogram bucket ends at 5s, so a p99 under 5s always reads 4.95s: a lower threshold would always fire.
+    # Jaeger < v2.18.0 uses jaeger_storage_latency_seconds. Jaeger v2.18.0 (2026-05-13) renamed it to jaeger_storage_latency.
     - alert: JaegerSlowStorageOperations
-      expr: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (job, instance, namespace, le, operation)) > 1'
+      expr: 'histogram_quantile(0.99, sum(rate(jaeger_storage_latency_seconds_bucket[5m])) by (job, instance, namespace, le, operation)) > 5 or histogram_quantile(0.99, sum(rate(jaeger_storage_latency_bucket[5m])) by (job, instance, namespace, le, operation)) > 5'
       for: 5m
       labels:
         severity: warning
@@ -51,10 +59,11 @@ groups:
         summary: Jaeger slow storage operations{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} storage p99 latency for {{ $labels.operation }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Filters on http_route="/api/traces" (the trace search endpoint). The http_server_request_duration_seconds
-    # metric is emitted by the otelhttp middleware used by the Jaeger query service.
+    # Filters on the trace search endpoints. The metric is emitted by the otelhttp middleware used by the Jaeger query service.
+    # For Jaeger >= v2.18.0 (2026-05-13), which renamed http_server_request_duration_seconds to http_server_request_duration.
+    # Jaeger v2.21.0 (2026-09-14) removed the /api/traces search route in favor of /api/v3/traces and /api/v3/trace-summaries.
     - alert: JaegerQueryServiceHighErrorRate
-      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 0'
+      expr: '100 * sum(rate(http_server_request_duration_count{http_route=~"/api/traces|/api/v3/traces|/api/v3/trace-summaries",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_count{http_route=~"/api/traces|/api/v3/traces|/api/v3/trace-summaries"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_count{http_route=~"/api/traces|/api/v3/traces|/api/v3/trace-summaries"}[1m])) by (job, instance, namespace) > 0'
       for: 5m
       labels:
         severity: warning
@@ -62,9 +71,24 @@ groups:
         summary: Jaeger query service high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger query service on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Threshold of 2s is a rough default. Adjust based on your storage backend and data volume.
+    # Filters on http_route="/api/traces" (the trace search endpoint). The metric is emitted by the otelhttp middleware
+    # used by the Jaeger query service.
+    # For Jaeger < v2.18.0. Jaeger v2.18.0 (2026-05-13) renamed http_server_request_duration_seconds to http_server_request_duration.
+    - alert: JaegerQueryServiceHighErrorRate(<V2.18)
+      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/traces"}[1m])) by (job, instance, namespace) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Jaeger query service high error rate (< v2.18){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Jaeger query service on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Threshold of 5s is a rough default. Adjust based on your storage backend and data volume.
+    # The first histogram bucket ends at 5s, so a p99 under 5s always reads 4.95s: a lower threshold would always fire.
+    # Jaeger < v2.18.0 uses http_server_request_duration_seconds. Jaeger v2.18.0 (2026-05-13) renamed it to http_server_request_duration.
+    # Jaeger v2.21.0 (2026-09-14) removed the /api/traces search route in favor of /api/v3/traces and /api/v3/trace-summaries.
     - alert: JaegerQueryServiceSlowResponses
-      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces"}[5m])) by (job, instance, namespace, le)) > 2'
+      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route=~"/api/traces|/api/v3/traces|/api/v3/trace-summaries"}[5m])) by (job, instance, namespace, le)) > 5 or histogram_quantile(0.99, sum(rate(http_server_request_duration_bucket{http_route=~"/api/traces|/api/v3/traces|/api/v3/trace-summaries"}[5m])) by (job, instance, namespace, le)) > 5'
       for: 5m
       labels:
         severity: warning
@@ -72,10 +96,13 @@ groups:
         summary: Jaeger query service slow responses{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger query service on {{ $labels.instance }} p99 response latency is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Single trace retrieval (/api/traces/{traceID}) can be slower than search, especially for large traces.
+    # Single trace retrieval can be slower than search, especially for large traces.
     # Threshold of 5s is a rough default.
+    # The first histogram bucket ends at 5s, so a p99 under 5s always reads 4.95s: a lower threshold would always fire.
+    # Jaeger < v2.18.0 uses http_server_request_duration_seconds. Jaeger v2.18.0 (2026-05-13) renamed it to http_server_request_duration.
+    # Jaeger serves both routes: /api/traces/{traceID} and /api/v3/traces/{trace_id}.
     - alert: JaegerSlowSingleTraceRetrieval
-      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route="/api/traces/{traceID}"}[5m])) by (job, instance, namespace, le)) > 5'
+      expr: 'histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{http_route=~"/api/traces/{traceID}|/api/v3/traces/{trace_id}"}[5m])) by (job, instance, namespace, le)) > 5 or histogram_quantile(0.99, sum(rate(http_server_request_duration_bucket{http_route=~"/api/traces/{traceID}|/api/v3/traces/{trace_id}"}[5m])) by (job, instance, namespace, le)) > 5'
       for: 5m
       labels:
         severity: warning
@@ -83,13 +110,27 @@ groups:
         summary: Jaeger slow single trace retrieval{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} p99 latency for single trace retrieval is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Errors on /api/services indicate the storage backend cannot return the list of instrumented services,
+    # Errors on the services endpoint indicate the storage backend cannot return the list of instrumented services,
     # which breaks the Jaeger UI service selector.
+    # For Jaeger >= v2.18.0 (2026-05-13), which renamed http_server_request_duration_seconds to http_server_request_duration.
+    # Jaeger v2.21.0 (2026-09-14) removed /api/services in favor of /api/v3/services.
     - alert: JaegerServiceDiscoveryErrors
-      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 0'
+      expr: '100 * sum(rate(http_server_request_duration_count{http_route=~"/api/services|/api/v3/services",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_count{http_route=~"/api/services|/api/v3/services"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_count{http_route=~"/api/services|/api/v3/services"}[1m])) by (job, instance, namespace) > 0'
       for: 5m
       labels:
         severity: warning
       annotations:
         summary: Jaeger service discovery errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Jaeger on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors on the services endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Errors on the services endpoint indicate the storage backend cannot return the list of instrumented services,
+    # which breaks the Jaeger UI service selector.
+    # For Jaeger < v2.18.0. Jaeger v2.18.0 (2026-05-13) renamed http_server_request_duration_seconds to http_server_request_duration.
+    - alert: JaegerServiceDiscoveryErrors(<V2.18)
+      expr: '100 * sum(rate(http_server_request_duration_seconds_count{http_route="/api/services",http_response_status_code=~"5.."}[1m])) by (job, instance, namespace) / sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 1 and sum(rate(http_server_request_duration_seconds_count{http_route="/api/services"}[1m])) by (job, instance, namespace) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Jaeger service discovery errors (< v2.18){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Jaeger on {{ $labels.instance }} is returning {{ $value | humanize }}% HTTP 5xx errors on the services endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

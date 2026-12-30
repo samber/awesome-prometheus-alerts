@@ -118,6 +118,8 @@ groups:
         summary: CouchDB Replicator failed to start{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more replication tasks failed to start\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Only for CouchDB < 3.4.0. CouchDB 3.4.0 (2024-09-20) removed this statistic, with no replacement.
+    # The exporter then always reports 0, so this alert never resolves: remove it on CouchDB >= 3.4.0.
     - alert: CouchdbReplicationClusterUnstable
       expr: 'couchdb_replicator_cluster_is_stable == 0'
       for: 2m

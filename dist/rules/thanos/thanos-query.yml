@@ -64,8 +64,10 @@ groups:
         summary: Thanos Query Grpc Client Error Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Query {{$labels.job}} is failing to send {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Thanos < v0.38.0 uses thanos_query_store_apis_dns_* for the --store flag.
+    # Thanos v0.38.0 (2025-04-03) removed it: only thanos_query_endpoints_dns_* remains.
     - alert: ThanosQueryHighDNSFailures
-      expr: '(sum by (job) (rate(thanos_query_store_apis_dns_failures_total[5m])) / sum by (job) (rate(thanos_query_store_apis_dns_lookups_total[5m]))) * 100 > 1 and sum by (job) (rate(thanos_query_store_apis_dns_lookups_total[5m])) > 0'
+      expr: '(sum by (job) (rate(thanos_query_store_apis_dns_failures_total[5m])) / sum by (job) (rate(thanos_query_store_apis_dns_lookups_total[5m]))) * 100 > 1 and sum by (job) (rate(thanos_query_store_apis_dns_lookups_total[5m])) > 0 or (sum by (job) (rate(thanos_query_endpoints_dns_failures_total[5m])) / sum by (job) (rate(thanos_query_endpoints_dns_lookups_total[5m]))) * 100 > 1 and sum by (job) (rate(thanos_query_endpoints_dns_lookups_total[5m])) > 0'
       for: 15m
       labels:
         severity: warning

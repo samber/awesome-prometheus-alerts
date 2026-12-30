@@ -67,8 +67,10 @@ groups:
         description: "Too many connections (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # This query mixes old (mongodb_mongod_*) and new (mongodb_rs_*) metric names. It requires the Percona exporter to run with --compatible-mode to expose both.
+    # rs_nm is the replica set name on mongodb_rs_* metrics. Only mongodb_mongod_replset_* metrics call it set.
+    # The oplog timestamps are in seconds and mongodb_rs_members_optimeDate is in milliseconds, hence the /1000.
     - alert: MongodbReplicationHeadroom
-      expr: 'avg by (job, instance) (mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp) - avg by (job, instance) (mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) <= 0'
+      expr: 'avg by (job, instance) (mongodb_mongod_replset_oplog_head_timestamp - mongodb_mongod_replset_oplog_tail_timestamp) - avg by (job, instance) (mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, rs_nm) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 <= 0'
       for: 0m
       labels:
         severity: critical
@@ -78,8 +80,9 @@ groups:
 
     # mongodb_rs_members_optimeDate is exposed in default mode; its value is in milliseconds, hence the /1000 to compare seconds.
     # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose a ready-made lag in seconds: mongodb_mongod_replset_member_replication_lag > 30.
+    # rs_nm is the replica set name on mongodb_rs_* metrics. Only mongodb_mongod_replset_* metrics call it set.
     - alert: MongodbReplicationLag(percona)
-      expr: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, set) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
+      expr: '(mongodb_rs_members_optimeDate{member_state="PRIMARY"} - on (job, instance, rs_nm) group_right mongodb_rs_members_optimeDate{member_state="SECONDARY"}) / 1000 > 30'
       for: 0m
       labels:
         severity: warning
@@ -107,25 +110,31 @@ groups:
         summary: MongoDB cursors timeouts (Percona){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Too many cursors are timing out ({{ $value }} in the last minute)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 50 is a rough default relative to MongoDB's default 128 concurrent read transactions; adjust based on your configured wiredTigerConcurrentReadTransactions and workload concurrency.
+    # The label is txn_rw. The exporter source also defines txn_rw_type, but never sets it on this metric.
+    # MongoDB < 7.0 has a fixed pool of 128 tickets. Since MongoDB 7.0 (2023-08-15) the pool is resized at runtime and can hold 4 tickets,
+    # so the rule compares a percentage and not a number of tickets.
+    # 10% is a rough default. Adjust based on your workload.
     - alert: MongodbWiredtigerReadTicketsExhausted
-      expr: 'mongodb_ss_wt_concurrentTransactions_available{txn_rw_type="read"} < 50'
+      expr: '100 * mongodb_ss_wt_concurrentTransactions_available{txn_rw="read"} / (mongodb_ss_wt_concurrentTransactions_available{txn_rw="read"} + mongodb_ss_wt_concurrentTransactions_out{txn_rw="read"}) < 10'
       for: 2m
       labels:
         severity: warning
       annotations:
         summary: MongoDB WiredTiger read tickets exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "WiredTiger available read tickets on {{ $labels.instance }} have dropped to {{ $value }}, which causes read requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "WiredTiger available read tickets on {{ $labels.instance }} have dropped to {{ $value | printf \"%.0f\" }}% of the pool, which causes read requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 50 is a rough default relative to MongoDB's default 128 concurrent write transactions; adjust based on your configured wiredTigerConcurrentWriteTransactions and workload concurrency.
+    # The label is txn_rw. The exporter source also defines txn_rw_type, but never sets it on this metric.
+    # MongoDB < 7.0 has a fixed pool of 128 tickets. Since MongoDB 7.0 (2023-08-15) the pool is resized at runtime and can hold 4 tickets,
+    # so the rule compares a percentage and not a number of tickets.
+    # 10% is a rough default. Adjust based on your workload.
     - alert: MongodbWiredtigerWriteTicketsExhausted
-      expr: 'mongodb_ss_wt_concurrentTransactions_available{txn_rw_type="write"} < 50'
+      expr: '100 * mongodb_ss_wt_concurrentTransactions_available{txn_rw="write"} / (mongodb_ss_wt_concurrentTransactions_available{txn_rw="write"} + mongodb_ss_wt_concurrentTransactions_out{txn_rw="write"}) < 10'
       for: 2m
       labels:
         severity: warning
       annotations:
         summary: MongoDB WiredTiger write tickets exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "WiredTiger available write tickets on {{ $labels.instance }} have dropped to {{ $value }}, which causes write requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "WiredTiger available write tickets on {{ $labels.instance }} have dropped to {{ $value | printf \"%.0f\" }}% of the pool, which causes write requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # mongodb_ss_uptime (from serverStatus.uptime) is exposed in default mode.
     # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_instance_uptime_seconds.

@@ -158,8 +158,9 @@ groups:
         description: "HAProxy has no alive active or backup backends for {{ $labels.proxy }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10 is a rough default; blocked-request volume correlates with your exposure to scans/attacks and the false-positive rate of your security rules — adjust based on your baseline.
+    # haproxy_frontend_denied_connections_total only counts connections blocked by tcp-request connection rules, not HTTP requests.
     - alert: HaproxyFrontendSecurityBlockedRequests
-      expr: 'sum by (job, proxy) (rate(haproxy_frontend_denied_connections_total[2m])) > 10'
+      expr: 'sum by (job, proxy) (rate(haproxy_frontend_requests_denied_total[2m])) > 10'
       for: 2m
       labels:
         severity: warning

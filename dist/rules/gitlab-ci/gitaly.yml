@@ -6,6 +6,8 @@ groups:
   rules:
 
     # Brief throttling spikes are normal. Threshold of 0.1s/s (10% of CPU time throttled) filters out transient noise.
+    # Only for GitLab < 18.11. GitLab 18.11 (2026-04-16) removed this metric, with no replacement in Gitaly.
+    # On later versions, use container_cpu_cfs_throttled_seconds_total from cAdvisor.
     - alert: GitlabGitalyCpuThrottled
       expr: 'rate(gitaly_cgroup_cpu_cfs_throttled_seconds_total[5m]) > 0.1'
       for: 5m

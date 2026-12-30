@@ -88,8 +88,9 @@ groups:
         summary: Thanos Rule High Rule Evaluation Warnings{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Rule {{$labels.instance}} has high number of evaluation warnings ({{ $value | humanize }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # rule_group identifies each rule group. Without it, one healthy group hides the stuck ones.
     - alert: ThanosRuleNoEvaluationFor10Intervals
-      expr: 'time() -  max by (job, instance, group) (prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*thanos-rule.*"})>10 * max by (job, instance, group) (prometheus_rule_group_interval_seconds{job=~".*thanos-rule.*"})'
+      expr: 'time() -  max by (job, instance, rule_group) (prometheus_rule_group_last_evaluation_timestamp_seconds{job=~".*thanos-rule.*"})>10 * max by (job, instance, rule_group) (prometheus_rule_group_interval_seconds{job=~".*thanos-rule.*"})'
       for: 5m
       labels:
         severity: info

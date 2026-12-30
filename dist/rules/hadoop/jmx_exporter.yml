@@ -89,8 +89,9 @@ groups:
         summary: Hadoop Resource Manager Memory High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop ResourceManager is approaching its memory limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Both metrics are in MB and come from the JvmMetrics bean, which the HBase Master exposes too.
     - alert: HadoopHbaseRegionServerHeapLow
-      expr: 'hadoop_hbase_region_server_heap_bytes / hadoop_hbase_region_server_max_heap_bytes > 0.8 and hadoop_hbase_region_server_max_heap_bytes > 0'
+      expr: 'hadoop_hbase_memheapusedm / hadoop_hbase_memheapmaxm > 0.8 and hadoop_hbase_memheapmaxm > 0'
       for: 10m
       labels:
         severity: warning
@@ -116,8 +117,10 @@ groups:
         summary: Hadoop HDFS Disk Space Low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Available HDFS disk space is running low.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Only the MapReduce ApplicationMaster of each job exposes these metrics.
+    # Load the JMX agent in it through yarn.app.mapreduce.am.command-opts.
     - alert: HadoopMapReduceTaskFailures
-      expr: 'increase(hadoop_mapreduce_task_failures_total[1h]) > 100'
+      expr: 'increase(hadoop_mrappmaster_mapsfailed[1h]) + increase(hadoop_mrappmaster_reducesfailed[1h]) > 100'
       for: 10m
       labels:
         severity: critical
@@ -136,18 +139,10 @@ groups:
         summary: Hadoop Data Node Out Of Service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The Hadoop DataNode is not sending heartbeats.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    - alert: HadoopYarnContainerAllocationFailures
-      expr: 'increase(hadoop_yarn_container_allocation_failures_total[1h]) > 10'
-      for: 10m
-      labels:
-        severity: warning
-      annotations:
-        summary: Hadoop YARN Container Allocation Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "There is a significant number of YARN container allocation failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
-
     # 5000 is a rough default; region count scales with your cluster size and data volume — adjust based on your workload.
+    # Each RegionServer reports its own regions, hence the sum.
     - alert: HadoopHbaseRegionCountHigh
-      expr: 'hadoop_hbase_region_count > 5000'
+      expr: 'sum by (job) (hadoop_hbase_regioncount) > 5000'
       for: 15m
       labels:
         severity: warning
@@ -155,9 +150,10 @@ groups:
         summary: Hadoop HBase Region Count High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The HBase cluster has an unusually high number of regions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 0.5s threshold is a rough default; acceptable write latency depends on your storage backend and write workload — adjust based on your baseline.
+    # This metric is the 99th percentile of Put operations on a RegionServer, in milliseconds.
+    # 500ms threshold is a rough default. Adjust based on your storage backend and write workload.
     - alert: HadoopHbaseWriteRequestsLatencyHigh
-      expr: 'hadoop_hbase_write_requests_latency_seconds > 0.5'
+      expr: 'hadoop_hbase_put_99th_percentile > 500'
       for: 10m
       labels:
         severity: warning

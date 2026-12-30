@@ -96,8 +96,9 @@ groups:
         description: "Spinnaker API 5xx error rate is {{ $value | humanizePercentage }} on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 0.05/s is a rough default; throttling volume correlates with your configured rate limit and client request volume — adjust based on your workload.
+    # Gate names this counter rateLimit.throttling, and Micrometer exports it as rateLimit_throttling_total.
     - alert: SpinnakerApiRateLimitThrottling
-      expr: 'rate(rateLimitThrottling_total[5m]) > 0.05'
+      expr: 'rate(rateLimit_throttling_total[5m]) > 0.05'
       for: 2m
       labels:
         severity: warning
@@ -115,13 +116,15 @@ groups:
         summary: Spinnaker Clouddriver high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Clouddriver 5xx error rate is {{ $value | humanizePercentage }} on {{ $labels.instance }}. Cloud operations may be failing.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # This metric is specific to AWS cloud providers in Clouddriver.
+    # This metric is specific to AWS cloud providers in Clouddriver. It is a counter of the time spent waiting, in milliseconds.
+    # Spinnaker < 2026.3.0 uses amazonClientProvider_rateLimitDelayMillis_total.
+    # Spinnaker 2026.3.0 (2026-09-07) removed the AWS SDK v1, and only exposes amazonClientProvider_v2_rateLimitDelayMillis_total.
     # The 1000ms threshold is a rough default. Adjust based on your AWS usage patterns.
     - alert: SpinnakerAwsRateLimiting
-      expr: 'amazonClientProvider_rateLimitDelayMil > 1000'
+      expr: 'increase(amazonClientProvider_rateLimitDelayMillis_total[5m]) > 1000 or increase(amazonClientProvider_v2_rateLimitDelayMillis_total[5m]) > 1000'
       for: 5m
       labels:
         severity: warning
       annotations:
         summary: Spinnaker AWS rate limiting{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Clouddriver is being rate-limited by AWS on {{ $labels.instance }} ({{ $value }}ms delay). Cloud operations will be slower.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Clouddriver is being rate-limited by AWS on {{ $labels.instance }} ({{ $value | printf \"%.0f\" }}ms of delay in the last 5 minutes). Cloud operations will be slower.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

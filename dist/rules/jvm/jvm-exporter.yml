@@ -36,10 +36,10 @@ groups:
         summary: JVM non-heap memory filling up{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "JVM non-heap memory (metaspace/code cache) is filling up (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # This regex matches CMS, G1, and Parallel collector names. It will not match ZGC or Shenandoah cycle names.
-    # Adjust the gc label filter if you use a different collector.
+    # The names are those of the G1, Parallel, Serial and CMS collectors, in this order. JDK 14 (2020-03-17) removed CMS.
+    # ZGC and Shenandoah are not matched. Adjust the gc label filter if you use a different collector.
     - alert: JvmOldGenGcFrequency
-      expr: 'rate(jvm_gc_collection_seconds_count{gc=~".*old.*|.*major.*"}[5m]) > 0.3'
+      expr: 'rate(jvm_gc_collection_seconds_count{gc=~"G1 Old Generation|PS MarkSweep|MarkSweepCompact|ConcurrentMarkSweep"}[5m]) > 0.3'
       for: 5m
       labels:
         severity: warning

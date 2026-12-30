@@ -5,24 +5,27 @@ groups:
   
   rules:
 
+    # status_code is -1 when Promtail gets no answer from Loki, for example when the connection is refused.
+    # host is the Loki address that Promtail pushes to. These metrics have no route label.
     - alert: PromtailRequestErrors
-      expr: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|failed"}[1m])) by (job, instance, namespace, route) / sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, route) > 0'
+      expr: '100 * sum(rate(promtail_request_duration_seconds_count{status_code=~"5..|-1"}[1m])) by (job, instance, namespace, host) / sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, host) > 10 and sum(rate(promtail_request_duration_seconds_count[1m])) by (job, instance, namespace, host) > 0'
       for: 5m
       labels:
         severity: critical
       annotations:
         summary: Promtail request errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "The {{ $labels.job }} {{ $labels.host }} is experiencing {{ printf \"%.2f\" $value }}% errors.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 1s p99 latency threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
+    # 1s p99 latency threshold is a rough default. Adjust based on your Loki deployment and your SLO.
+    # host is the Loki address that Promtail pushes to. These metrics have no route label.
     - alert: PromtailRequestLatency
-      expr: 'histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (job, namespace, route, le)) > 1'
+      expr: 'histogram_quantile(0.99, sum(rate(promtail_request_duration_seconds_bucket[5m])) by (job, namespace, host, le)) > 1'
       for: 5m
       labels:
         severity: critical
       annotations:
         summary: Promtail request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "The {{ $labels.job }} {{ $labels.route }} is experiencing {{ printf \"%.2f\" $value }}s 99th percentile latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "The {{ $labels.job }} {{ $labels.host }} is experiencing {{ printf \"%.2f\" $value }}s 99th percentile latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: PromtailFileNotBeingTailed
       expr: 'promtail_file_bytes_total unless promtail_read_bytes_total'

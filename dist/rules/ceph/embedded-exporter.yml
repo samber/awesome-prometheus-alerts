@@ -142,8 +142,9 @@ groups:
         summary: Ceph daemon crash detected{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more Ceph daemons (OSD, mon, mgr, mds...) have crashed recently and the crash has not been acknowledged. Investigate and archive with 'ceph crash archive <id>'.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The Ceph documentation calls the last check MDS_HEALTH_READ_ONLY, but the cluster reports MDS_READ_ONLY.
     - alert: CephMdsUnhealthy
-      expr: 'ceph_health_detail{name=~"MDS_DAMAGE|MDS_ALL_DOWN|FS_DEGRADED|FS_WITH_FAILED_MDS|MDS_HEALTH_READ_ONLY"} == 1'
+      expr: 'ceph_health_detail{name=~"MDS_DAMAGE|MDS_ALL_DOWN|FS_DEGRADED|FS_WITH_FAILED_MDS|MDS_READ_ONLY"} == 1'
       for: 1m
       labels:
         severity: critical
