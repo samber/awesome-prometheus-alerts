@@ -1,10 +1,12 @@
 # CLAUDE.md — Website
 
+Project overview: `../CLAUDE.md`.
+
 The Astro + TypeScript static site that renders `../_data/rules.yml` into browsable,
 copy-pasteable Prometheus alert pages and per-exporter downloadable rule files.
 
 For the rule data model and authoring conventions (`_data/rules.yml`, PromQL/query validation,
-review pitfalls), see the repository-root `../CLAUDE.md`. This file covers only the site.
+review pitfalls), see `../_data/CLAUDE.md`. This file covers only the site.
 
 ## Architecture
 
@@ -40,5 +42,5 @@ npm run check   # astro check (type-checks .astro/.ts)
 ```
 
 These lint only the `site/` TypeScript/Astro code. `../_data/rules.yml` — the file most
-contributions edit — has no linter or schema (its conventions live in the root `CLAUDE.md`),
+contributions edit — has no linter or schema (its conventions live in `../_data/CLAUDE.md`),
 so those are enforced only by review.
