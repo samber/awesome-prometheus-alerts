@@ -47,6 +47,10 @@ in the order of their exporters in `_data/rules.yml`:
   and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
   `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
   `pg_replication_is_replica` and `pg_settings_*` have only the target labels.
+- [Patroni 5.0.0](https://pypi.org/project/patroni/5.0.0/) `patroni/api.py`, `do_GET_metrics` (line 595):
+  every series carries `scope` (the cluster) and `name` (the member), and each member reports only itself.
+  Patroni 3.x serves both `patroni_primary` and `patroni_master`. While PostgreSQL is stopped,
+  `patroni_xlog_replayed_location` reads 0 and `patroni_replica` can stay 1.
 - [prometheus-pgbouncer-exporter 2.1.2 collector.py](https://github.com/spreaker/prometheus-pgbouncer-exporter/blob/2.1.2/prometheus_pgbouncer_exporter/collector.py):
   `pgbouncer_pools_*` has one series per `database` and `user`, `pgbouncer_config_max_client_conn`
   one per PgBouncer without those labels.
