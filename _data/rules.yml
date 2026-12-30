@@ -1784,6 +1784,8 @@ groups:
           - name: Embedded exporter (Patroni >= 2.1.0)
             slug: embedded-exporter-patroni
             doc_url: https://patroni.readthedocs.io/en/latest/rest_api.html?highlight=prometheus#monitoring-endpoint
+            comments: |
+              Metrics carry no Citus group label, and every Citus group shares one scope. Give each group its own job.
             rules:
               #
               # Availability
@@ -1796,6 +1798,116 @@ groups:
                 comments: |
                   1m delay allows a restart without triggering an alert.
                   Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
+              - name: Patroni multiple leaders
+                description: 'Cluster {{ $labels.scope }} has {{ $value | printf "%.0f" }} members reporting themselves as leader (split-brain).'
+                query: 'count by (job, scope) (max by (job, scope, name) ({__name__=~"patroni_primary|patroni_master"}) == 1 or max by (job, scope, name) (patroni_standby_leader) == 1) > 1'
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay covers a switchover, where the old leader may still report 1 until its next scrape.
+                  Patroni 3.x exposes both patroni_primary and patroni_master, so the inner max counts each member once.
+              - name: Patroni PostgreSQL down
+                description: 'PostgreSQL managed by Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} is not running (instance {{ $labels.instance }}).'
+                query: "patroni_postgres_running == 0"
+                severity: critical
+                for: 1m
+                comments: |
+                  1m delay allows a restart without triggering an alert.
+              - name: Patroni PostgreSQL flapping
+                description: 'PostgreSQL managed by Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} restarted or went down repeatedly in the last 10 minutes.'
+                query: "changes(patroni_postmaster_start_time[10m]) >= 4"
+                severity: critical
+                comments: |
+                  Catches a crash-looping PostgreSQL, which the down rule misses because each successful scrape resets its for: timer.
+                  The postmaster start time also changes on restarts faster than the scrape interval, which patroni_postgres_running does not see.
+              - name: Patroni member missing
+                description: 'Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} was scraped in the last day but no longer is.'
+                query: "group by (job, scope, name) (present_over_time(patroni_postgres_running[1d])) unless on (job, scope, name) group by (job, scope, name) (patroni_postgres_running)"
+                severity: critical
+                for: 5m
+                comments: |
+                  A dead Patroni process exposes nothing, so members are compared with those seen over the last day.
+                  The alert resolves itself once the member has been gone longer than the [1d] window, for example after a scale-down.
+              - name: Patroni DCS unreachable
+                description: 'Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} has not reached the DCS for {{ $value | humanizeDuration }}.'
+                query: "time() - patroni_dcs_last_seen > 60"
+                severity: critical
+                for: 1m
+                comments: |
+                  Requires Patroni 2.1.2 (released 2021-12-03).
+                  Keep the threshold above the ttl of your DCS configuration, 30s by default.
+              - name: Patroni no healthy replica
+                description: 'Cluster {{ $labels.scope }} has no streaming replica, so a failover has no up-to-date candidate.'
+                query: "max by (job, scope) (patroni_replica * patroni_postgres_streaming) == 0"
+                severity: warning
+                for: 5m
+                comments: |
+                  Requires Patroni 3.0.4 (released 2023-07-13).
+                  Single-member clusters always match: exclude them.
+              - name: Patroni synchronous standby lost
+                description: 'Cluster {{ $labels.scope }} had a synchronous standby in the last day and has none now.'
+                query: "(max by (job, scope) (max_over_time(patroni_sync_standby[1d])) == 1 and on (job, scope) max by (job, scope) (patroni_sync_standby) == 0) or (max by (job, scope) (max_over_time(patroni_quorum_standby[1d])) == 1 and on (job, scope) max by (job, scope) (patroni_quorum_standby) == 0)"
+                severity: warning
+                for: 5m
+                comments: |
+                  Requires Patroni 3.0.2 (released 2023-03-24), and 4.0.0 (released 2024-08-29) for quorum commit.
+                  Also fires for up to 1 day after you disable synchronous mode on purpose.
+                  With synchronous_mode_strict, writes block while there is no synchronous standby: consider severity critical.
+              - name: Patroni leader changed
+                description: 'Patroni member {{ $labels.name }} became the leader of cluster {{ $labels.scope }} (failover or switchover).'
+                query: "(changes(patroni_primary[10m]) > 0 and patroni_primary == 1) or (changes(patroni_master[10m]) > 0 and patroni_master == 1)"
+                severity: warning
+                comments: |
+                  Patroni before 3.0.0 only exposes patroni_master. Patroni 4.0.0 (released 2024-08-29) removed it in favor of patroni_primary.
+              - name: Patroni automatic failover paused
+                description: 'Cluster {{ $labels.scope }} has been in maintenance mode for more than 1 hour, so automatic failover is disabled.'
+                query: "max by (job, scope) (patroni_is_paused) == 1"
+                severity: warning
+                for: 1h
+                comments: |
+                  Requires Patroni 2.1.3 (released 2022-02-18).
+                  1h is a rough default. Raise it to the length of your longest maintenance window.
+              #
+              # Performance and errors (RED)
+              #
+              - name: Patroni replica not streaming
+                description: 'Replica {{ $labels.name }} of cluster {{ $labels.scope }} is not streaming from its upstream.'
+                query: "patroni_postgres_streaming == 0 and patroni_replica == 1"
+                severity: warning
+                for: 5m
+                comments: |
+                  Requires Patroni 3.0.4 (released 2023-07-13).
+                  Also fires for a replica that only replays the WAL archive.
+              - name: Patroni replication lag
+                description: 'Replica {{ $labels.name }} of cluster {{ $labels.scope }} is {{ $value | humanize1024 }}B of WAL behind the leader.'
+                query: "max by (job, scope) (patroni_xlog_location) - on (job, scope) group_right () (patroni_xlog_replayed_location > 0 and patroni_replica == 1) > 100 * 1024 * 1024"
+                severity: warning
+                for: 5m
+                comments: |
+                  Threshold of 100MiB is arbitrary. Adjust it to your write volume and recovery point objective.
+              - name: Patroni WAL replay paused
+                description: 'WAL replay is paused on {{ $labels.name }} of cluster {{ $labels.scope }}, so the replica falls behind.'
+                query: "patroni_xlog_paused == 1"
+                severity: warning
+                for: 15m
+                comments: |
+                  15m is a rough default. Raise it if your backup tool pauses replay for longer.
+              #
+              # Info, security, and config
+              #
+              - name: Patroni REST API certificate expiring
+                description: 'The REST API certificate of Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} expires in {{ $value | humanizeDuration }}.'
+                query: "patroni_restapi_certificate_expiry - time() < 14 * 86400"
+                severity: warning
+                comments: |
+                  Requires Patroni 5.0.0 (released 2026-12-16) with the REST API served over HTTPS.
+              - name: Patroni pending restart
+                description: 'PostgreSQL on Patroni member {{ $labels.name }} of cluster {{ $labels.scope }} needs a restart to apply a configuration change.'
+                query: "patroni_pending_restart == 1"
+                severity: info
+                for: 15m
+                comments: |
+                  Requires Patroni 2.1.3 (released 2022-02-18).
 
       - name: PGBouncer
         logo: /images/services/pgbouncer.svg

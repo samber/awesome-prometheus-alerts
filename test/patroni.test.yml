@@ -1,0 +1,83 @@
+# Patroni states that the fixture stack cannot produce, or produces only by hand.
+rule_files:
+- rules/patroni/embedded-exporter-patroni.yml
+evaluation_interval: 1m
+tests:
+- name: split brain on Patroni 3.x, next to a healthy cluster reusing the same member names
+  interval: 1m
+  input_series:
+  - series: patroni_primary{instance="a:8008",job="patroni",scope="healthy",name="pg-a"}
+    values: 1x10
+  - series: patroni_master{instance="a:8008",job="patroni",scope="healthy",name="pg-a"}
+    values: 1x10
+  - series: patroni_primary{instance="b:8008",job="patroni",scope="healthy",name="pg-b"}
+    values: 0x10
+  - series: patroni_master{instance="b:8008",job="patroni",scope="healthy",name="pg-b"}
+    values: 0x10
+  - series: patroni_primary{instance="c:8008",job="patroni",scope="broken",name="pg-a"}
+    values: 1x10
+  - series: patroni_master{instance="c:8008",job="patroni",scope="broken",name="pg-a"}
+    values: 1x10
+  - series: patroni_primary{instance="d:8008",job="patroni",scope="broken",name="pg-b"}
+    values: 1x10
+  - series: patroni_master{instance="d:8008",job="patroni",scope="broken",name="pg-b"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: PatroniMultipleLeaders
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: patroni
+        scope: broken
+      exp_annotations:
+        summary: Patroni multiple leaders
+        description: "Cluster broken has 2 members reporting themselves as leader (split-brain).\n  VALUE = 2\n  LABELS = map[job:patroni scope:broken]"
+
+- name: replication lag skips a member whose PostgreSQL is down
+  interval: 1m
+  input_series:
+  - series: patroni_xlog_location{instance="a:8008",job="patroni",scope="main",name="pg-a"}
+    values: 524288000x10
+  - series: patroni_xlog_replayed_location{instance="b:8008",job="patroni",scope="main",name="pg-b"}
+    values: 104857600x10
+  - series: patroni_replica{instance="b:8008",job="patroni",scope="main",name="pg-b"}
+    values: 1x10
+  # Patroni reports a replayed location of 0 while PostgreSQL is stopped.
+  - series: patroni_xlog_replayed_location{instance="c:8008",job="patroni",scope="main",name="pg-c"}
+    values: 0x10
+  - series: patroni_replica{instance="c:8008",job="patroni",scope="main",name="pg-c"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: PatroniReplicationLag
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: b:8008
+        job: patroni
+        scope: main
+        name: pg-b
+      exp_annotations:
+        summary: Patroni replication lag (instance b:8008)
+        description: "Replica pg-b of cluster main is 400MiB of WAL behind the leader.\n  VALUE = 4.194304e+08\n  LABELS = map[instance:b:8008 job:patroni name:pg-b scope:main]"
+
+- name: one member disappears, another cluster reusing its name stays up
+  interval: 1m
+  input_series:
+  - series: patroni_postgres_running{instance="a:8008",job="patroni",scope="one",name="pg-a"}
+    values: 1x20
+  - series: patroni_postgres_running{instance="b:8008",job="patroni",scope="two",name="pg-a"}
+    values: 1x5 stale
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: PatroniMemberMissing
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: patroni
+        scope: two
+        name: pg-a
+      exp_annotations:
+        summary: Patroni member missing
+        description: "Patroni member pg-a of cluster two was scraped in the last day but no longer is.\n  VALUE = 1\n  LABELS = map[job:patroni name:pg-a scope:two]"
