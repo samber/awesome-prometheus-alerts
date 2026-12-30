@@ -1,0 +1,26 @@
+# cloudwatch_exporter converts UnHealthyHostCount to un_healthy_host_count.
+rule_files:
+- rules/aws-cloudwatch/prometheus-cloudwatch-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one target group has 2 unhealthy targets, the other none
+  interval: 1m
+  input_series:
+  - series: aws_applicationelb_un_healthy_host_count_average{instance="cloudwatch:9106",job="cloudwatch",exported_job="aws_applicationelb",load_balancer="app/web/1",target_group="targetgroup/api/1"}
+    values: 2x30
+  - series: aws_applicationelb_un_healthy_host_count_average{instance="cloudwatch:9106",job="cloudwatch",exported_job="aws_applicationelb",load_balancer="app/web/1",target_group="targetgroup/static/2"}
+    values: 0x30
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: AwsAlbUnhealthyTargets
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: cloudwatch:9106
+        job: cloudwatch
+        exported_job: aws_applicationelb
+        load_balancer: app/web/1
+        target_group: targetgroup/api/1
+      exp_annotations:
+        summary: AWS ALB unhealthy targets (instance cloudwatch:9106)
+        description: "ALB app/web/1 has 2 unhealthy target(s) in target group targetgroup/api/1.\n  VALUE = 2\n  LABELS = map[__name__:aws_applicationelb_un_healthy_host_count_average exported_job:aws_applicationelb instance:cloudwatch:9106 job:cloudwatch load_balancer:app/web/1 target_group:targetgroup/api/1]"

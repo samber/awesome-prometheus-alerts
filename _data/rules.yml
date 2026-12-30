@@ -7737,9 +7737,10 @@ groups:
               #
               # Performance and errors (RED)
               #
+              # un_healthy is not a typo: the exporter puts an underscore between a lowercase letter and a capital, as in UnHealthyHostCount.
               - name: AWS ALB unhealthy targets
                 description: "ALB {{ $labels.load_balancer }} has {{ $value }} unhealthy target(s) in target group {{ $labels.target_group }}."
-                query: "aws_applicationelb_unhealthy_host_count_average offset 10m > 0"
+                query: "aws_applicationelb_un_healthy_host_count_average offset 10m > 0"
                 severity: critical
                 for: 5m
                 comments: Requires ApplicationELB UnHealthyHostCount metric.
