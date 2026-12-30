@@ -5056,7 +5056,6 @@ groups:
                 severity: warning
                 for: 15m
 
-              # Alert rule for high YARN container allocation failures
               - name: Hadoop HBase Region Server Heap Low
                 description: "HBase Region Servers are running low on heap space."
                 query: hadoop_hbase_memheapusedm / hadoop_hbase_memheapmaxm > 0.8 and hadoop_hbase_memheapmaxm > 0
@@ -5100,16 +5099,6 @@ groups:
                 comments: |
                   Decommissioned dead DataNodes are subtracted, so a planned decommission does not fire forever.
                   The FSNamesystemState bean is pinned because NumDeadDataNodes is also exposed by the FSNamesystem bean.
-
-              # Alert rule for low HDFS disk space
-              - name: Hadoop YARN Container Allocation Failures
-                description: "There is a significant number of YARN container allocation failures."
-                query: increase(hadoop_yarn_container_allocation_failures_total[1h]) > 10
-                severity: warning
-                for: 10m
-                comments: |
-                  No daemon of Hadoop 3.5.0 exposes this metric or an equivalent one, so this alert does not fire on a standard setup.
-                  The closest metric is hadoop_nodemanager_containersfailed, which counts containers that failed after their allocation.
 
               # Alert rule for excessive HBase region server region count
               - name: Hadoop HBase Region Count High
