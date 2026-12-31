@@ -4,7 +4,7 @@ name: gitlab-ci-workhorse
 # First boot takes several minutes and about 4 GB of RAM.
 services:
   gitlab:
-    image: gitlab/gitlab-ce:19.7.0-ce.0
+    image: gitlab/gitlab-ce:latest
     shm_size: 256m
     environment:
       GITLAB_POST_RECONFIGURE_SCRIPT: /bin/bash /fixture/seed.sh

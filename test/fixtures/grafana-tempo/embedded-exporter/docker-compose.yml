@@ -5,6 +5,7 @@ name: grafana-tempo-embedded-exporter
 # (local block storage) through the volume of the distributor.
 services:
   distributor:
+    # `latest` lags behind the newest release: pin it.
     image: grafana/tempo:3.1.2
     command: ["-target=distributor", "-config.file=/etc/tempo/config.yaml"]
     volumes:
@@ -106,7 +107,7 @@ services:
     restart: on-failure
 
   kafka:
-    image: apache/kafka-native:4.1.1
+    image: apache/kafka-native:latest
     environment:
       KAFKA_NODE_ID: "1"
       KAFKA_PROCESS_ROLES: broker,controller
@@ -118,10 +119,10 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
 
   memcached:
-    image: memcached:1.6.39
+    image: memcached:latest
 
   traffic:
-    image: busybox:1.37
+    image: busybox:latest
     volumes:
       - ./traffic.sh:/traffic.sh:ro
     command: ["sh", "/traffic.sh"]

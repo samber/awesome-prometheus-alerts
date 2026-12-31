@@ -2,7 +2,7 @@ name: meilisearch-embedded-exporter
 
 services:
   meilisearch:
-    image: getmeili/meilisearch:v1.60.2
+    image: getmeili/meilisearch:latest
     environment:
       # No master key: the development environment then serves /metrics without an API key.
       # /metrics is behind an experimental feature.
@@ -13,7 +13,7 @@ services:
 
   # Indexes one document and searches it.
   seed:
-    image: getmeili/meilisearch:v1.60.2
+    image: getmeili/meilisearch:latest
     volumes:
       - ./seed.sh:/seed.sh:ro
     entrypoint: ["sh", "/seed.sh"]

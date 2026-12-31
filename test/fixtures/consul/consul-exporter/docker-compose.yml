@@ -3,7 +3,7 @@ name: consul-consul-exporter
 # Three servers: the raft peer rule fires below 3, so a healthy cluster has 3.
 services:
   consul-1:
-    image: hashicorp/consul:2.1.1
+    image: hashicorp/consul:latest
     command: agent -server -bootstrap-expect=3 -node=consul-1 -retry-join=consul-2 -client=0.0.0.0 -config-file=/fixture/service.json
     environment:
       CONSUL_BIND_INTERFACE: eth0
@@ -12,21 +12,21 @@ services:
     restart: on-failure
 
   consul-2:
-    image: hashicorp/consul:2.1.1
+    image: hashicorp/consul:latest
     command: agent -server -bootstrap-expect=3 -node=consul-2 -retry-join=consul-1
     environment:
       CONSUL_BIND_INTERFACE: eth0
     restart: on-failure
 
   consul-3:
-    image: hashicorp/consul:2.1.1
+    image: hashicorp/consul:latest
     command: agent -server -bootstrap-expect=3 -node=consul-3 -retry-join=consul-1
     environment:
       CONSUL_BIND_INTERFACE: eth0
     restart: on-failure
 
   exporter:
-    image: prom/consul-exporter:v0.13.0
+    image: prom/consul-exporter:latest
     command: ["--consul.server=consul-1:8500"]
     ports:
       - "127.0.0.1:20630:9107"

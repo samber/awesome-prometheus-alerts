@@ -2,7 +2,7 @@ name: postgresql-postgres-exporter
 
 services:
   primary:
-    image: postgres:19.0
+    image: postgres:latest
     environment:
       POSTGRES_PASSWORD: fake-password
       POSTGRES_DB: app
@@ -12,7 +12,7 @@ services:
     command: ["-c", "hba_file=/etc/postgresql/pg_hba.conf"]
 
   replica:
-    image: postgres:19.0
+    image: postgres:latest
     environment:
       PGPASSWORD: fake-password
     user: postgres
@@ -24,7 +24,7 @@ services:
       - primary
 
   primary-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
     environment:
       DATA_SOURCE_NAME: "postgresql://postgres:fake-password@primary:5432/app?sslmode=disable"
     volumes:
@@ -41,7 +41,7 @@ services:
       - primary
 
   replica-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
     environment:
       DATA_SOURCE_NAME: "postgresql://postgres:fake-password@replica:5432/app?sslmode=disable"
     command:

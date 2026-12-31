@@ -2,7 +2,7 @@ name: docker-containers-google-cadvisor
 
 services:
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.62.0
+    image: ghcr.io/google/cadvisor:latest
     # cAdvisor reads the cgroups and the Docker daemon of the host: privileged and read-only mounts, as upstream documents.
     privileged: true
     volumes:
@@ -17,7 +17,7 @@ services:
 
   # A container with CPU and memory limits that hits its CPU quota: feeds the throttling and limit metrics.
   workload:
-    image: debian:trixie
+    image: debian:latest
     cpus: 0.1
     mem_limit: 64m
     command: ["sh", "-c", "while :; do :; done"]

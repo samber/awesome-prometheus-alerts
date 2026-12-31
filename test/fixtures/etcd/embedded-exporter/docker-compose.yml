@@ -3,6 +3,7 @@ name: etcd-embedded-exporter
 # Three members: the peer network metrics and the member count rules need peers.
 services:
   etcd-1:
+    # No floating tag: pin the newest release.
     image: quay.io/coreos/etcd:v3.7.5
     command:
       - etcd

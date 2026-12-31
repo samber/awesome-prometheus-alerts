@@ -3,7 +3,7 @@ name: sip-exporter-aibudaevv-sip-exporter
 services:
   # SIP server. The exporter shares its network namespace, so the metrics port is published here.
   uas:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python", "/sip.py", "uas"]
     volumes:
       - ./sip.py:/sip.py:ro
@@ -11,7 +11,7 @@ services:
       - "127.0.0.1:20820:10047"
 
   exporter:
-    image: frzq/sip-exporter:1.12.0
+    image: frzq/sip-exporter:latest
     # Loads an eBPF socket filter on an AF_PACKET socket, and checks for UID 0.
     privileged: true
     network_mode: service:uas
@@ -24,7 +24,7 @@ services:
 
   # Places calls in a loop: answered, redirected, without RTP and with one-way RTP.
   uac:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python", "/sip.py", "uac"]
     volumes:
       - ./sip.py:/sip.py:ro

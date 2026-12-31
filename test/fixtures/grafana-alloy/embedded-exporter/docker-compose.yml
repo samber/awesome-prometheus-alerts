@@ -4,7 +4,7 @@ services:
   # One Alloy with clustering enabled and an OTLP pipeline, so it exports the
   # receiver, exporter and cluster metrics.
   alloy:
-    image: grafana/alloy:v1.23.0
+    image: grafana/alloy:latest
     command:
       - "run"
       - "--server.http.listen-addr=0.0.0.0:12345"
@@ -21,7 +21,7 @@ services:
 
   # Sends one span, one metric point and one log record every second.
   traffic:
-    image: busybox:1.37
+    image: busybox:latest
     volumes:
       - ./traffic.sh:/traffic.sh:ro
     command: ["sh", "/traffic.sh"]

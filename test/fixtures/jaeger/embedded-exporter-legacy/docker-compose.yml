@@ -2,13 +2,15 @@ name: jaeger-embedded-exporter-legacy
 
 services:
   cassandra:
-    image: cassandra:4.1.10
+    # Latest of the 4.1 line.
+    image: cassandra:4.1
     environment:
       MAX_HEAP_SIZE: 512M
       HEAP_NEWSIZE: 100M
     restart: on-failure
 
   cassandra-schema:
+    # v1 backend schema: no floating tag on the 1.x line.
     image: jaegertracing/jaeger-cassandra-schema:1.76.0
     environment:
       CASSANDRA_HOST: cassandra
@@ -21,7 +23,7 @@ services:
     restart: on-failure
 
   collector:
-    image: jaegertracing/jaeger-collector:1.76.0
+    image: jaegertracing/jaeger-collector:latest
     environment:
       SPAN_STORAGE_TYPE: cassandra
       CASSANDRA_SERVERS: cassandra
@@ -33,7 +35,7 @@ services:
     restart: on-failure
 
   query:
-    image: jaegertracing/jaeger-query:1.76.0
+    image: jaegertracing/jaeger-query:latest
     environment:
       SPAN_STORAGE_TYPE: cassandra
       CASSANDRA_SERVERS: cassandra
@@ -46,7 +48,7 @@ services:
 
   # last release of the agent, deprecated in 1.35
   agent:
-    image: jaegertracing/jaeger-agent:1.62.0
+    image: jaegertracing/jaeger-agent:latest
     command: ["--reporter.grpc.host-port=collector:14250"]
     ports:
       - "127.0.0.1:21182:14271"
@@ -57,7 +59,7 @@ services:
   # The jaeger_reporter/sampler/throttler/rpc metrics come from applications using the retired
   # jaeger-client libraries, not from the Jaeger backend. These two releases still embed jaeger-client-go.
   hotrod:
-    image: jaegertracing/example-hotrod:1.35.2
+    image: jaegertracing/example-hotrod:1.35
     command: ["--metrics=prometheus", "all"]
     # the route service serves /metrics for the whole process, on 8083
     environment:
@@ -70,13 +72,14 @@ services:
     restart: on-failure
 
   old-all-in-one:
-    image: jaegertracing/all-in-one:1.35.2
+    # 1.35 still embeds jaeger-client-go.
+    image: jaegertracing/all-in-one:1.35
     ports:
       - "127.0.0.1:21184:14269"
     restart: on-failure
 
   seed:
-    image: python:3.13-bookworm
+    image: python:latest
     command: ["python", "-u", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro

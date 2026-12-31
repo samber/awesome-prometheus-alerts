@@ -3,10 +3,10 @@ name: aws-cloudwatch-prometheus-cloudwatch-exporter
 services:
   # CloudWatch emulator.
   moto:
-    image: motoserver/moto:5.2.7
+    image: motoserver/moto:latest
 
   seed:
-    image: motoserver/moto:5.2.7
+    image: motoserver/moto:latest
     entrypoint: ["python", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro
@@ -20,7 +20,7 @@ services:
     restart: on-failure
 
   cloudwatch-exporter:
-    image: quay.io/prometheus/cloudwatch-exporter:v0.18.0
+    image: quay.io/prometheus/cloudwatch-exporter:latest
     volumes:
       - ./config.yml:/config/config.yml:ro
     environment:

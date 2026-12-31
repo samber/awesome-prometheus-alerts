@@ -2,13 +2,14 @@ name: haproxy-haproxy-exporter-v1
 
 services:
   backend:
-    image: nginx:1.29.4
+    image: nginx:latest
     volumes:
       - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
     restart: on-failure
 
   haproxy:
-    image: haproxy:1.9.16
+    # haproxy_exporter reads HAProxy 1.x: latest of that line.
+    image: haproxy:1.9
     volumes:
       - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     restart: on-failure
@@ -16,7 +17,7 @@ services:
       - backend
 
   exporter:
-    image: quay.io/prometheus/haproxy-exporter:v0.15.0
+    image: quay.io/prometheus/haproxy-exporter:latest
     command: ["--haproxy.scrape-uri=http://haproxy:8404/stats;csv"]
     ports:
       - "127.0.0.1:20450:9101"
@@ -26,7 +27,7 @@ services:
 
   # Sends requests answered with 200, 404 and 500.
   seed:
-    image: nginx:1.29.4
+    image: nginx:latest
     entrypoint:
       - bash
       - -c

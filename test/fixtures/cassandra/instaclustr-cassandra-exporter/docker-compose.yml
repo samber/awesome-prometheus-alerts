@@ -12,7 +12,8 @@ services:
 
   # Writes, deletes and reads rows: table, request and tombstone metrics.
   seed:
-    image: cassandra:4.1.12
+    # Latest of the 4.1 line.
+    image: cassandra:4.1
     volumes:
       - ./seed.cql:/seed.cql:ro
     entrypoint: ["cqlsh", "cassandra", "-f", "/seed.cql"]

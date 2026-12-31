@@ -28,7 +28,12 @@ prove query's metric and label names exist: synthetic samples of `test/*.test.ym
 
 ### Services
 
-- Pin every image to released version, latest the exporter block covers. Use last v1 release for v1 block.
+- Use `latest` for every image. Take latest version of every package, plugin and download inside a `Dockerfile`: no version pin.
+- Without usable `latest`, use closest floating tag, e.g. `netdata/netdata:stable`, `traefik:v1.7`, `haproxy:1.9`, `solr:9`, `cassandra:4.1`, `mcr.microsoft.com/mssql/server:2025-latest`.
+- For rule block covering old major line, use that line's floating tag.
+- Pin exact version only when floating tag is missing, lags behind newest release (currently `grafana/tempo`, `grafana/promtail`, `apache/hadoop`), or breaks stack (`ghcr.io/spinnaker/*:2026.4-latest` reports non-SemVer version, so Gate won't start).
+- Justify each exact pin in one-line comment above `image:` or `FROM`.
+- When release asset name carries the version, resolve latest tag at build time, as in `hadoop/jmx_exporter/Dockerfile`.
 - Prefer official, non-alpine images. Add small `Dockerfile` only when no public image exists. Set `platform: linux/amd64` when no arm64 image exists.
 - Build cluster only when rule reads metric single node never emits (replication, quorum, partitions), at smallest size emitting it.
 - Add one-shot seed container when metric appears only after activity, e.g. queued message or proxied request.
@@ -46,7 +51,7 @@ prove query's metric and label names exist: synthetic samples of `test/*.test.ym
 ### Verification
 
 1. Run `docker compose config -q`.
-2. Start stack and scrape every published port.
+2. Run `docker compose pull --ignore-buildable` and `docker compose build --pull --no-cache`: cached `latest` may be stale. Then start stack and scrape every published port.
 3. Compare scrape with queries' metric names, label names and label values, and with each `$labels.x` of descriptions.
 4. Explain each missing metric: wrong name, needs event, or needs hardware or account. Read exporter source before calling name wrong.
    Source confirmation enough for error metrics: don't inject failures. Report names of older versions as not checked.

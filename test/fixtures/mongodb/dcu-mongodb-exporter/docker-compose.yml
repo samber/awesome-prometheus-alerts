@@ -3,15 +3,15 @@ name: mongodb-dcu-mongodb-exporter
 # MongoDB 4.0: on later servers this exporter panics on the missing metrics.repl.preload of serverStatus.
 services:
   mongo-a:
-    image: mongo:4.0.28
+    image: mongo:4.0
     command: ["--replSet", "rs0", "--bind_ip_all"]
 
   mongo-b:
-    image: mongo:4.0.28
+    image: mongo:4.0
     command: ["--replSet", "rs0", "--bind_ip_all"]
 
   seed:
-    image: mongo:4.0.28
+    image: mongo:4.0
     volumes:
       - ./seed.js:/seed.js:ro
     entrypoint: ["mongo", "--host", "mongo-a", "/seed.js"]

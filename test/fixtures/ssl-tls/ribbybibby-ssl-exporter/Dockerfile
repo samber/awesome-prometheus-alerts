@@ -1,4 +1,4 @@
-FROM nginx:1.29.4 AS certs
+FROM nginx:latest AS certs
 WORKDIR /certs
 # A throwaway CA, one server certificate, and a "good" OCSP response to staple: without it
 # ssl_exporter emits no ssl_ocsp_response_status.
@@ -10,9 +10,9 @@ RUN openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Fixture CA" 
  && openssl ocsp -issuer ca.crt -cert tls.crt -reqout ocsp.req \
  && openssl ocsp -index index.txt -CA ca.crt -rsigner ca.crt -rkey ca.key -reqin ocsp.req -respout ocsp.der -ndays 3650
 
-FROM nginx:1.29.4 AS nginx
+FROM nginx:latest AS nginx
 COPY --from=certs /certs/tls.crt /certs/tls.key /certs/ocsp.der /etc/nginx/
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-FROM ribbybibby/ssl-exporter:2.4.3 AS exporter
+FROM ribbybibby/ssl-exporter:latest AS exporter
 COPY --from=certs /certs/ca.crt /etc/fixture-ca.crt

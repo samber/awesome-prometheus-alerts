@@ -2,6 +2,7 @@ name: elasticsearch-prometheus-community-elasticsearch-exporter
 
 services:
   elasticsearch:
+    # No floating tag: pin the newest release.
     image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
     environment:
       discovery.type: single-node
@@ -19,7 +20,7 @@ services:
       - elasticsearch
 
   exporter:
-    image: quay.io/prometheuscommunity/elasticsearch-exporter:v1.11.0
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:latest
     command:
       - "--es.uri=http://elasticsearch:9200"
     ports:

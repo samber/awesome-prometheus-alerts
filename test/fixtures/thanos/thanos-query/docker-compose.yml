@@ -2,7 +2,7 @@ name: thanos-thanos-query
 
 services:
   prometheus:
-    image: quay.io/prometheus/prometheus:v3.17.0
+    image: quay.io/prometheus/prometheus:latest
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -12,6 +12,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   sidecar:
+    # No floating tag: pin the newest release.
     image: quay.io/thanos/thanos:v0.42.5
     command:
       - sidecar

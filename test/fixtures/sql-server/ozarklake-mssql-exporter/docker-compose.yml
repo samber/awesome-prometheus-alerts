@@ -2,7 +2,7 @@ name: sql-server-ozarklake-mssql-exporter
 
 services:
   mssql:
-    image: mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04
+    image: mcr.microsoft.com/mssql/server:2025-latest
     # No arm64 image.
     platform: linux/amd64
     environment:

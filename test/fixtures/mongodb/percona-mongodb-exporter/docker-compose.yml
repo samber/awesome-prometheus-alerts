@@ -3,15 +3,15 @@ name: mongodb-percona-mongodb-exporter
 # Two members: the replication rules compare a PRIMARY with a SECONDARY.
 services:
   mongo-a:
-    image: mongo:8.0.40
+    image: mongo:latest
     command: ["--replSet", "rs0", "--bind_ip_all"]
 
   mongo-b:
-    image: mongo:8.0.40
+    image: mongo:latest
     command: ["--replSet", "rs0", "--bind_ip_all"]
 
   seed:
-    image: mongo:8.0.40
+    image: mongo:latest
     volumes:
       - ./seed.js:/seed.js:ro
     entrypoint: ["mongosh", "--host", "mongo-a", "/seed.js"]
@@ -21,7 +21,7 @@ services:
       - mongo-b
 
   exporter-a:
-    image: percona/mongodb_exporter:0.56.0
+    image: percona/mongodb_exporter:0.56
     command:
       - "--mongodb.uri=mongodb://mongo-a:27017/?directConnection=true"
       - "--collect-all"
@@ -33,7 +33,7 @@ services:
       - mongo-a
 
   exporter-b:
-    image: percona/mongodb_exporter:0.56.0
+    image: percona/mongodb_exporter:0.56
     command:
       - "--mongodb.uri=mongodb://mongo-b:27017/?directConnection=true"
       - "--collect-all"

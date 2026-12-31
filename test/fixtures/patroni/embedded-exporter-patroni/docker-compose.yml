@@ -3,6 +3,7 @@ name: patroni-embedded-exporter-patroni
 # Two members, so that one is leader and the other reports patroni_primary 0.
 services:
   etcd:
+    # No floating tag: pin the newest release.
     image: quay.io/coreos/etcd:v3.7.5
     command:
       - etcd

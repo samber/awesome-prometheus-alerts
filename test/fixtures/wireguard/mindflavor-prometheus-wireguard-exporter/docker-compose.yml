@@ -12,7 +12,7 @@ services:
     restart: on-failure
 
   exporter:
-    image: mindflavor/prometheus-wireguard-exporter:3.6.6
+    image: mindflavor/prometheus-wireguard-exporter:latest
     network_mode: service:wireguard
     # The default command of the image passes "-a" without its now mandatory value.
     command: ["-a", "false"]

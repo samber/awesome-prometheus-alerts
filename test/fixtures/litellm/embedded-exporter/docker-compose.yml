@@ -3,14 +3,14 @@ name: litellm-embedded-exporter
 services:
   # stands in for the Anthropic Messages API
   fake-anthropic:
-    image: python:3.13-bookworm
+    image: python:latest
     command: ["python", "-u", "/fake_anthropic.py"]
     volumes:
       - ./fake_anthropic.py:/fake_anthropic.py:ro
     restart: on-failure
 
   litellm:
-    image: ghcr.io/berriai/litellm:v1.115.1
+    image: ghcr.io/berriai/litellm:latest
     command: ["--config", "/config.yaml", "--port", "4000"]
     environment:
       LITELLM_MASTER_KEY: sk-fake-master-key
@@ -26,7 +26,7 @@ services:
 
   # sends a few completions: the request, spend and latency series appear only after traffic
   seed:
-    image: python:3.13-bookworm
+    image: python:latest
     command: ["python", "-u", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro

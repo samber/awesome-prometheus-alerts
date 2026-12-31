@@ -1,4 +1,4 @@
-FROM debian:trixie
+FROM debian:latest
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-server
 RUN useradd fixture && echo 'fixture:fixture-fake-password' | chpasswd && mkdir -p /run/sshd
 COPY --chmod=755 cli.sh /cli.sh

@@ -3,13 +3,13 @@ name: openstack-openstack-exporter
 # A full OpenStack cloud does not fit a fixture: fake.py answers the APIs the rules read.
 services:
   fake-openstack:
-    image: python:3.13.7-bookworm
+    image: python:latest
     command: ["python3", "-u", "/fake/fake.py"]
     volumes:
       - ./fake.py:/fake/fake.py:ro
 
   exporter:
-    image: ghcr.io/openstack-exporter/openstack-exporter:1.7.0
+    image: ghcr.io/openstack-exporter/openstack-exporter:latest
     command:
       - --os-client-config=/etc/openstack/clouds.yaml
       # services without a rule are not faked

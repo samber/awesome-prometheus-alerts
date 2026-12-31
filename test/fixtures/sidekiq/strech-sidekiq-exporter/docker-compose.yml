@@ -2,7 +2,7 @@ name: sidekiq-strech-sidekiq-exporter
 
 services:
   redis:
-    image: redis:8.2
+    image: redis:latest
 
   worker:
     build: .
@@ -13,7 +13,7 @@ services:
     restart: on-failure
 
   exporter:
-    image: strech/sidekiq-prometheus-exporter:0.5.0
+    image: strech/sidekiq-prometheus-exporter:latest
     environment:
       REDIS_URL: redis://redis:6379/0
     ports:

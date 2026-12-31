@@ -3,7 +3,7 @@ name: vllm-embedded-exporter
 services:
   # CPU build of vLLM serving a very small model, downloaded from Hugging Face at startup
   vllm:
-    image: vllm/vllm-openai-cpu:v0.36.0
+    image: vllm/vllm-openai-cpu:latest
     command: ["--model", "HuggingFaceTB/SmolLM2-135M-Instruct", "--max-model-len", "2048", "--dtype", "bfloat16", "--kv-cache-memory-bytes", "1073741824"] # 1 GiB, enough for a 2048-token context
     # the CPU backend binds memory to NUMA nodes and shares tensors between workers
     cap_add:
@@ -17,7 +17,7 @@ services:
 
   # sends completions: the latency histograms and success counter appear only after requests
   seed:
-    image: python:3.13-bookworm
+    image: python:latest
     command: ["python", "-u", "/seed.py"]
     volumes:
       - ./seed.py:/seed.py:ro

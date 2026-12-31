@@ -11,7 +11,6 @@ bootstrap:
 postgresql:
   listen: 0.0.0.0:5432
   data_dir: /var/lib/postgresql/patroni
-  bin_dir: /usr/lib/postgresql/18/bin
   authentication:
     superuser:
       username: postgres

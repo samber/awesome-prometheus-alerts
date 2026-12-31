@@ -3,7 +3,7 @@ name: host-and-hardware-node-exporter
 services:
   # Real host: on Docker Desktop, the Linux VM.
   node-exporter:
-    image: quay.io/prometheus/node-exporter:v1.13.1
+    image: quay.io/prometheus/node-exporter:latest
     # Host PID namespace and root mount (read-only), as upstream recommends.
     pid: host
     volumes:
@@ -24,7 +24,7 @@ services:
 
   # A VM has no sensor, ECC memory, bond or software RAID: fake sysfs and procfs trees stand for them.
   fake-hardware:
-    image: quay.io/prometheus/node-exporter:v1.13.1
+    image: quay.io/prometheus/node-exporter:latest
     volumes:
       - ./fake:/fake:ro
     command:

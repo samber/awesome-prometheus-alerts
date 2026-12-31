@@ -3,7 +3,7 @@ name: apc-ups-apcupsd_exporter
 services:
   # no UPS and no apcupsd dummy driver: a fake Network Information Server (NIS)
   fake-apcupsd:
-    image: python:3.13-bookworm
+    image: python:latest
     command: ["python", "-u", "/fake_nis.py"]
     volumes:
       - ./fake_nis.py:/fake_nis.py:ro

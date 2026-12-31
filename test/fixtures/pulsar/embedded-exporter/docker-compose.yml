@@ -3,14 +3,14 @@ name: pulsar-embedded-exporter
 # A separate bookie, unlike standalone mode, serves the bookie_* series with the ledger path of the rules.
 services:
   zookeeper:
-    image: apachepulsar/pulsar:5.0.2
+    image: apachepulsar/pulsar:latest
     environment:
       PULSAR_MEM: -Xms64m -Xmx128m
     command: ["bin/pulsar", "zookeeper"]
     restart: on-failure
 
   init:
-    image: apachepulsar/pulsar:5.0.2
+    image: apachepulsar/pulsar:latest
     environment:
       PULSAR_MEM: -Xmx128m
     command:
@@ -26,7 +26,7 @@ services:
       - zookeeper
 
   bookie:
-    image: apachepulsar/pulsar:5.0.2
+    image: apachepulsar/pulsar:latest
     environment:
       BOOKIE_MEM: -Xms128m -Xmx256m -XX:MaxDirectMemorySize=256m
       zkServers: zookeeper:2181
@@ -43,7 +43,7 @@ services:
         condition: service_completed_successfully
 
   broker:
-    image: apachepulsar/pulsar:5.0.2
+    image: apachepulsar/pulsar:latest
     environment:
       PULSAR_MEM: -Xms256m -Xmx512m -XX:MaxDirectMemorySize=256m
       clusterName: fixture
@@ -68,7 +68,7 @@ services:
 
   # Leaves a backlog on one subscription, then runs a Python function.
   seed:
-    image: apachepulsar/pulsar:5.0.2
+    image: apachepulsar/pulsar:latest
     environment:
       PULSAR_MEM: -Xmx128m
       webServiceUrl: http://broker:8080

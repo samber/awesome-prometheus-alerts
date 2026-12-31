@@ -3,7 +3,7 @@ name: rabbitmq-rabbitmq-exporter
 # Three nodes: the rules count cluster members and Erlang distribution links.
 services:
   rabbit-1:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-1
     # The nodes of a cluster must share one Erlang cookie.
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
@@ -14,7 +14,7 @@ services:
     restart: on-failure
 
   rabbit-2:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-2
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
     volumes:
@@ -24,7 +24,7 @@ services:
     restart: on-failure
 
   rabbit-3:
-    image: rabbitmq:4.4.2-management
+    image: rabbitmq:management
     hostname: rabbit-3
     entrypoint: ["bash", "-c", "echo fake-erlang-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 400 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
     volumes:
@@ -35,7 +35,7 @@ services:
 
   # Publishes to and consumes from a queue, for the queue and channel metrics.
   traffic:
-    image: pivotalrabbitmq/perf-test:2.26.0
+    image: pivotalrabbitmq/perf-test:latest
     command:
       - "--uri=amqp://admin:fake-password@rabbit-1:5672"
       - "--queue=my-queue"
@@ -48,7 +48,7 @@ services:
 
   # Publishes mandatory messages that no queue is bound to, for the unroutable counters.
   unroutable:
-    image: pivotalrabbitmq/perf-test:2.26.0
+    image: pivotalrabbitmq/perf-test:latest
     command:
       - "--uri=amqp://admin:fake-password@rabbit-1:5672"
       - "--exchange=amq.direct"
