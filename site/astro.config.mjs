@@ -49,9 +49,9 @@ function buildRedirects(base) {
         // Old anchor slug (spaces → hyphens only, no other substitutions)
         const oldSlug = service.name.replace(/ /g, '-').toLowerCase();
         const newPath = `${base}/rules/${groupSlug}/${serviceSlug}/`;
-        // Redirect from flat old path (without trailing slash; Astro handles the slash variant)
-        const oldPath = `${base}/rules/${oldSlug}`;
-        if (oldPath !== newPath && oldPath !== newPath.slice(0, -1)) {
+        // Astro adds base to the source route, but the browser needs it in the destination.
+        const oldPath = `/rules/${oldSlug}`;
+        if (`${base}${oldPath}/` !== newPath) {
           redirects[oldPath] = { destination: newPath, status: 301 };
         }
       }
