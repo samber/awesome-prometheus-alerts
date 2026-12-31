@@ -32,7 +32,7 @@ groups:
         severity: critical
       annotations:
         summary: Consul service healthcheck failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Service: `{{ $labels.service_name }}` Healthcheck: `{{ $labels.service_id }}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Service: `{{ $labels.service_name }}` Service ID: `{{ $labels.service_id }}` Node: `{{ $labels.node }}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ConsulHasNoRaftLeader
       expr: 'consul_raft_leader != 1'

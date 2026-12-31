@@ -12,7 +12,7 @@ groups:
         severity: critical
       annotations:
         summary: Jenkins node offline{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "At least one Jenkins node offline: `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "At least one Jenkins node offline: `{{$labels.instance}}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JenkinsNoNodeOnline
       expr: 'jenkins_node_online_value == 0'
@@ -21,7 +21,7 @@ groups:
         severity: critical
       annotations:
         summary: Jenkins no node online{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "No Jenkins nodes are online: `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "No Jenkins nodes are online: `{{$labels.instance}}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JenkinsHealthcheck
       expr: 'jenkins_health_check_score < 1'
@@ -30,16 +30,17 @@ groups:
         severity: critical
       annotations:
         summary: Jenkins healthcheck{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Jenkins healthcheck score: {{$value}}. Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Jenkins healthcheck score: {{$value}}. Healthcheck failure for `{{$labels.instance}}`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The score goes from 0 to 100. It is the worst health report of the job, such as the share of its last 5 builds that did not fail.
     - alert: JenkinsBuildsHealthScore
-      expr: 'default_jenkins_builds_health_score < 1'
+      expr: 'default_jenkins_builds_health_score < 50'
       for: 0m
       labels:
-        severity: critical
+        severity: warning
       annotations:
         summary: Jenkins builds health score{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Health score of job `{{$labels.jenkins_job}}` on `{{$labels.instance}}` is {{$value}}% (< 50%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 3 is a rough default; depends on your team's plugin update cadence and patching policy — adjust based on your maintenance workflow.
     - alert: JenkinsOutdatedPlugins
@@ -58,7 +59,7 @@ groups:
         severity: warning
       annotations:
         summary: Jenkins run failure total{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Job run failures: ({{$value}}) {{$labels.jenkins_job}}. Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "{{$value | printf \"%.0f\"}} Jenkins runs failed in the last hour on `{{$labels.instance}}` (> 100)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: JenkinsBuildTestsFailing
       expr: 'default_jenkins_builds_last_build_tests_failing > 0'
@@ -67,7 +68,7 @@ groups:
         severity: warning
       annotations:
         summary: Jenkins build tests failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Last build tests failed: {{$labels.jenkins_job}}. Failed build Tests for job `{{$labels.jenkins_job}}` on {{$labels.instance}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Last build tests failed: {{$labels.jenkins_job}}. Failed build Tests for job `{{$labels.jenkins_job}}` on {{$labels.instance}}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # * RUNNING  -1 true  - The build had no errors.
     # * SUCCESS   0 true  - The build had no errors.
@@ -82,4 +83,4 @@ groups:
         severity: warning
       annotations:
         summary: Jenkins last build failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Last build failed: {{$labels.jenkins_job}}. Failed build for job `{{$labels.jenkins_job}}` on {{$labels.instance}}/{{$labels.env}} ({{$labels.region}})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Last build failed: {{$labels.jenkins_job}}. Failed build for job `{{$labels.jenkins_job}}` on {{$labels.instance}}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

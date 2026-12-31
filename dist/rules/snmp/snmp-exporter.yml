@@ -37,9 +37,10 @@ groups:
         summary: SNMP interface down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} is operationally down while administratively up.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
+    # Threshold is a rough default. ifHighSpeed is in Mbps. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps, so it is wrong for 10G+ interfaces.
+    # ifHighSpeed rounds to 0 below 0.5 Mbps: use ifSpeed (in bit/s) for such slow links.
     - alert: SnmpInterfaceHighBandwidthUsageInbound
-      expr: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+      expr: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / (ifHighSpeed * 1000000) > 0.80 and ifHighSpeed > 0'
       for: 15m
       labels:
         severity: warning
@@ -47,9 +48,10 @@ groups:
         summary: SNMP interface high bandwidth usage inbound{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} inbound utilization is above 80%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
+    # Threshold is a rough default. ifHighSpeed is in Mbps. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps, so it is wrong for 10G+ interfaces.
+    # ifHighSpeed rounds to 0 below 0.5 Mbps: use ifSpeed (in bit/s) for such slow links.
     - alert: SnmpInterfaceHighBandwidthUsageOutbound
-      expr: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+      expr: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / (ifHighSpeed * 1000000) > 0.80 and ifHighSpeed > 0'
       for: 15m
       labels:
         severity: warning

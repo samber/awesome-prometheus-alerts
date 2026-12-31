@@ -38,7 +38,7 @@ groups:
 
     # GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
     - alert: NetdataLowDiskSpace
-      expr: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0 or sum without (dimension) (netdata_disk_space_GB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GB_average) > 0'
+      expr: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension="avail"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0 or sum without (dimension) (netdata_disk_space_GB_average{dimension="avail"}) / sum without (dimension) (netdata_disk_space_GB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GB_average) > 0'
       for: 5m
       labels:
         severity: warning
@@ -48,7 +48,7 @@ groups:
 
     # GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
     - alert: NetdataPredictedDiskFull
-      expr: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+      expr: 'predict_linear(netdata_disk_space_GiB_average{dimension="avail"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension="avail"}[3h], 24 * 3600) < 0'
       for: 0m
       labels:
         severity: warning

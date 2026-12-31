@@ -110,7 +110,8 @@ groups:
         summary: RabbitMQ instances different Erlang versions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Running different Erlang versions in the same RabbitMQ cluster, usually left by a partial upgrade.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput — adjust based on your workload.
+    # The queue label needs prometheus.return_per_object_metrics = true, or a scrape of /metrics/per-object. By default, the value covers all the queues of the cluster.
+    # 1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput. Adjust based on your workload.
     - alert: RabbitmqTooManyReadyMessages
       expr: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_ready * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
       for: 1m
@@ -120,7 +121,8 @@ groups:
         summary: RabbitMQ too many ready messages{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "RabbitMQ too many ready messages on queue {{ $labels.queue }} ({{ $value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 1000 is a rough default; depends on your consumer's ack processing rate — adjust based on your workload.
+    # The queue label needs prometheus.return_per_object_metrics = true, or a scrape of /metrics/per-object. By default, the value covers all the queues of the cluster.
+    # 1000 is a rough default; depends on your consumer's ack processing rate. Adjust based on your workload.
     - alert: RabbitmqTooManyUnackMessages
       expr: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_unacked * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
       for: 1m
@@ -139,12 +141,13 @@ groups:
         summary: RabbitMQ no queue consumer{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "A queue has less than 1 consumer\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # RabbitMQ < 3.9.0 only has the rabbitmq_channel_* metrics, which lose the messages of a channel when it closes. 3.9.0 (released 2021-07-23) added the rabbitmq_global_* metrics.
     # Threshold of 3 avoids noise from occasional misroutes. Adjust based on your expected traffic patterns.
     - alert: RabbitmqUnroutableMessages
-      expr: 'increase(rabbitmq_channel_messages_unroutable_returned_total[5m]) > 3 or increase(rabbitmq_channel_messages_unroutable_dropped_total[5m]) > 3'
+      expr: '(increase(rabbitmq_global_messages_unroutable_returned_total[5m]) or on (job, instance) increase(rabbitmq_channel_messages_unroutable_returned_total[5m])) > 3 or (increase(rabbitmq_global_messages_unroutable_dropped_total[5m]) or on (job, instance) increase(rabbitmq_channel_messages_unroutable_dropped_total[5m])) > 3'
       for: 2m
       labels:
         severity: warning
       annotations:
         summary: RabbitMQ unroutable messages{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "A queue has unroutable messages ({{ $value }} in the last 5m)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "RabbitMQ on {{ $labels.instance }} could not route {{ $value | printf \"%.0f\" }} messages to any queue in the last 5m (> 3)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

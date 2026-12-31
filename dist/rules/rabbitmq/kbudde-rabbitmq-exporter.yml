@@ -56,15 +56,16 @@ groups:
         summary: RabbitMQ out of memory{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Memory available for RabbitMQ is low (< 10%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
-    - alert: RabbitmqInstanceTooManyConnections
+    # The metric counts the connections of the whole cluster, whichever node the exporter queries.
+    # 1000 is a rough default; connection count scales with your client/application count. Adjust based on your workload.
+    - alert: RabbitmqClusterTooManyConnections
       expr: 'rabbitmq_connections > 1000'
       for: 2m
       labels:
         severity: warning
       annotations:
-        summary: RabbitMQ instance too many connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "RabbitMQ instance has too many connections (> 1000)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: RabbitMQ cluster too many connections{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "RabbitMQ cluster {{ $labels.cluster }} has too many connections (> 1000)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Allows a short service restart.
     - alert: RabbitmqNoConsumer

@@ -14,9 +14,9 @@ groups:
         summary: Process exporter group down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "No processes found for group {{ $labels.groupname }}. The service may have stopped. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Value is core-equivalent %: 100% = 1 full core, 200% = 2 cores, etc. Threshold of 80% is per-core. Adjust based on expected workload.
+    # Value is core-equivalent %: 100% = 1 full core, 200% = 2 cores, etc. It adds the user and system modes. Adjust the threshold based on expected workload.
     - alert: ProcessExporterHighCpuUsage
-      expr: 'rate(namedprocess_namegroup_cpu_seconds_total[5m]) * 100 > 80'
+      expr: 'sum without (mode) (rate(namedprocess_namegroup_cpu_seconds_total[5m])) * 100 > 80'
       for: 5m
       labels:
         severity: warning

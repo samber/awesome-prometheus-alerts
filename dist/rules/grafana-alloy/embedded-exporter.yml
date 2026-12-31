@@ -16,8 +16,10 @@ groups:
         summary: Grafana Alloy service down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Alloy {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Each signal (spans, metrics, logs) has its own ratio, so a healthy signal does not hide a failing one.
+    # rate() drops the metric name: a single rate() over the 3 metrics fails with duplicate series.
     - alert: GrafanaAlloyOpentelemetryExporterFailingToSendData
-      expr: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+      expr: 'sum by (job, instance) (rate(otelcol_exporter_send_failed_spans_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_spans_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_spans_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_exporter_send_failed_metric_points_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_metric_points_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_metric_points_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_exporter_send_failed_log_records_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_log_records_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_log_records_total[1m]))) > 0.05'
       for: 10m
       labels:
         severity: warning
@@ -25,8 +27,10 @@ groups:
         summary: Grafana Alloy OpenTelemetry exporter failing to send data{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The OpenTelemetry exporter in Alloy {{ $labels.instance }} (job {{ $labels.job }}) has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Each signal (spans, metrics, logs) has its own ratio, so a healthy signal does not hide a failing one.
+    # rate() drops the metric name: a single rate() over the 3 metrics fails with duplicate series.
     - alert: GrafanaAlloyOpentelemetryReceiverRefusingData
-      expr: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_receiver_accepted_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+      expr: 'sum by (job, instance) (rate(otelcol_receiver_refused_spans_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_spans_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_spans_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_receiver_refused_metric_points_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_metric_points_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_metric_points_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_receiver_refused_log_records_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_log_records_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_log_records_total[1m]))) > 0.05'
       for: 10m
       labels:
         severity: critical

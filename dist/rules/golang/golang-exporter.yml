@@ -5,11 +5,12 @@ groups:
   
   rules:
 
-    # rate(go_gc_duration_seconds_sum) approximates the fraction of wall-clock time spent in GC.
+    # Both metrics compare the GC with the CPU time available to the program (GOMAXPROCS), idle time included.
+    # go_cpu_classes_* needs Go 1.20+ and is off by default. Enable it with collectors.NewGoCollector(collectors.WithGoCollectorRuntimeMetrics(collectors.MetricsAll)).
     # go_memstats_gc_cpu_fraction covers client_golang before 1.12.0 (released 2022-01-19).
-    # Since 1.12.0, programs built with Go 1.17+ export it as a constant 0, and 1.24.0 (released 2026-07-20) removed it.
+    # With Go 1.17+, 1.12.0 and 1.12.1 export it as a constant 0, and 1.12.2 (released 2022-05-13) removed it.
     - alert: GoGcCpuFractionHigh
-      expr: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
+      expr: 'rate(go_cpu_classes_gc_total_cpu_seconds_total[5m]) / rate(go_cpu_classes_total_cpu_seconds_total[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
       for: 5m
       labels:
         severity: warning
@@ -90,6 +91,16 @@ groups:
       annotations:
         summary: Go GC duration high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Go GC pause duration is too high (max > 1s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # go_gc_duration_seconds only measures the stop-the-world pauses, not the CPU used by the concurrent phases of the GC.
+    - alert: GoGcPauseTimeHigh
+      expr: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Go GC pause time high{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Go application spends too much time paused by the GC (> 5% of the time)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold is workload-dependent. Applications with heavy CGo or blocking I/O may legitimately use more OS threads. Adjust to match your baseline.
     - alert: GoThreadCountHigh

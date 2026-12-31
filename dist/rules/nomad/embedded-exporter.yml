@@ -42,6 +42,7 @@ groups:
         description: "Disk {{ $labels.disk }} of Nomad client {{ $labels.host }} is {{ $value | printf \"%.0f\" }}% full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The job summary gauges only grow: a failed allocation stays counted until the job is garbage collected, so the rule alerts on new ones.
+    # Prometheus renames the job label of Nomad to exported_job, unless the scrape config sets honor_labels: true.
     - alert: NomadJobFailed
       expr: 'delta(nomad_nomad_job_summary_failed[10m]) > 0'
       for: 0m
@@ -49,7 +50,7 @@ groups:
         severity: warning
       annotations:
         summary: Nomad job failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new failed allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Nomad job {{ or $labels.exported_job $labels.job }} had {{ $value | printf \"%.0f\" }} new failed allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadJobLost
       expr: 'delta(nomad_nomad_job_summary_lost[10m]) > 0'
@@ -58,7 +59,7 @@ groups:
         severity: warning
       annotations:
         summary: Nomad job lost{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new lost allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Nomad job {{ or $labels.exported_job $labels.job }} had {{ $value | printf \"%.0f\" }} new lost allocation(s) in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadJobQueued
       expr: 'nomad_nomad_job_summary_queued > 0'
@@ -67,7 +68,7 @@ groups:
         severity: warning
       annotations:
         summary: Nomad job queued{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Nomad job {{ $labels.job }} has {{ $value }} queued allocations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Nomad job {{ or $labels.exported_job $labels.job }} has {{ $value }} queued allocations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: NomadBlockedEvaluation
       expr: 'nomad_nomad_blocked_evals_total_blocked > 0'

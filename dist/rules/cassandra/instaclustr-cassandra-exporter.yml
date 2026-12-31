@@ -5,6 +5,7 @@ groups:
   
   rules:
 
+    # The endpoint label is the address of the node. Prometheus renames it to exported_endpoint when the target has an endpoint label too (Prometheus Operator).
     # 1m delay allows a restart without triggering an alert.
     - alert: CassandraNodeIsUnavailable
       expr: 'cassandra_endpoint_active < 1'
@@ -13,7 +14,7 @@ groups:
         severity: critical
       annotations:
         summary: Cassandra Node is unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Cassandra Node is unavailable - {{ $labels.cassandra_cluster }} {{ $labels.exported_endpoint }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Cassandra Node is unavailable - {{ $labels.cassandra_cluster }} {{ or $labels.exported_endpoint $labels.endpoint }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5/s is a rough default; timeout volume correlates with cluster load and network conditions — adjust based on your baseline.
     - alert: CassandraConnectionTimeoutsTotal(instaclustr)

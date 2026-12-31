@@ -25,22 +25,22 @@ groups:
         summary: Juniper switch flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Juniper switch on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 0.90GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
-    - alert: JuniperCriticalBandwidthUsage1gib
+    # 0.90 Gbps assumes a 1 Gbps interface. For another speed, compare with junos_interface_speed (in bit/s, 0 when the exporter does not recognize the speed).
+    - alert: JuniperCriticalBandwidthUsage1gbps
       expr: 'rate(junos_interface_transmit_bytes[1m]) * 8 > 1e+9 * 0.90'
       for: 1m
       labels:
         severity: critical
       annotations:
-        summary: Juniper critical Bandwidth Usage 1GiB{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Interface is highly saturated. (> 0.90GiB/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Juniper critical Bandwidth Usage 1Gbps{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Interface is highly saturated. (> 0.90 Gbps)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 0.80GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
-    - alert: JuniperWarningBandwidthUsage1gib
+    # 0.80 Gbps assumes a 1 Gbps interface. For another speed, compare with junos_interface_speed (in bit/s, 0 when the exporter does not recognize the speed).
+    - alert: JuniperWarningBandwidthUsage1gbps
       expr: 'rate(junos_interface_transmit_bytes[1m]) * 8 > 1e+9 * 0.80'
       for: 1m
       labels:
         severity: warning
       annotations:
-        summary: Juniper warning Bandwidth Usage 1GiB{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Interface is getting saturated. (> 0.80GiB/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Juniper warning Bandwidth Usage 1Gbps{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Interface is getting saturated. (> 0.80 Gbps)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -84,12 +84,13 @@ groups:
         summary: Oracle DB too many active sessions{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Oracle Database on {{ $labels.instance }} has too many active user sessions (current value: {{ $value }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # The metric from v$waitclassmetric is already a normalized rate (centiseconds per second). Threshold 300 means 3 seconds of I/O wait per second of wall time.
+    # The metric is the time waited divided by the length of the interval (v$waitclassmetric), so its value is the average number of sessions waiting.
+    # Threshold of 3 is a rough default. Adjust based on the number of active sessions of your database.
     - alert: OracleDbHighWaitTime(userI/o)
-      expr: 'oracledb_wait_time_user_io > 300'
+      expr: 'oracledb_wait_time_user_io > 3'
       for: 5m
       labels:
         severity: warning
       annotations:
         summary: Oracle DB high wait time (user I/O){{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Oracle Database on {{ $labels.instance }} is experiencing high user I/O wait time\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Oracle Database on {{ $labels.instance }} has {{ $value }} sessions waiting on user I/O on average (> 3)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

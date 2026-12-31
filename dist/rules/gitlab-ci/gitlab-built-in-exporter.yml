@@ -138,10 +138,11 @@ groups:
         summary: GitLab Sidekiq jobs failing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Sidekiq jobs are failing at a rate of {{ $value }} per second on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # name="" excludes the sidekiq_running_jobs metric of gitlab-exporter, which counts the same jobs by class name.
     # When running jobs approach the concurrency limit, new jobs will queue up.
     # Consider scaling Sidekiq workers or increasing concurrency.
     - alert: GitlabSidekiqQueueTooLarge
-      expr: 'sum by (job) (sidekiq_running_jobs) >= sum by (job) (sidekiq_concurrency) * 0.9'
+      expr: 'sum by (job) (sidekiq_running_jobs{name=""}) >= sum by (job) (sidekiq_concurrency) * 0.9'
       for: 10m
       labels:
         severity: warning
@@ -188,7 +189,7 @@ groups:
 
     # This metric exists since GitLab 13.11 (released 2021-04-22). Verify against your GitLab installation.
     - alert: GitlabCiPipelineFailuresIncreasing
-      expr: 'deriv(gitlab_ci_pipeline_failure_reasons[5m]) > 0.05'
+      expr: 'rate(gitlab_ci_pipeline_failure_reasons[5m]) > 0.05'
       for: 10m
       labels:
         severity: warning
@@ -215,14 +216,17 @@ groups:
         summary: GitLab version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Multiple GitLab versions are running across the fleet.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The expected maximum only counts the threads that do application work, but the running threads also include samplers and Puma or Sidekiq internals.
+    # An idle GitLab 19 runs 13 threads above the maximum in a Puma worker, and 23 in Sidekiq.
+    # 50 is a rough default. Adjust based on your baseline.
     - alert: GitlabRubyThreadsSaturated
-      expr: 'sum by (instance) (gitlab_ruby_threads_running_threads) > on(instance) gitlab_ruby_threads_max_expected_threads * 1.5'
+      expr: 'sum by (job, instance, pid) (gitlab_ruby_threads_running_threads) - on (job, instance, pid) gitlab_ruby_threads_max_expected_threads > 50'
       for: 10m
       labels:
         severity: warning
       annotations:
         summary: GitLab Ruby threads saturated{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "GitLab running threads on {{ $labels.instance }} have exceeded the expected maximum ({{ $value }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "GitLab process {{ $labels.pid }} on {{ $labels.instance }} runs {{ $value }} threads more than the expected maximum (> 50).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: GitlabSidekiqQueueNotDraining
       expr: 'sum by (job, name) (sidekiq_queue_size) > 0'

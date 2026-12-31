@@ -74,7 +74,7 @@ groups:
 
     # 100 blocks is a rough default; real-world lag varies enormously by chain (block time ranges from ~2s to ~10min across networks) — adjust based on the specific network's block time.
     - alert: SubgraphIndexingLagBehindChainHead
-      expr: 'ethereum_chain_head_number - ignoring(deployment,shard) group_right(deployment,shard) deployment_head > 100'
+      expr: 'ethereum_chain_head_number - ignoring(deployment,shard) group_right() deployment_head > 100'
       for: 10m
       labels:
         severity: warning

@@ -5,14 +5,14 @@ groups:
   
   rules:
 
-    - alert: KafkaTopicOffsetDecreased
+    - alert: KafkaConsumerGroupOffsetDecreased
       expr: 'delta(kafka_burrow_partition_current_offset[1m]) < 0'
       for: 0m
       labels:
         severity: warning
       annotations:
-        summary: Kafka topic offset decreased{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Kafka topic offset has decreased\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Kafka consumer group offset decreased{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Committed offset of consumer group {{ $labels.group }} has decreased on {{ $labels.topic }} partition {{ $labels.partition }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: KafkaConsumerLag
       expr: 'kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset >= (kafka_burrow_topic_partition_offset offset 15m - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset offset 15m) AND kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset > 0'

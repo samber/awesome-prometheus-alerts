@@ -170,7 +170,7 @@ groups:
         severity: warning
       annotations:
         summary: Host Network Bond Degraded{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Bond \"{{ $labels.device }}\" degraded on \"{{ $labels.instance }}\".\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Bond \"{{ $labels.master }}\" degraded on \"{{ $labels.instance }}\".\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: HostFileDescriptorsLimitCritical
       expr: 'node_filefd_allocated * 100 / node_filefd_maximum > 90'

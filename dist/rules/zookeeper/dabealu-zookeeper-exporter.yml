@@ -13,7 +13,7 @@ groups:
         severity: critical
       annotations:
         summary: Zookeeper Down{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Zookeeper down on instance {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Zookeeper down on instance {{ $labels.zk_host }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
     # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
@@ -24,7 +24,7 @@ groups:
         severity: critical
       annotations:
         summary: Zookeeper flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Zookeeper on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Zookeeper on {{ $labels.zk_host }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZookeeperMissingLeader
       expr: 'sum by (job) (zk_server_leader) == 0'
@@ -51,4 +51,4 @@ groups:
         severity: warning
       annotations:
         summary: Zookeeper Not Ok{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Zookeeper instance {{ $labels.instance }} is not ok (ruok check failed)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Zookeeper instance {{ $labels.zk_host }} is not ok (ruok check failed)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

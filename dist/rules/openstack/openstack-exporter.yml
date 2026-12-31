@@ -137,8 +137,9 @@ groups:
         summary: OpenStack load balancer not online{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Load balancer {{ $labels.name }} ({{ $labels.id }}) operating status is {{ $labels.operating_status }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The metric has 1 series per server. Its value is the number of the status (4 for ERROR), so the rule counts series.
     - alert: OpenstackNovaInstancesInErrorState
-      expr: 'sum by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
+      expr: 'count by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
       for: 5m
       labels:
         severity: warning

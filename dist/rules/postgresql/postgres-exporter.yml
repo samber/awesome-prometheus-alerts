@@ -257,8 +257,10 @@ groups:
         summary: Postgresql SSL compression active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Database allows connections with SSL compression enabled. This may add significant jitter in replication delay. Replicas should turn off SSL compression via `sslcompression=0` in `recovery.conf`.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The name label comes from pg_settings_pending_restart, which has 1 series per setting that waits for a restart since postgres_exporter v0.21.0 (released 2026-11-17).
+    # postgres_exporter < v0.20.0 adds a server label to the pg_settings_* metrics. v0.20.0 (2026-06-29) removed it.
     - alert: PostgresqlConfigurationChanged
-      expr: '{__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} != ON(__name__, instance) {__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} OFFSET 5m'
+      expr: '{__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} != on (job, instance, server, __name__, name) {__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} offset 5m'
       for: 0m
       labels:
         severity: info
