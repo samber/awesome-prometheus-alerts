@@ -433,3 +433,76 @@ tests:
       value: 1
     - labels: '{alertname="GitlabSidekiqHighQueueLatency",job="prometheus-3"}'
       value: 1
+- name: threads leak in one Puma worker, the idle processes stay quiet
+  interval: 1m
+  input_series:
+  - series: 'gitlab_ruby_threads_max_expected_threads{instance="web",job="gitlab",pid="puma_0"}'
+    values: '9x40'
+  - series: 'gitlab_ruby_threads_max_expected_threads{instance="web",job="gitlab",pid="puma_1"}'
+    values: '9x40'
+  - series: 'gitlab_ruby_threads_max_expected_threads{instance="web",job="gitlab",pid="puma_master"}'
+    values: '9x40'
+  - series: 'gitlab_ruby_threads_max_expected_threads{instance="sidekiq",job="gitlab",pid="sidekiq_0"}'
+    values: '10x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_0",thread_name="puma srv tp",uses_db_connection="yes"}'
+    values: '4x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_0",thread_name="puma srv tp",uses_db_connection="no"}'
+    values: '0x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_0",thread_name="unrecognized",uses_db_connection="yes"}'
+    values: '2x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_0",thread_name="unrecognized",uses_db_connection="no"}'
+    values: '16x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_1",thread_name="puma srv tp",uses_db_connection="yes"}'
+    values: '4x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_1",thread_name="puma srv tp",uses_db_connection="no"}'
+    values: '0x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_1",thread_name="unrecognized",uses_db_connection="yes"}'
+    values: '2x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_1",thread_name="unrecognized",uses_db_connection="no"}'
+    values: '15+10x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_master",thread_name="unnamed",uses_db_connection="yes"}'
+    values: '1x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="web",job="gitlab",pid="puma_master",thread_name="unnamed",uses_db_connection="no"}'
+    values: '7x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="sidekiq",job="gitlab",pid="sidekiq_0",thread_name="unrecognized",uses_db_connection="yes"}'
+    values: '14x40'
+  - series: 'gitlab_ruby_threads_running_threads{instance="sidekiq",job="gitlab",pid="sidekiq_0",thread_name="unrecognized",uses_db_connection="no"}'
+    values: '19x40'
+  promql_expr_test:
+  - expr: count by (instance, pid) (ALERTS{alertname="GitlabRubyThreadsSaturated",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{instance="web",pid="puma_1"}'
+      value: 1
+- name: pipeline failures at 0.1 per second, with a GitLab restart every 4 minutes
+  interval: 1m
+  input_series:
+  - series: 'gitlab_ci_pipeline_failure_reasons{instance="failing",job="gitlab",reason="config_error"}'
+    values: '0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18 0 6 12 18'
+  - series: 'gitlab_ci_pipeline_failure_reasons{instance="healthy",job="gitlab",reason="config_error"}'
+    values: '100x40'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GitlabCiPipelineFailuresIncreasing",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{instance="failing"}'
+      value: 1
+- name: half of the Sidekiq threads are busy, seen by Sidekiq and by gitlab-exporter
+  interval: 1m
+  input_series:
+  - series: 'sidekiq_concurrency{instance="sidekiq:8082",job="gitlab",pid="sidekiq_0"}'
+    values: '10x40'
+  - series: 'sidekiq_running_jobs{instance="sidekiq:8082",job="gitlab",pid="sidekiq_0",worker="PostReceive",queue="default"}'
+    values: '5x40'
+  - series: 'sidekiq_running_jobs{instance="exporter:9168",job="gitlab",name="PostReceive"}'
+    values: '5x40'
+  - series: 'sidekiq_concurrency{instance="busy:8082",job="busy",pid="sidekiq_0"}'
+    values: '10x40'
+  - series: 'sidekiq_running_jobs{instance="busy:8082",job="busy",pid="sidekiq_0",worker="PostReceive",queue="default"}'
+    values: '10x40'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="GitlabSidekiqQueueTooLarge",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{job="busy"}'
+      value: 1

@@ -1,0 +1,18 @@
+# iamseth/oracledb_exporter 0.6.0 divides the time waited by the interval, so the value is a number of sessions.
+rule_files:
+- rules/oracle-database/iamseth-oracledb-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: 5 sessions wait on user I/O in one database, 1 in the other
+  interval: 1m
+  input_series:
+  - series: 'oracledb_wait_time_user_io{instance="slow:9161",job="oracle"}'
+    values: '5.2x20'
+  - series: 'oracledb_wait_time_user_io{instance="healthy:9161",job="oracle"}'
+    values: '1.1x20'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="OracleDbHighWaitTime(userI/o)",alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{instance="slow:9161"}'
+      value: 1

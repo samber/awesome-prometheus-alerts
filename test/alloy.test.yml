@@ -78,3 +78,61 @@ tests:
     exp_samples:
     - labels: '{cluster_name="x"}'
       value: 1
+- name: one agent refuses half of its metrics and accepts the other signals
+  interval: 15s
+  input_series:
+  - series: 'otelcol_receiver_refused_spans_total{job="alloy",instance="refusing"}'
+    values: '0x100'
+  - series: 'otelcol_receiver_refused_metric_points_total{job="alloy",instance="refusing"}'
+    values: '0+50x100'
+  - series: 'otelcol_receiver_refused_log_records_total{job="alloy",instance="refusing"}'
+    values: '0x100'
+  - series: 'otelcol_receiver_accepted_spans_total{job="alloy",instance="refusing"}'
+    values: '0+100000x100'
+  - series: 'otelcol_receiver_accepted_metric_points_total{job="alloy",instance="refusing"}'
+    values: '0+50x100'
+  - series: 'otelcol_receiver_accepted_log_records_total{job="alloy",instance="refusing"}'
+    values: '0+100000x100'
+  - series: 'otelcol_receiver_refused_spans_total{job="alloy",instance="healthy"}'
+    values: '0x100'
+  - series: 'otelcol_receiver_refused_metric_points_total{job="alloy",instance="healthy"}'
+    values: '0x100'
+  - series: 'otelcol_receiver_refused_log_records_total{job="alloy",instance="healthy"}'
+    values: '0x100'
+  - series: 'otelcol_receiver_accepted_spans_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  - series: 'otelcol_receiver_accepted_metric_points_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  - series: 'otelcol_receiver_accepted_log_records_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GrafanaAlloyOpentelemetryReceiverRefusingData",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{instance="refusing"}'
+      value: 1
+- name: one agent only fails to send logs
+  interval: 15s
+  input_series:
+  - series: 'otelcol_exporter_sent_spans_total{job="alloy",instance="failing"}'
+    values: '0+100x100'
+  - series: 'otelcol_exporter_sent_metric_points_total{job="alloy",instance="failing"}'
+    values: '0+100x100'
+  - series: 'otelcol_exporter_sent_log_records_total{job="alloy",instance="failing"}'
+    values: '0+100x100'
+  - series: 'otelcol_exporter_send_failed_log_records_total{job="alloy",instance="failing",error_type="Unavailable",error_permanent="false"}'
+    values: '0+10x100'
+  - series: 'otelcol_exporter_send_failed_log_records_total{job="alloy",instance="failing",error_type="Unknown",error_permanent="true"}'
+    values: '0+10x100'
+  - series: 'otelcol_exporter_sent_spans_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  - series: 'otelcol_exporter_sent_metric_points_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  - series: 'otelcol_exporter_sent_log_records_total{job="alloy",instance="healthy"}'
+    values: '0+100x100'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GrafanaAlloyOpentelemetryExporterFailingToSendData",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{instance="failing"}'
+      value: 1

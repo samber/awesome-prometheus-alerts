@@ -1,0 +1,63 @@
+# IF-MIB: ifSpeed stops at 4294967295 bit/s, ifHighSpeed is in Mbit/s and has no such limit.
+rule_files:
+- rules/snmp/snmp-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: 10G links at 50% and 90%, 1G links at 50% and 90%
+  interval: 1m
+  input_series:
+  - series: 'ifSpeed{instance="sw-1",job="snmp",ifIndex="10g-half",ifName="10g-half",ifDescr="10g-half",ifAlias=""}'
+    values: '4294967295x40'
+  - series: 'ifHighSpeed{instance="sw-1",job="snmp",ifIndex="10g-half",ifName="10g-half",ifDescr="10g-half",ifAlias=""}'
+    values: '10000x40'
+  - series: 'ifHCInOctets{instance="sw-1",job="snmp",ifIndex="10g-half",ifName="10g-half",ifDescr="10g-half",ifAlias=""}'
+    values: '0+37500000000x40'
+  - series: 'ifHCOutOctets{instance="sw-1",job="snmp",ifIndex="10g-half",ifName="10g-half",ifDescr="10g-half",ifAlias=""}'
+    values: '0+37500000000x40'
+  - series: 'ifSpeed{instance="sw-1",job="snmp",ifIndex="10g-full",ifName="10g-full",ifDescr="10g-full",ifAlias=""}'
+    values: '4294967295x40'
+  - series: 'ifHighSpeed{instance="sw-1",job="snmp",ifIndex="10g-full",ifName="10g-full",ifDescr="10g-full",ifAlias=""}'
+    values: '10000x40'
+  - series: 'ifHCInOctets{instance="sw-1",job="snmp",ifIndex="10g-full",ifName="10g-full",ifDescr="10g-full",ifAlias=""}'
+    values: '0+67500000000x40'
+  - series: 'ifHCOutOctets{instance="sw-1",job="snmp",ifIndex="10g-full",ifName="10g-full",ifDescr="10g-full",ifAlias=""}'
+    values: '0+67500000000x40'
+  - series: 'ifSpeed{instance="sw-1",job="snmp",ifIndex="1g-half",ifName="1g-half",ifDescr="1g-half",ifAlias=""}'
+    values: '1000000000x40'
+  - series: 'ifHighSpeed{instance="sw-1",job="snmp",ifIndex="1g-half",ifName="1g-half",ifDescr="1g-half",ifAlias=""}'
+    values: '1000x40'
+  - series: 'ifHCInOctets{instance="sw-1",job="snmp",ifIndex="1g-half",ifName="1g-half",ifDescr="1g-half",ifAlias=""}'
+    values: '0+3750000000x40'
+  - series: 'ifHCOutOctets{instance="sw-1",job="snmp",ifIndex="1g-half",ifName="1g-half",ifDescr="1g-half",ifAlias=""}'
+    values: '0+3750000000x40'
+  - series: 'ifSpeed{instance="sw-1",job="snmp",ifIndex="1g-full",ifName="1g-full",ifDescr="1g-full",ifAlias=""}'
+    values: '1000000000x40'
+  - series: 'ifHighSpeed{instance="sw-1",job="snmp",ifIndex="1g-full",ifName="1g-full",ifDescr="1g-full",ifAlias=""}'
+    values: '1000x40'
+  - series: 'ifHCInOctets{instance="sw-1",job="snmp",ifIndex="1g-full",ifName="1g-full",ifDescr="1g-full",ifAlias=""}'
+    values: '0+6750000000x40'
+  - series: 'ifHCOutOctets{instance="sw-1",job="snmp",ifIndex="1g-full",ifName="1g-full",ifDescr="1g-full",ifAlias=""}'
+    values: '0+6750000000x40'
+  - series: 'ifSpeed{instance="sw-1",job="snmp",ifIndex="down",ifName="down",ifDescr="down",ifAlias=""}'
+    values: '0x40'
+  - series: 'ifHighSpeed{instance="sw-1",job="snmp",ifIndex="down",ifName="down",ifDescr="down",ifAlias=""}'
+    values: '0x40'
+  - series: 'ifHCInOctets{instance="sw-1",job="snmp",ifIndex="down",ifName="down",ifDescr="down",ifAlias=""}'
+    values: '0+0x40'
+  - series: 'ifHCOutOctets{instance="sw-1",job="snmp",ifIndex="down",ifName="down",ifDescr="down",ifAlias=""}'
+    values: '0+0x40'
+  promql_expr_test:
+  - expr: count by (ifName) (ALERTS{alertname="SnmpInterfaceHighBandwidthUsageInbound",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{ifName="10g-full"}'
+      value: 1
+    - labels: '{ifName="1g-full"}'
+      value: 1
+  - expr: count by (ifName) (ALERTS{alertname="SnmpInterfaceHighBandwidthUsageOutbound",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{ifName="10g-full"}'
+      value: 1
+    - labels: '{ifName="1g-full"}'
+      value: 1

@@ -1,0 +1,27 @@
+# openstack-exporter 1.7.0: the value of openstack_nova_server_status is the index of the status, 0 for ACTIVE and 4 for ERROR.
+rule_files:
+- rules/openstack/openstack-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: 2 servers in ERROR state in one cloud, none in the other
+  interval: 1m
+  input_series:
+  - series: 'openstack_nova_server_status{instance="a:9180",job="openstack",id="1",name="web-1",status="ERROR"}'
+    values: '4x20'
+  - series: 'openstack_nova_server_status{instance="a:9180",job="openstack",id="2",name="web-2",status="ERROR"}'
+    values: '4x20'
+  - series: 'openstack_nova_server_status{instance="a:9180",job="openstack",id="3",name="web-3",status="ACTIVE"}'
+    values: '0x20'
+  - series: 'openstack_nova_server_status{instance="b:9180",job="openstack",id="4",name="web-4",status="ACTIVE"}'
+    values: '0x20'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: OpenstackNovaInstancesInErrorState
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: a:9180
+        job: openstack
+      exp_annotations:
+        summary: OpenStack Nova instances in ERROR state (instance a:9180)
+        description: "2 Nova instances are in ERROR state\n  VALUE = 2\n  LABELS = map[instance:a:9180 job:openstack]"

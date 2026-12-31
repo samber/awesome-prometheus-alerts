@@ -320,7 +320,7 @@ groups:
                 query: "((rate(node_network_transmit_bytes_total[5m]) / node_network_speed_bytes) > .80) and node_network_speed_bytes > 0"
                 severity: warning
               - name: Host Network Bond Degraded
-                description: 'Bond "{{ $labels.device }}" degraded on "{{ $labels.instance }}".'
+                description: 'Bond "{{ $labels.master }}" degraded on "{{ $labels.instance }}".'
                 query: "((node_bonding_active - node_bonding_slaves) != 0)"
                 severity: warning
                 for: 2m
@@ -1000,12 +1000,12 @@ groups:
               # Resource saturation (USE)
               #
               - name: Virtual Machine Memory Critical
-                description: 'High memory usage on {{ $labels.instance }}: {{ $value | printf "%.2f"}}%'
+                description: 'High memory usage on {{ $labels.vm_name }}: {{ $value | printf "%.2f"}}%'
                 query: "vmware_vm_mem_usage_average / 100 >= 95"
                 severity: critical
                 for: 10m
               - name: Virtual Machine Memory Warning
-                description: 'High memory usage on {{ $labels.instance }}: {{ $value | printf "%.2f"}}%'
+                description: 'High memory usage on {{ $labels.vm_name }}: {{ $value | printf "%.2f"}}%'
                 query: "vmware_vm_mem_usage_average / 100 >= 90 and vmware_vm_mem_usage_average / 100 < 95"
                 severity: warning
                 for: 10m
@@ -1013,14 +1013,14 @@ groups:
               # Capacity and trend
               #
               - name: High Number of Snapshots
-                description: "High snapshots number on {{ $labels.instance }}: {{ $value }}"
+                description: "High snapshots number on {{ $labels.vm_name }}: {{ $value }}"
                 query: "vmware_vm_snapshots > 3"
                 severity: warning
                 for: 30m
                 comments: |
                   3 snapshots is a rough default; how many snapshots are reasonable depends on your backup/retention policy — adjust based on your workflow.
               - name: Outdated Snapshots
-                description: 'Outdated snapshots on {{ $labels.instance }}: {{ $value | printf "%.0f"}} days'
+                description: 'Outdated snapshots on {{ $labels.vm_name }}: {{ $value | printf "%.0f"}} days'
                 query: "(time() - vmware_vm_snapshot_timestamp_seconds) / (60 * 60 * 24) >= 7"
                 severity: warning
                 for: 5m
@@ -1146,14 +1146,14 @@ groups:
                   Linux reports reclaimable memory as "cached", FreeBSD as "inactive" and "cache", macOS as "inactive".
               - name: Netdata low disk space
                 description: Netdata low disk space (> 80%)
-                query: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0 or sum without (dimension) (netdata_disk_space_GB_average{dimension=~"avail|cached"}) / sum without (dimension) (netdata_disk_space_GB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GB_average) > 0'
+                query: 'sum without (dimension) (netdata_disk_space_GiB_average{dimension="avail"}) / sum without (dimension) (netdata_disk_space_GiB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GiB_average) > 0 or sum without (dimension) (netdata_disk_space_GB_average{dimension="avail"}) / sum without (dimension) (netdata_disk_space_GB_average) * 100 < 20 and sum without (dimension) (netdata_disk_space_GB_average) > 0'
                 severity: warning
                 for: 5m
                 comments: |
                   GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
               - name: Netdata predicted disk full
                 description: Netdata predicted disk full in 24 hours
-                query: 'predict_linear(netdata_disk_space_GiB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension=~"avail|cached"}[3h], 24 * 3600) < 0'
+                query: 'predict_linear(netdata_disk_space_GiB_average{dimension="avail"}[3h], 24 * 3600) < 0 or predict_linear(netdata_disk_space_GB_average{dimension="avail"}[3h], 24 * 3600) < 0'
                 severity: warning
                 comments: |
                   GB is the name before Netdata 1.12 (released 2019-02-14), and with the oldunits=yes scrape option.
@@ -1261,11 +1261,11 @@ groups:
               #
               - name: Process exporter high CPU usage
                 description: "Process group {{ $labels.groupname }} is using {{ $value }}% CPU (core-equivalent). (instance {{ $labels.instance }})"
-                query: 'rate(namedprocess_namegroup_cpu_seconds_total[5m]) * 100 > 80'
+                query: 'sum without (mode) (rate(namedprocess_namegroup_cpu_seconds_total[5m])) * 100 > 80'
                 severity: warning
                 for: 5m
                 comments: |
-                  Value is core-equivalent %: 100% = 1 full core, 200% = 2 cores, etc. Threshold of 80% is per-core. Adjust based on expected workload.
+                  Value is core-equivalent %: 100% = 1 full core, 200% = 2 cores, etc. It adds the user and system modes. Adjust the threshold based on expected workload.
               - name: Process exporter high memory usage
                 description: "Process group {{ $labels.groupname }} is using {{ $value | humanize }}B of resident memory. (instance {{ $labels.instance }})"
                 query: 'namedprocess_namegroup_memory_bytes{memtype="resident"} > 4e+09'
@@ -1714,8 +1714,11 @@ groups:
                   pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14, released 2021-09-30). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
               - name: Postgresql configuration changed
                 description: Postgres Database configuration change has occurred
-                query: '{__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} != ON(__name__, instance) {__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} OFFSET 5m'
+                query: '{__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} != on (job, instance, server, __name__, name) {__name__=~"pg_settings_.*",__name__!="pg_settings_transaction_read_only"} offset 5m'
                 severity: info
+                comments: |
+                  The name label comes from pg_settings_pending_restart, which has 1 series per setting that waits for a restart since postgres_exporter v0.21.0 (released 2026-11-17).
+                  postgres_exporter < v0.20.0 adds a server label to the pg_settings_* metrics. v0.20.0 (2026-06-29) removed it.
 
       - name: SQL Server
         logo: /images/services/sql-server.svg
@@ -1854,12 +1857,13 @@ groups:
                 comments: |
                   Threshold is highly workload-dependent. Adjust 200 to suit your environment.
               - name: Oracle DB high wait time (user I/O)
-                description: "Oracle Database on {{ $labels.instance }} is experiencing high user I/O wait time"
-                query: "oracledb_wait_time_user_io > 300"
+                description: "Oracle Database on {{ $labels.instance }} has {{ $value }} sessions waiting on user I/O on average (> 3)"
+                query: "oracledb_wait_time_user_io > 3"
                 severity: warning
                 for: 5m
                 comments: |
-                  The metric from v$waitclassmetric is already a normalized rate (centiseconds per second). Threshold 300 means 3 seconds of I/O wait per second of wall time.
+                  The metric is the time waited divided by the length of the interval (v$waitclassmetric), so its value is the average number of sessions waiting.
+                  Threshold of 3 is a rough default. Adjust based on the number of active sessions of your database.
 
       - name: Patroni
         logo: /images/services/patroni.svg
@@ -2852,11 +2856,12 @@ groups:
               # Availability
               #
               - name: "Cassandra Node is unavailable"
-                description: "Cassandra Node is unavailable - {{ $labels.cassandra_cluster }} {{ $labels.exported_endpoint }}"
+                description: "Cassandra Node is unavailable - {{ $labels.cassandra_cluster }} {{ or $labels.exported_endpoint $labels.endpoint }}"
                 query: "cassandra_endpoint_active < 1"
                 severity: critical
                 for: 1m
                 comments: |
+                  The endpoint label is the address of the node. Prometheus renames it to exported_endpoint when the target has an endpoint label too (Prometheus Operator).
                   1m delay allows a restart without triggering an alert.
               #
               # Performance and errors (RED)
@@ -3422,7 +3427,7 @@ groups:
                 query: 'increase(solr_metrics_core_errors_total{category="REPLICATION"}[1m]) > 1'
                 severity: critical
               - name: Solr low live node count
-                description: Solr collection {{ $labels.collection }} has less than two live nodes for replica {{ $labels.replica }} on {{ $labels.base_url }}.
+                description: SolrCloud cluster {{ $labels.zk_host }} has {{ $value }} live node(s) (< 2).
                 query: "solr_collections_live_nodes < 2"
                 severity: critical
               - name: Solr shard has no active replica
@@ -3534,25 +3539,28 @@ groups:
                 severity: warning
                 for: 1m
                 comments: |
-                  1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput — adjust based on your workload.
+                  The queue label needs prometheus.return_per_object_metrics = true, or a scrape of /metrics/per-object. By default, the value covers all the queues of the cluster.
+                  1000 is a rough default; queue depth depends on the balance between your producer and consumer throughput. Adjust based on your workload.
               - name: RabbitMQ too many unack messages
                 description: Too many unacknowledged messages on queue {{ $labels.queue }} ({{ $value }})
                 query: 'sum by (job, rabbitmq_cluster, queue) (rabbitmq_queue_messages_unacked * on (job, instance) group_left (rabbitmq_cluster) max by (job, instance, rabbitmq_cluster) (rabbitmq_identity_info)) > 1000'
                 severity: warning
                 for: 1m
                 comments: |
-                  1000 is a rough default; depends on your consumer's ack processing rate — adjust based on your workload.
+                  The queue label needs prometheus.return_per_object_metrics = true, or a scrape of /metrics/per-object. By default, the value covers all the queues of the cluster.
+                  1000 is a rough default; depends on your consumer's ack processing rate. Adjust based on your workload.
               - name: RabbitMQ no queue consumer
                 description: A queue has less than 1 consumer
                 query: "rabbitmq_queue_consumers < 1"
                 severity: warning
                 for: 1m # allows a short service restart
               - name: RabbitMQ unroutable messages
-                description: A queue has unroutable messages ({{ $value }} in the last 5m)
-                query: "increase(rabbitmq_channel_messages_unroutable_returned_total[5m]) > 3 or increase(rabbitmq_channel_messages_unroutable_dropped_total[5m]) > 3"
+                description: 'RabbitMQ on {{ $labels.instance }} could not route {{ $value | printf "%.0f" }} messages to any queue in the last 5m (> 3)'
+                query: "(increase(rabbitmq_global_messages_unroutable_returned_total[5m]) or on (job, instance) increase(rabbitmq_channel_messages_unroutable_returned_total[5m])) > 3 or (increase(rabbitmq_global_messages_unroutable_dropped_total[5m]) or on (job, instance) increase(rabbitmq_channel_messages_unroutable_dropped_total[5m])) > 3"
                 severity: warning
                 for: 2m
                 comments: |
+                  RabbitMQ < 3.9.0 only has the rabbitmq_channel_* metrics, which lose the messages of a channel when it closes. 3.9.0 (released 2021-07-23) added the rabbitmq_global_* metrics.
                   Threshold of 3 avoids noise from occasional misroutes. Adjust based on your expected traffic patterns.
 
           - name: kbudde/rabbitmq-exporter
@@ -3598,13 +3606,14 @@ groups:
                 query: "rabbitmq_node_mem_used / rabbitmq_node_mem_limit * 100 > 90 and rabbitmq_node_mem_limit > 0"
                 severity: warning
                 for: 2m
-              - name: RabbitMQ instance too many connections
-                description: RabbitMQ instance has too many connections (> 1000)
+              - name: RabbitMQ cluster too many connections
+                description: RabbitMQ cluster {{ $labels.cluster }} has too many connections (> 1000)
                 query: "rabbitmq_connections > 1000"
                 severity: warning
                 for: 2m
                 comments: |
-                  1000 is a rough default; connection count scales with your client/application count — adjust based on your workload.
+                  The metric counts the connections of the whole cluster, whichever node the exporter queries.
+                  1000 is a rough default; connection count scales with your client/application count. Adjust based on your workload.
               #
               # Performance and errors (RED)
               #
@@ -3661,14 +3670,14 @@ groups:
               # Availability
               #
               - name: Zookeeper Down
-                description: "Zookeeper down on instance {{ $labels.instance }}"
+                description: "Zookeeper down on instance {{ $labels.zk_host }}"
                 query: "zk_up == 0"
                 severity: critical
                 for: 1m
                 comments: |
                   1m delay allows a restart without triggering an alert.
               - name: Zookeeper flapping
-                description: 'Zookeeper on {{ $labels.instance }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
+                description: 'Zookeeper on {{ $labels.zk_host }} changed state {{ $value | printf "%.0f" }} times in the last 10 minutes.'
                 query: "changes(zk_up[10m]) >= 4"
                 severity: critical
                 comments: |
@@ -3686,7 +3695,7 @@ groups:
               # Performance and errors (RED)
               #
               - name: Zookeeper Not Ok
-                description: "Zookeeper instance {{ $labels.instance }} is not ok (ruok check failed)"
+                description: "Zookeeper instance {{ $labels.zk_host }} is not ok (ruok check failed)"
                 query: "zk_ruok == 0"
                 severity: warning
                 for: 3m
@@ -3771,8 +3780,8 @@ groups:
               #
               # Performance and errors (RED)
               #
-              - name: Kafka topic offset decreased
-                description: Kafka topic offset has decreased
+              - name: Kafka consumer group offset decreased
+                description: Committed offset of consumer group {{ $labels.group }} has decreased on {{ $labels.topic }} partition {{ $labels.partition }}
                 query: "delta(kafka_burrow_partition_current_offset[1m]) < 0"
                 severity: warning
               - name: Kafka consumer lag
@@ -4893,13 +4902,14 @@ groups:
               #
               - name: Go GC CPU fraction high
                 description: Go GC is consuming too much CPU (> 5%)
-                query: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
+                query: 'rate(go_cpu_classes_gc_total_cpu_seconds_total[5m]) / rate(go_cpu_classes_total_cpu_seconds_total[5m]) > 0.05 or go_memstats_gc_cpu_fraction > 0.05'
                 severity: warning
                 for: 5m
                 comments: |
-                  rate(go_gc_duration_seconds_sum) approximates the fraction of wall-clock time spent in GC.
+                  Both metrics compare the GC with the CPU time available to the program (GOMAXPROCS), idle time included.
+                  go_cpu_classes_* needs Go 1.20+ and is off by default. Enable it with collectors.NewGoCollector(collectors.WithGoCollectorRuntimeMetrics(collectors.MetricsAll)).
                   go_memstats_gc_cpu_fraction covers client_golang before 1.12.0 (released 2022-01-19).
-                  Since 1.12.0, programs built with Go 1.17+ export it as a constant 0, and 1.24.0 (released 2026-07-20) removed it.
+                  With Go 1.17+, 1.12.0 and 1.12.1 export it as a constant 0, and 1.12.2 (released 2022-05-13) removed it.
               - name: Go memory usage high
                 description: Go heap allocation is using most of the runtime's reserved memory (> 90%), indicating the process may need more memory or has a leak
                 query: '(go_memstats_heap_alloc_bytes / go_memstats_sys_bytes) * 100 > 90'
@@ -4955,6 +4965,13 @@ groups:
                   quantile="1" is the maximum observed GC pause in the current summary window, not p99.
                   Prometheus 3.0.0 (released 2024-11-14) stores it as "1.0"; 2.x stores "1" for text-format scrapes.
                   A single outlier pause can push this above 1s. The for: 5m ensures the max stays elevated.
+              - name: Go GC pause time high
+                description: Go application spends too much time paused by the GC (> 5% of the time)
+                query: 'rate(go_gc_duration_seconds_sum[5m]) > 0.05'
+                severity: warning
+                for: 5m
+                comments: |
+                  go_gc_duration_seconds only measures the stop-the-world pauses, not the CPU used by the concurrent phases of the GC.
               - name: Go thread count high
                 description: Go OS thread count is high (> 500), potential blocking syscall or CGo leak
                 query: 'go_threads > 500'
@@ -5748,17 +5765,18 @@ groups:
               # Performance and errors (RED)
               #
               - name: Nomad job failed
-                description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new failed allocation(s) in the last 10 minutes."
+                description: "Nomad job {{ or $labels.exported_job $labels.job }} had {{ $value | printf \"%.0f\" }} new failed allocation(s) in the last 10 minutes."
                 query: "delta(nomad_nomad_job_summary_failed[10m]) > 0"
                 severity: warning
                 comments: |
                   The job summary gauges only grow: a failed allocation stays counted until the job is garbage collected, so the rule alerts on new ones.
+                  Prometheus renames the job label of Nomad to exported_job, unless the scrape config sets honor_labels: true.
               - name: Nomad job lost
-                description: "Nomad job {{ $labels.job }} had {{ $value | printf \"%.0f\" }} new lost allocation(s) in the last 10 minutes."
+                description: "Nomad job {{ or $labels.exported_job $labels.job }} had {{ $value | printf \"%.0f\" }} new lost allocation(s) in the last 10 minutes."
                 query: "delta(nomad_nomad_job_summary_lost[10m]) > 0"
                 severity: warning
               - name: Nomad job queued
-                description: "Nomad job {{ $labels.job }} has {{ $value }} queued allocations."
+                description: "Nomad job {{ or $labels.exported_job $labels.job }} has {{ $value }} queued allocations."
                 query: "nomad_nomad_job_summary_queued > 0"
                 severity: warning
                 for: 2m
@@ -5800,7 +5818,7 @@ groups:
               # Performance and errors (RED)
               #
               - name: Consul service healthcheck failed
-                description: "Service: `{{ $labels.service_name }}` Healthcheck: `{{ $labels.service_id }}`"
+                description: "Service: `{{ $labels.service_name }}` Service ID: `{{ $labels.service_id }}` Node: `{{ $labels.node }}`"
                 query: "consul_catalog_service_node_healthy == 0"
                 severity: critical
                 for: 1m # allows a short service restart
@@ -6055,9 +6073,11 @@ groups:
                 for: 5m
               - name: OpenStack Nova instances in ERROR state
                 description: "{{ $value }} Nova instances are in ERROR state"
-                query: 'sum by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
+                query: 'count by (job, instance) (openstack_nova_server_status{status="ERROR"}) > 0'
                 severity: warning
                 for: 5m
+                comments: |
+                  The metric has 1 series per server. Its value is the number of the status (4 for ERROR), so the rule counts series.
               - name: OpenStack Cinder volumes in error state
                 description: "{{ $value }} Cinder volumes are in an error state"
                 query: 'openstack_cinder_volume_status_counter{status=~"error.*"} > 0'
@@ -6266,22 +6286,24 @@ groups:
               # Performance and errors (RED)
               #
               - name: Jenkins node offline
-                description: "At least one Jenkins node offline: `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})"
+                description: "At least one Jenkins node offline: `{{$labels.instance}}`"
                 query: "jenkins_node_offline_value > 0"
                 severity: critical
                 for: 5m
               - name: Jenkins no node online
-                description: "No Jenkins nodes are online: `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})"
+                description: "No Jenkins nodes are online: `{{$labels.instance}}`"
                 query: "jenkins_node_online_value == 0"
                 severity: critical
               - name: Jenkins healthcheck
-                description: "Jenkins healthcheck score: {{$value}}. Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})"
+                description: "Jenkins healthcheck score: {{$value}}. Healthcheck failure for `{{$labels.instance}}`"
                 query: "jenkins_health_check_score < 1"
                 severity: critical
               - name: Jenkins builds health score
-                description: "Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})"
-                query: "default_jenkins_builds_health_score < 1"
-                severity: critical
+                description: "Health score of job `{{$labels.jenkins_job}}` on `{{$labels.instance}}` is {{$value}}% (< 50%)"
+                query: "default_jenkins_builds_health_score < 50"
+                severity: warning
+                comments: |
+                  The score goes from 0 to 100. It is the worst health report of the job, such as the share of its last 5 builds that did not fail.
               - name: Jenkins outdated plugins
                 description: "{{ $value }} plugins need update"
                 query: "sum(jenkins_plugins_withUpdate) by (instance) > 3"
@@ -6290,15 +6312,15 @@ groups:
                 comments: |
                   3 is a rough default; depends on your team's plugin update cadence and patching policy — adjust based on your maintenance workflow.
               - name: Jenkins run failure total
-                description: "Job run failures: ({{$value}}) {{$labels.jenkins_job}}. Healthcheck failure for `{{$labels.instance}}` in realm {{$labels.realm}}/{{$labels.env}} ({{$labels.region}})"
+                description: "{{$value | printf \"%.0f\"}} Jenkins runs failed in the last hour on `{{$labels.instance}}` (> 100)"
                 query: "increase(jenkins_runs_failure_total[1h]) > 100"
                 severity: warning
               - name: Jenkins build tests failing
-                description: "Last build tests failed: {{$labels.jenkins_job}}. Failed build Tests for job `{{$labels.jenkins_job}}` on {{$labels.instance}}/{{$labels.env}} ({{$labels.region}})"
+                description: "Last build tests failed: {{$labels.jenkins_job}}. Failed build Tests for job `{{$labels.jenkins_job}}` on {{$labels.instance}}"
                 query: "default_jenkins_builds_last_build_tests_failing > 0"
                 severity: warning
               - name: Jenkins last build failed
-                description: "Last build failed: {{$labels.jenkins_job}}. Failed build for job `{{$labels.jenkins_job}}` on {{$labels.instance}}/{{$labels.env}} ({{$labels.region}})"
+                description: "Last build failed: {{$labels.jenkins_job}}. Failed build for job `{{$labels.jenkins_job}}` on {{$labels.instance}}"
                 query: "default_jenkins_builds_last_build_result_ordinal == 2"
                 severity: warning
                 comments: |
@@ -6564,10 +6586,11 @@ groups:
                   A sustained failure rate indicates background processing issues.
               - name: GitLab Sidekiq queue too large
                 description: "GitLab Sidekiq has {{ $value }} running jobs, approaching concurrency limit."
-                query: "sum by (job) (sidekiq_running_jobs) >= sum by (job) (sidekiq_concurrency) * 0.9"
+                query: 'sum by (job) (sidekiq_running_jobs{name=""}) >= sum by (job) (sidekiq_concurrency) * 0.9'
                 severity: warning
                 for: 10m
                 comments: |
+                  name="" excludes the sidekiq_running_jobs metric of gitlab-exporter, which counts the same jobs by class name.
                   When running jobs approach the concurrency limit, new jobs will queue up.
                   Consider scaling Sidekiq workers or increasing concurrency.
               - name: GitLab Sidekiq high job completion time
@@ -6601,7 +6624,7 @@ groups:
                   30s threshold is a rough default; depends on your pipeline complexity and CI instance load — adjust based on your baseline.
               - name: GitLab CI pipeline failures increasing
                 description: "GitLab CI pipeline failures are increasing on {{ $labels.instance }} ({{ $value }}/s)."
-                query: "deriv(gitlab_ci_pipeline_failure_reasons[5m]) > 0.05"
+                query: "rate(gitlab_ci_pipeline_failure_reasons[5m]) > 0.05"
                 severity: warning
                 for: 10m
                 comments: |
@@ -6620,10 +6643,14 @@ groups:
                   This may happen during a rolling deployment. If it persists, investigate incomplete upgrades.
               # File descriptors
               - name: GitLab Ruby threads saturated
-                description: "GitLab running threads on {{ $labels.instance }} have exceeded the expected maximum ({{ $value }})."
-                query: "sum by (instance) (gitlab_ruby_threads_running_threads) > on(instance) gitlab_ruby_threads_max_expected_threads * 1.5"
+                description: "GitLab process {{ $labels.pid }} on {{ $labels.instance }} runs {{ $value }} threads more than the expected maximum (> 50)."
+                query: "sum by (job, instance, pid) (gitlab_ruby_threads_running_threads) - on (job, instance, pid) gitlab_ruby_threads_max_expected_threads > 50"
                 severity: warning
                 for: 10m
+                comments: |
+                  The expected maximum only counts the threads that do application work, but the running threads also include samplers and Puma or Sidekiq internals.
+                  An idle GitLab 19 runs 13 threads above the maximum in a Puma worker, and 23 in Sidekiq.
+                  50 is a rough default. Adjust based on your baseline.
               - name: GitLab Sidekiq queue not draining
                 description: GitLab Sidekiq queue {{ $labels.name }} has had a persistent backlog of {{ $value }} jobs for 30 minutes, suggesting a stuck or crashed worker class rather than transient load.
                 query: "sum by (job, name) (sidekiq_queue_size) > 0"
@@ -7024,20 +7051,20 @@ groups:
               #
               # Resource saturation (USE)
               #
-              - name: Juniper critical Bandwidth Usage 1GiB
-                description: Interface is highly saturated. (> 0.90GiB/s)
+              - name: Juniper critical Bandwidth Usage 1Gbps
+                description: Interface is highly saturated. (> 0.90 Gbps)
                 query: "rate(junos_interface_transmit_bytes[1m]) * 8 > 1e+9 * 0.90"
                 severity: critical
                 for: 1m
                 comments: |
-                  0.90GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
-              - name: Juniper warning Bandwidth Usage 1GiB
-                description: Interface is getting saturated. (> 0.80GiB/s)
+                  0.90 Gbps assumes a 1 Gbps interface. For another speed, compare with junos_interface_speed (in bit/s, 0 when the exporter does not recognize the speed).
+              - name: Juniper warning Bandwidth Usage 1Gbps
+                description: Interface is getting saturated. (> 0.80 Gbps)
                 query: "rate(junos_interface_transmit_bytes[1m]) * 8 > 1e+9 * 0.80"
                 severity: warning
                 for: 1m
                 comments: |
-                  0.80GiB/s assumes a ~1Gbps-class interface; adjust to match your interface's actual configured speed (use ifHighSpeed for 10G+ interfaces).
+                  0.80 Gbps assumes a 1 Gbps interface. For another speed, compare with junos_interface_speed (in bit/s, 0 when the exporter does not recognize the speed).
 
       - name: CoreDNS
         logo: /images/services/coredns.svg
@@ -7460,18 +7487,20 @@ groups:
               #
               - name: SNMP interface high bandwidth usage inbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} inbound utilization is above 80%."
-                query: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCInOctets{job=~".*snmp.*"}[5m]) * 8 / (ifHighSpeed * 1000000) > 0.80 and ifHighSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
-                  Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
+                  Threshold is a rough default. ifHighSpeed is in Mbps. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps, so it is wrong for 10G+ interfaces.
+                  ifHighSpeed rounds to 0 below 0.5 Mbps: use ifSpeed (in bit/s) for such slow links.
               - name: SNMP interface high bandwidth usage outbound
                 description: "Interface {{ $labels.ifDescr }} on {{ $labels.instance }} outbound utilization is above 80%."
-                query: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / ifSpeed > 0.80 and ifSpeed > 0'
+                query: 'rate(ifHCOutOctets{job=~".*snmp.*"}[5m]) * 8 / (ifHighSpeed * 1000000) > 0.80 and ifHighSpeed > 0'
                 severity: warning
                 for: 15m
                 comments: |
-                  Threshold is a rough default. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps. For 10G+ interfaces, use ifHighSpeed (in Mbps) instead.
+                  Threshold is a rough default. ifHighSpeed is in Mbps. ifSpeed is a Gauge32 that maxes out at ~4.29 Gbps, so it is wrong for 10G+ interfaces.
+                  ifHighSpeed rounds to 0 below 0.5 Mbps: use ifSpeed (in bit/s) for such slow links.
               #
               # Performance and errors (RED)
               #
@@ -9736,17 +9765,23 @@ groups:
                   In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
               - name: Grafana Alloy OpenTelemetry exporter failing to send data
                 description: The OpenTelemetry exporter in Alloy {{ $labels.instance }} (job {{ $labels.job }}) has a success rate below 95% for sending spans, metrics, or logs to their destination, meaning telemetry data delivery is failing, possibly due to a payload issue or an unreachable endpoint.
-                query: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_exporter_send_failed_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_exporter_sent_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+                query: 'sum by (job, instance) (rate(otelcol_exporter_send_failed_spans_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_spans_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_spans_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_exporter_send_failed_metric_points_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_metric_points_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_metric_points_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_exporter_send_failed_log_records_total[1m])) / (sum by (job, instance) (rate(otelcol_exporter_send_failed_log_records_total[1m])) + sum by (job, instance) (rate(otelcol_exporter_sent_log_records_total[1m]))) > 0.05'
                 severity: warning
                 for: 10m
+                comments: |
+                  Each signal (spans, metrics, logs) has its own ratio, so a healthy signal does not hide a failing one.
+                  rate() drops the metric name: a single rate() over the 3 metrics fails with duplicate series.
               #
               # Performance and errors (RED)
               #
               - name: Grafana Alloy OpenTelemetry receiver refusing data
                 description: The OpenTelemetry receiver in Alloy {{ $labels.instance }} (job {{ $labels.job }}) has a success rate below 95% for pushing spans, metrics, or logs into the pipeline, meaning telemetry data is being dropped, possibly due to limits imposed by otelcol.processor.memory_limiter.
-                query: '(1 - (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) / (sum by (job, instance) (rate({__name__=~"otelcol_receiver_refused_(spans|metric_points|log_records)_total"}[1m])) + sum by (job, instance) (rate({__name__=~"otelcol_receiver_accepted_(spans|metric_points|log_records)_total"}[1m]))))) < 0.95'
+                query: 'sum by (job, instance) (rate(otelcol_receiver_refused_spans_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_spans_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_spans_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_receiver_refused_metric_points_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_metric_points_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_metric_points_total[1m]))) > 0.05 or sum by (job, instance) (rate(otelcol_receiver_refused_log_records_total[1m])) / (sum by (job, instance) (rate(otelcol_receiver_refused_log_records_total[1m])) + sum by (job, instance) (rate(otelcol_receiver_accepted_log_records_total[1m]))) > 0.05'
                 severity: critical
                 for: 10m
+                comments: |
+                  Each signal (spans, metrics, logs) has its own ratio, so a healthy signal does not hide a failing one.
+                  rate() drops the metric name: a single rate() over the 3 metrics fails with duplicate series.
               - name: Grafana Alloy unhealthy components
                 description: One or more Alloy pipeline components (receivers, exporters, processors, discovery, etc.) on {{ $labels.instance }} (job {{ $labels.job }}) are reporting a non-healthy status, even though the Alloy process itself is still running.
                 query: 'sum by (job, instance) (alloy_component_controller_running_components{health_type!="healthy"}) > 0'
@@ -10218,7 +10253,7 @@ groups:
                   Threshold of 10ms. Adjust based on your expected database latency.
               - name: Subgraph indexing lag behind chain head
                 description: Subgraph deployment `{{$labels.deployment}}` is more than 100 blocks behind the `{{$labels.network}}` chain head in Graph node `{{$labels.instance}}`, indicating indexing is stalled or too slow to keep up with new blocks.
-                query: "ethereum_chain_head_number - ignoring(deployment,shard) group_right(deployment,shard) deployment_head > 100"
+                query: "ethereum_chain_head_number - ignoring(deployment,shard) group_right() deployment_head > 100"
                 severity: warning
                 for: 10m
                 comments: |

@@ -43,6 +43,8 @@ in the order of their exporters in `_data/rules.yml`:
   `netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average`. Checked with a simulated drive on 1.46.1 and 2.13.1.
 - [Netdata images](https://hub.docker.com/r/netdata/netdata/tags) 1.44.3, 1.45.0 and 2.13.1, with their default configuration:
   `netdata_system_cpu_percentage_average` has one series per `dimension` for the whole host on each of them. Only 1.44.3 also serves the per-core `netdata_cpu_cpu_*`.
+- [process-exporter v0.8.7 process_collector.go, lines 278–281](https://github.com/ncabatoff/process-exporter/blob/v0.8.7/collector/process_collector.go#L278-L281):
+  the CPU time of a group is split into `mode="user"` and `mode="system"`.
 - [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
   and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
@@ -54,6 +56,10 @@ in the order of their exporters in `_data/rules.yml`:
   `pg_replication_is_replica` and `pg_settings_*` have only the target labels. Before v0.20.0, `pg_settings_*` also had `server`.
 - [postgres_exporter v0.21.1 collector/pg_stat_user_tables.go, lines 92–110](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_user_tables.go#L92-L110):
   the table statistics have `datname`, `schemaname` and `relname`. A table that was never auto vacuumed reports 0 as its last time.
+- [postgres_exporter v0.21.1 collector/pg_setting.go, lines 87–89](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_setting.go#L87-L89):
+  `pg_settings_pending_restart` has one series per setting that waits for a restart, with the setting in `name`. Every other `pg_settings_*` is a single series.
+- [iamseth/oracledb_exporter](https://github.com/iamseth/oracledb_exporter) 0.6.0, `default-metrics.toml`:
+  `oracledb_wait_time_*` is the time waited divided by the length of the interval, so 1 means that one session waits all the time.
 - [Patroni 5.0.0](https://pypi.org/project/patroni/5.0.0/) `patroni/api.py`, `do_GET_metrics` (line 595):
   every series carries `scope` (the cluster) and `name` (the member), and each member reports only itself.
   Patroni 3.x serves both `patroni_primary` and `patroni_master`. While PostgreSQL is stopped,
@@ -85,6 +91,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
   and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
+- [instaclustr/cassandra-exporter](https://github.com/instaclustr/cassandra-exporter) 0.9.14:
+  `cassandra_endpoint_active` has the address of the node in `endpoint`. The Prometheus Operator adds its own `endpoint` target label,
+  so Prometheus renames the first one to `exported_endpoint`.
 - [criteo/cassandra_exporter](https://github.com/criteo/cassandra_exporter) 2.3.8:
   `cassandra_stats` holds every JMX value under its `name` label. The exporter reads each value again after `maxScrapFrequencyInSec`, 50 seconds by default.
 - [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
@@ -94,6 +103,9 @@ in the order of their exporters in `_data/rules.yml`:
 - [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
   `rabbitmq_identity_info` is 1 on every node and is the metric carrying `rabbitmq_cluster`, so cluster-wide
   rules join on it.
+- [RabbitMQ images](https://hub.docker.com/_/rabbitmq/tags) 3.8.34 and 3.9.0, with their default configuration:
+  both serve `rabbitmq_channel_messages_unroutable_*`, a sum over the open channels, which falls when a channel closes.
+  Only 3.9.0 serves `rabbitmq_global_messages_unroutable_*`, one counter per `protocol` for the whole life of the node.
 - [BookKeeper LedgerDirsManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/LedgerDirsManager.java)
   and [BookieStateManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/BookieStateManager.java):
   the disk usage of a ledger directory is a percentage, and `bookie_SERVER_STATUS` is 1 when writable, 0 when read-only.
@@ -107,6 +119,9 @@ in the order of their exporters in `_data/rules.yml`:
   It is an unsigned number of whole days, so it is never negative.
 - [GarbageCollectorMXBean](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/GarbageCollectorMXBean.html):
   the JMX agent copies the bean name to `gc`. Names read from JDK 11, the last LTS release with the CMS collector.
+- [client_golang v1.23.2 collectors/go_collector_latest.go, lines 26–28](https://github.com/prometheus/client_golang/blob/v1.23.2/prometheus/collectors/go_collector_latest.go#L26-L28):
+  `MetricsAll` enables `go_cpu_classes_*`, the CPU time that [runtime/metrics](https://pkg.go.dev/runtime/metrics) gives per class. The total is GOMAXPROCS times the wall time.
+  `go_gc_duration_seconds_sum` only adds the stop-the-world pauses.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
 - [HBase 2.5.16 MetricsRegionServerSource.java, lines 212–426](https://github.com/apache/hbase/blob/rel/2.5.16/hbase-hadoop-compat/src/main/java/org/apache/hadoop/hbase/regionserver/MetricsRegionServerSource.java#L212-L426),
@@ -124,6 +139,8 @@ in the order of their exporters in `_data/rules.yml`:
 - [Nomad v2.1.1 state_store.go, lines 6066–6160](https://github.com/hashicorp/nomad/blob/v2.1.1/nomad/state/state_store.go#L6066-L6160):
   the job summary only adds to `Failed` (a terminal client status) and only takes from
   `Lost` when a lost allocation comes back. A failure from an hour ago stays quiet.
+- [openstack-exporter v1.7.0 nova.go, lines 28–33](https://github.com/openstack-exporter/openstack-exporter/blob/v1.7.0/exporters/nova.go#L28-L33):
+  `openstack_nova_server_status` has one series per server, and its value is the index of the status in this list: 0 for `ACTIVE`, 4 for `ERROR`.
 - [Cluster Autoscaler 1.36.2 metrics.go, lines 195–320](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L195-L320)
   and [lines 642–685](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L642-L685):
   `last_activity` holds the Unix time of each activity, `nodes_count` has one series per
@@ -134,6 +151,8 @@ in the order of their exporters in `_data/rules.yml`:
   cloud provider errors are counted per `controller`, `method`, `provider`, `error` and
   `nodepool`, and `Cluster.Synced()` sets `karpenter_cluster_state_synced` to 1 or 0 with no labels.
   `NodeClaimNotFoundError` and `InsufficientCapacityError` stay quiet.
+- [Jenkins Prometheus plugin](https://plugins.jenkins.io/prometheus/):
+  `default_jenkins_builds_health_score` goes from 0 to 100, with one series per job in `jenkins_job`.
 - [flux2-monitoring-example kube-state-metrics-config.yaml, lines 77–95](https://github.com/fluxcd/flux2-monitoring-example/blob/7ab65dc8b90f7a6751d88f18bbb4e1bee33bf334/monitoring/controllers/kube-prometheus-stack/kube-state-metrics-config.yaml#L77-L95)
   and [source-controller v1.10.3 gitrepository_controller.go, lines 239–241](https://github.com/fluxcd/source-controller/blob/v1.10.3/internal/controller/gitrepository_controller.go#L239-L241):
   `gotk_resource_info` is always 1 and carries the state in its `ready` label, so a state change ends one series
@@ -144,6 +163,9 @@ in the order of their exporters in `_data/rules.yml`:
   an interpolated p95. Exactly 5% and observations exactly at the time boundary stay quiet.
 - [Prometheus v3.15.0 promparse.go, line 265](https://github.com/prometheus/prometheus/blob/v3.15.0/model/textparse/promparse.go#L265):
   Prometheus 3 rewrites an integer `le` as a float when it scrapes, so `le="300"` is stored as `le="300.0"`.
+- [GitLab images](https://hub.docker.com/r/gitlab/gitlab-ce/tags) 19.7.0, idle: `gitlab_ruby_threads_max_expected_threads` has one series per `pid`.
+  A Puma worker runs 21 or 22 threads for 9 expected, Sidekiq 33 for 10. `gitlab_ci_pipeline_failure_reasons` is a counter.
+  gitlab-exporter also serves `sidekiq_running_jobs`, with the class of the job in `name`.
 - [Spinnaker AmazonClientProvider.java](https://github.com/spinnaker/spinnaker/blob/main/clouddriver/clouddriver-aws/src/main/java/com/netflix/spinnaker/clouddriver/aws/security/AmazonClientProvider.java):
   the AWS rate limiter counts the milliseconds that it waits. Names read from the jars of 2025.1 to 2026.4: 2026.2.7 has the names of
   both AWS SDKs, 2026.3.0 only the `v2` one.
@@ -165,6 +187,8 @@ in the order of their exporters in `_data/rules.yml`:
   admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
 - [keycloak-metrics-spi 7.0.0](https://github.com/aerogear/keycloak-metrics-spi/tree/7.0.0):
   each event type has one counter for successes and one for errors, the second with an `error` label. A series does not exist before its first event.
+- [IF-MIB, RFC 2863](https://www.rfc-editor.org/rfc/rfc2863):
+  `ifSpeed` is in bit/s and stops at 4294967295. `ifHighSpeed` is in units of 1,000,000 bit/s, rounded to the nearest unit.
 - [Cilium v1.20.0 metrics.go, lines 1070–1075](https://github.com/cilium/cilium/blob/v1.20.0/pkg/metrics/metrics.go#L1070-L1075),
   [node_manager.go, lines 534–539](https://github.com/cilium/cilium/blob/v1.20.0/operator/pkg/ipam/nodemanager/node_manager.go#L534-L539)
   and [v1.19.0 node_manager.go, lines 500–517](https://github.com/cilium/cilium/blob/v1.19.0/pkg/ipam/node_manager.go#L500-L517):
@@ -221,6 +245,10 @@ in the order of their exporters in `_data/rules.yml`:
   and [ckit metrics.go](https://github.com/grafana/ckit/blob/main/metrics.go): slow evaluations carry `controller_path`,
   `controller_id` and `component_id`; `cluster_node_*` metrics carry `cluster_name`; `alloy_build_info` has no
   `cluster` or `namespace` label.
+- [OpenTelemetry Collector v0.166.0 receiverhelper/obsreport.go, lines 212–213](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.166.0/receiver/receiverhelper/obsreport.go#L212-L213)
+  and [v0.167.0 exporterhelper/internal/obs_report_sender.go, lines 114–121](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.167.0/exporter/exporterhelper/internal/obs_report_sender.go#L114-L121),
+  both embedded in Alloy: the 3 signals share the same labels, so only the metric name tells them apart. A receiver writes `accepted` and `refused` each time.
+  An exporter writes `send_failed` only after a failure, with `error_type` and `error_permanent`.
 - [OpenTelemetry Collector v0.165.0 otelconftelemetry/factory.go, lines 49–63](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/service/telemetry/otelconftelemetry/factory.go#L49-L63)
   and [exporterhelper/metadata.yaml, lines 27–61](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.165.0/exporter/exporterhelper/metadata.yaml#L27-L61):
   the default Prometheus reader on :8888 sets `without_type_suffix`, so the enqueue
@@ -240,6 +268,8 @@ in the order of their exporters in `_data/rules.yml`:
   no longer has them. The collector for the new view is disabled by default.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
   both duration metrics are in seconds. The existing lifetime ratio is retained.
+- [Graph Node](https://github.com/graphprotocol/graph-node) v0.45.0:
+  `ethereum_chain_head_number` has `network`. `deployment_head` adds `deployment` and `shard`, one series per subgraph.
 - [vLLM v0.36.0 metrics.py](https://github.com/vllm-project/vllm/blob/v0.36.0/vllm/entrypoints/serve/instrumentator/metrics.py):
   prometheus-fastapi-instrumentator counts each request in `http_requests_total` when it ends, with `handler`, `method` and
   `status` (`2xx`). `vllm:generation_tokens_total` has `engine` and `model_name`. A stream that the client gives up counts as
