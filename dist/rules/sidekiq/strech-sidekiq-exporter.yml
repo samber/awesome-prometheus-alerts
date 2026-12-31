@@ -17,6 +17,8 @@ groups:
 
     # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
     # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    # [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+    # An empty step means the global evaluation_interval (1m by default).
     - alert: SidekiqProcessesFlapping
       expr: 'changes((sidekiq_processes == bool 0)[10m:]) >= 4'
       for: 0m

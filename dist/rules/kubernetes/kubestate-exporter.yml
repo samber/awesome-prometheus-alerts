@@ -60,6 +60,8 @@ groups:
         summary: Kubernetes Volume out of disk space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Volume is almost full (< 10% left)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # [6h:5m] is subquery syntax, [<range>:<step>]: it reads the series over the last 6h, 1 point every 5m.
+    # predict_linear() therefore fits about 72 points instead of every raw sample.
     - alert: KubernetesVolumeInodesFullInFourDays
       expr: 'predict_linear(kubelet_volume_stats_inodes_free[6h:5m], 4 * 24 * 3600) < 0'
       for: 0m
@@ -247,6 +249,8 @@ groups:
         summary: Kubernetes PersistentVolumeClaim pending{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "PersistentVolumeClaim {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is pending\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # [6h:5m] is subquery syntax, [<range>:<step>]: it reads the series over the last 6h, 1 point every 5m.
+    # predict_linear() therefore fits about 72 points instead of every raw sample.
     - alert: KubernetesVolumeFullInFourDays
       expr: 'predict_linear(kubelet_volume_stats_available_bytes[6h:5m], 4 * 24 * 3600) < 0'
       for: 0m

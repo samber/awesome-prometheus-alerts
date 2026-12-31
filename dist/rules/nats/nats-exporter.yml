@@ -20,6 +20,8 @@ groups:
     # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
     # The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
     # would see nothing: max without (value) rebuilds one series per server first.
+    # [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+    # An empty step means the global evaluation_interval (1m by default).
     # Requires the exporter to run with the -healthz flag.
     - alert: NatsServerFlapping
       expr: 'changes((max without (value) (gnatsd_healthz_status_value))[10m:]) >= 4'

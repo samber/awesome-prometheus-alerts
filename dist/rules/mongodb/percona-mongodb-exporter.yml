@@ -47,6 +47,8 @@ groups:
 
     # mongodb_rs_myState (this node's replica set state) is exposed in default mode.
     # The rs_state label repeats the value, so each state is a separate series that never changes: drop the label to see the transition.
+    # [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+    # An empty step means the global evaluation_interval (1m by default).
     # Restricted to == 1 (PRIMARY) so the alert fires once per election, from the new primary's series, instead of on every member state transition (e.g. a secondary's restart/resync cycle).
     # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_mongod_replset_my_state.
     - alert: MongodbReplicaSetPrimaryChanged
