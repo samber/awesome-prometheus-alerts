@@ -36,7 +36,7 @@ groups:
         description: "Mimir {{ $labels.job }} is using {{ printf \"%.0f\" $value }}% of its memory map area limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingSeriesLimitCritical
-      expr: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 90) and cortex_ingester_instance_limits{limit="max_series"} > 0'
+      expr: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 90) and ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} > 0'
       for: 5m
       labels:
         severity: critical
@@ -45,7 +45,7 @@ groups:
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingTenantsLimitCritical
-      expr: '(cortex_ingester_memory_users / ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} * 100 > 80) and cortex_ingester_instance_limits{limit="max_tenants"} > 0'
+      expr: '(cortex_ingester_memory_users / ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} * 100 > 80) and ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} > 0'
       for: 5m
       labels:
         severity: critical
@@ -63,7 +63,7 @@ groups:
         description: "Mimir ingester {{ $labels.instance }} has no tenants assigned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingSeriesLimitWarning
-      expr: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 80) and cortex_ingester_instance_limits{limit="max_series"} > 0'
+      expr: '(cortex_ingester_memory_series / ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} * 100 > 80) and ignoring(limit) cortex_ingester_instance_limits{limit="max_series"} > 0'
       for: 3h
       labels:
         severity: warning
@@ -72,7 +72,7 @@ groups:
         description: "Mimir ingester {{ $labels.instance }} has reached {{ printf \"%.0f\" $value }}% of its series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirIngesterReachingTenantsLimitWarning
-      expr: '(cortex_ingester_memory_users / ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} * 100 > 70) and cortex_ingester_instance_limits{limit="max_tenants"} > 0'
+      expr: '(cortex_ingester_memory_users / ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} * 100 > 70) and ignoring(limit) cortex_ingester_instance_limits{limit="max_tenants"} > 0'
       for: 5m
       labels:
         severity: warning
@@ -146,7 +146,7 @@ groups:
         description: "Mimir {{ $labels.job }} KV store {{ $labels.kv_name }} is failing with 100% error rate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: MimirDistributorInflightRequestsHigh
-      expr: '(cortex_distributor_inflight_push_requests / ignoring(limit) cortex_distributor_instance_limits{limit="max_inflight_push_requests"} * 100 > 80) and cortex_distributor_instance_limits{limit="max_inflight_push_requests"} > 0'
+      expr: '(cortex_distributor_inflight_push_requests / ignoring(limit) cortex_distributor_instance_limits{limit="max_inflight_push_requests"} * 100 > 80) and ignoring(limit) cortex_distributor_instance_limits{limit="max_inflight_push_requests"} > 0'
       for: 5m
       labels:
         severity: critical
@@ -343,7 +343,7 @@ groups:
 
     # 4-hour threshold is a rough default; upload cadence depends on your object storage backend and network bandwidth — adjust based on your baseline.
     - alert: MimirIngesterNotShippingBlocks
-      expr: '(time() - cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 4 * 3600) and (cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 0) and (rate(cortex_ingester_ingested_samples_total[5m]) > 0)'
+      expr: '(time() - cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 4 * 3600) and (cortex_ingester_shipper_last_successful_upload_timestamp_seconds > 0) and on (job, instance) (rate(cortex_ingester_ingested_samples_total[5m]) > 0)'
       for: 15m
       labels:
         severity: critical

@@ -36,6 +36,8 @@ groups:
         summary: RabbitMQ cluster down{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Less than 3 nodes running in RabbitMQ cluster\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Only fires on clusters that store their metadata in Mnesia. The value is always 0 with Khepri, the default for new clusters since RabbitMQ 4.2.
+    # RabbitMQ 4.3.0 (released 2026-04-23) removed Mnesia. There, use rabbitmq_unreachable_cluster_peers_count from the built-in rabbitmq_prometheus plugin.
     - alert: RabbitmqClusterPartition
       expr: 'rabbitmq_partitions > 0'
       for: 0m

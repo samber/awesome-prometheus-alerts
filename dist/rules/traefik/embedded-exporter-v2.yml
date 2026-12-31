@@ -46,7 +46,8 @@ groups:
         summary: Traefik certificate expiring imminently{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "TLS certificate for {{ $labels.sans }} served by Traefik job {{ $labels.job }} expires in less than 7 days and must be renewed urgently.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # Traefik v3 (3.0.0, released 2024-04-29) removed traefik_config_reloads_failure_total with no replacement, so this rule only works on Traefik v2.
+    # This rule never fires: Traefik v2 exposes traefik_config_reloads_failure_total but never increments it (checked from 2.0.0 to 2.11.67).
+    # Traefik v3 (3.0.0, released 2024-04-29) removed the metric with no replacement.
     - alert: TraefikConfigReloadFailure
       expr: 'sum(rate(traefik_config_reloads_failure_total[3m])) by (job) > 0'
       for: 1m

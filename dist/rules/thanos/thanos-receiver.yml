@@ -24,9 +24,10 @@ groups:
         summary: Thanos Receive Http Request Error Rate High{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to handle {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 10s threshold is a rough default; ingestion latency scales with your sample throughput — adjust based on your baseline.
+    # 4s is a rough default; ingestion latency scales with your sample throughput, so adjust it to your baseline.
+    # Keep it below --receive-forward-timeout (5s by default): the last bucket ends there, so the quantile cannot go higher.
     - alert: ThanosReceiveHttpRequestLatencyHigh
-      expr: '(histogram_quantile(0.99, sum by (job, le) (rate(http_request_duration_seconds_bucket{job=~".*thanos-receive.*", handler="receive"}[5m]))) > 10 and sum by (job) (rate(http_request_duration_seconds_count{job=~".*thanos-receive.*", handler="receive"}[5m])) > 0)'
+      expr: '(histogram_quantile(0.99, sum by (job, le) (rate(http_request_duration_seconds_bucket{job=~".*thanos-receive.*", handler="receive"}[5m]))) > 4 and sum by (job) (rate(http_request_duration_seconds_count{job=~".*thanos-receive.*", handler="receive"}[5m])) > 0)'
       for: 10m
       labels:
         severity: critical
@@ -43,8 +44,9 @@ groups:
         summary: Thanos Receive High Replication Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to replicate {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Thanos refreshes the file every 5m by default, so the window must be longer than that.
     - alert: ThanosReceiveHighHashringFileRefreshFailures
-      expr: '(sum by (job) (rate(thanos_receive_hashrings_file_errors_total[5m])) / sum by (job) (rate(thanos_receive_hashrings_file_refreshes_total[5m])) > 0) and sum by (job) (rate(thanos_receive_hashrings_file_refreshes_total[5m])) > 0'
+      expr: '(sum by (job) (rate(thanos_receive_hashrings_file_errors_total[15m])) / sum by (job) (rate(thanos_receive_hashrings_file_refreshes_total[15m])) > 0) and sum by (job) (rate(thanos_receive_hashrings_file_refreshes_total[15m])) > 0'
       for: 15m
       labels:
         severity: warning
@@ -79,8 +81,10 @@ groups:
         summary: Thanos Receive High Forward Request Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is failing to forward {{$value | humanize}}% of requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Fires when all the refreshes of an instance fail. 0.9 absorbs the extrapolation of rate().
+    # thanos_receive_config_last_reload_successful cannot be used: Thanos never sets it back to 0 after a success.
     - alert: ThanosReceiveConfigReloadFailure
-      expr: 'avg by (job) (thanos_receive_config_last_reload_successful) != 1'
+      expr: 'count by (job) (rate(thanos_receive_hashrings_file_errors_total[15m]) / rate(thanos_receive_hashrings_file_refreshes_total[15m]) > 0.9 and rate(thanos_receive_hashrings_file_refreshes_total[15m]) > 0) > 0'
       for: 5m
       labels:
         severity: warning
@@ -88,6 +92,7 @@ groups:
         summary: Thanos Receive Config Reload Failure{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} has not been able to reload hashring configurations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # This rule never fires: Thanos exposes this counter but counts the failed reloads in thanos_receive_limits_config_reload_total (checked from 0.29.0 to 0.42.5).
     - alert: ThanosReceiveLimitsConfigReloadFailure
       expr: 'sum by (job) (increase(thanos_receive_limits_config_reload_err_total[5m])) > 0'
       for: 5m

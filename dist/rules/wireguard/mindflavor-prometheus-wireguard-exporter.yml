@@ -48,17 +48,18 @@ groups:
         summary: WireGuard peer handshake too old{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has not had a handshake for over 5 minutes. The tunnel may be down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # This alert fires when a peer has a recent handshake but zero traffic flow.
+    # This alert fires when a peer has a recent handshake but no traffic flow.
+    # WireGuard counts its own packets: handshakes and 25s keepalives alone make about 5 B/s. Raise 10 B/s if your keepalive interval is below 10s.
     # May indicate routing issues or a misconfigured allowed-ips.
     # Only useful if you expect continuous traffic on all peers.
     - alert: WireguardNoTrafficOnPeer
-      expr: '(rate(wireguard_sent_bytes_total[15m]) + rate(wireguard_received_bytes_total[15m])) == 0 and wireguard_latest_handshake_seconds > 0 and (time() - wireguard_latest_handshake_seconds) < 300'
+      expr: '(rate(wireguard_sent_bytes_total[15m]) + rate(wireguard_received_bytes_total[15m])) < 10 and wireguard_latest_handshake_seconds > 0 and (time() - wireguard_latest_handshake_seconds) < 300'
       for: 15m
       labels:
         severity: warning
       annotations:
         summary: WireGuard no traffic on peer{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has had no traffic for 15 minutes despite an active handshake.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has carried no data for 15 minutes despite an active handshake.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: WireguardPeerNotReplying
       expr: 'rate(wireguard_sent_bytes_total[15m]) > 0 and rate(wireguard_received_bytes_total[15m]) == 0'

@@ -44,9 +44,10 @@ groups:
         summary: Minio disk space usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio available free space is low (< 10%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # MinIO RELEASE.2024-05-10T01-41-38Z (released 2024-05-10) stopped probing the KMS: since then minio_cluster_kms_online is always 1, and only the failed requests show an outage.
     - alert: MinioKmsUnavailable
-      expr: 'minio_cluster_kms_online == 0'
-      for: 0m
+      expr: 'minio_cluster_kms_online == 0 or rate(minio_cluster_kms_request_failure[5m]) / (rate(minio_cluster_kms_request_success[5m]) + rate(minio_cluster_kms_request_error[5m]) + rate(minio_cluster_kms_request_failure[5m])) * 100 > 5 and (rate(minio_cluster_kms_request_success[5m]) + rate(minio_cluster_kms_request_error[5m]) + rate(minio_cluster_kms_request_failure[5m])) > 0'
+      for: 5m
       labels:
         severity: critical
       annotations:

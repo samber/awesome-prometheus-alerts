@@ -271,7 +271,7 @@ groups:
         description: "Tempo block-builder {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; traces are delayed in being flushed into durable blocks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: TempoBadOverrides
-      expr: 'sum by (job) (tempo_runtime_config_last_reload_successful == 0) > 0'
+      expr: 'count by (job) (tempo_runtime_config_last_reload_successful == 0) > 0'
       for: 15m
       labels:
         severity: critical

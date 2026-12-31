@@ -35,9 +35,10 @@ groups:
         summary: Stackdriver exporter scrape errors increasing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Stackdriver exporter has had {{ $value }} scrape errors in the last 15 minutes for project {{ $labels.project_id }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # stackdriver_monitoring_last_scrape_timestamp also moves when a scrape fails, so it cannot show a stale exporter.
     - alert: StackdriverExporterScrapeStale
-      expr: 'time() - stackdriver_monitoring_last_scrape_timestamp > 600'
-      for: 0m
+      expr: 'stackdriver_monitoring_last_scrape_error > 0'
+      for: 10m
       labels:
         severity: warning
       annotations:

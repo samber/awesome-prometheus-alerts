@@ -143,20 +143,26 @@ groups:
         summary: Postgresql commit rate low{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Postgresql seems to be processing very few transactions\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 10-day staleness window is a rough default; how concerning a vacuum delay is depends on the table's update rate — adjust based on your workload.
+    # The first part is the condition that makes PostgreSQL start an autovacuum, so a table with few changes does not fire.
+    # 1h lets the autovacuum worker process a new table, whose last autovacuum time is 0.
+    # Per-table autovacuum settings (ALTER TABLE ... SET) are not exported: exclude the tables that have some.
+    # 10 days is a rough default; adjust it to the update rate of your tables.
     - alert: PostgresqlTableNotAutoVacuumed
-      expr: '((pg_stat_user_tables_n_tup_del + pg_stat_user_tables_n_tup_upd + pg_stat_user_tables_n_tup_hot_upd) > pg_settings_autovacuum_vacuum_threshold) and (time() - pg_stat_user_tables_last_autovacuum) > 60 * 60 * 24 * 10'
-      for: 0m
+      expr: 'pg_stat_user_tables_n_dead_tup > pg_stat_user_tables_n_live_tup * on (job, instance) group_left pg_settings_autovacuum_vacuum_scale_factor + on (job, instance) group_left pg_settings_autovacuum_vacuum_threshold and time() - pg_stat_user_tables_last_autovacuum > 60 * 60 * 24 * 10'
+      for: 1h
       labels:
         severity: warning
       annotations:
         summary: Postgresql table not auto vacuumed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Table {{ $labels.relname }} has not been auto vacuumed for 10 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 10-day staleness window is a rough default; how concerning an analyze delay is depends on the table's update rate — adjust based on your workload.
+    # The first part is the condition that makes PostgreSQL start an autoanalyze, so a table with few changes does not fire.
+    # 1h lets the autovacuum worker process a new table, whose last autoanalyze time is 0.
+    # Per-table autovacuum settings (ALTER TABLE ... SET) are not exported: exclude the tables that have some.
+    # 10 days is a rough default; adjust it to the update rate of your tables.
     - alert: PostgresqlTableNotAutoAnalyzed
-      expr: '((pg_stat_user_tables_n_tup_del + pg_stat_user_tables_n_tup_upd + pg_stat_user_tables_n_tup_hot_upd) > pg_settings_autovacuum_analyze_threshold) and (time() - pg_stat_user_tables_last_autoanalyze) > 24 * 60 * 60 * 10'
-      for: 0m
+      expr: 'pg_stat_user_tables_n_mod_since_analyze > pg_stat_user_tables_n_live_tup * on (job, instance) group_left pg_settings_autovacuum_analyze_scale_factor + on (job, instance) group_left pg_settings_autovacuum_analyze_threshold and time() - pg_stat_user_tables_last_autoanalyze > 60 * 60 * 24 * 10'
+      for: 1h
       labels:
         severity: warning
       annotations:

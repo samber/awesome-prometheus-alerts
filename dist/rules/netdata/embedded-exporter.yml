@@ -6,8 +6,9 @@ groups:
   rules:
 
     # This is a gauge metric (not a counter). Checking idle < 20% means CPU usage > 80%.
+    # Covers all cores together: Netdata 1.45.0 (released 2024-03-21) turned off the per-core netdata_cpu_cpu_* metrics by default.
     - alert: NetdataHighCpuUsage
-      expr: 'netdata_cpu_cpu_percentage_average{dimension="idle"} < 20'
+      expr: 'netdata_system_cpu_percentage_average{dimension="idle"} < 20'
       for: 5m
       labels:
         severity: warning
@@ -15,8 +16,9 @@ groups:
         summary: Netdata high cpu usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Netdata high CPU usage (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Covers all cores together: Netdata 1.45.0 (released 2024-03-21) turned off the per-core netdata_cpu_cpu_* metrics by default.
     - alert: NetdataCpuStealNoisyNeighbor
-      expr: 'netdata_cpu_cpu_percentage_average{dimension="steal"} > 10'
+      expr: 'netdata_system_cpu_percentage_average{dimension="steal"} > 10'
       for: 5m
       labels:
         severity: warning

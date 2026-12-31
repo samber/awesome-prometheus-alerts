@@ -72,7 +72,8 @@ groups:
         summary: CouchDB 5xx error ratio high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than 5% of HTTP requests are returning 5xx errors\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 100 reads/s is a rough default; depends on your application's query patterns — adjust based on your workload. Note temporary views are inherently inefficient in CouchDB regardless of rate; consider replacing them with permanent views.
+    # Only useful on CouchDB 1.x: CouchDB 2.0.0 (released 2016-09-20) removed temporary views. The metric still exists there, but stays at 0.
+    # 100 reads/s is a rough default; adjust it to the query patterns of your application.
     - alert: CouchdbTemporaryViewReadRateCritical
       expr: 'rate(couchdb_httpd_temporary_view_reads[5m]) > 100'
       for: 5m

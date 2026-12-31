@@ -14,12 +14,13 @@ groups:
         summary: Thanos Bucket Replicate Error Rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Replicate is failing to run, {{$value | humanize}}% of attempts failed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    # 20s threshold is a rough default; replication latency depends on your data volume and object storage backend — adjust based on your baseline.
+    # 20s is a rough default; replication latency depends on your data volume and object storage, so adjust it to your baseline.
+    # Uses the average because the last bucket of the histogram ends at 10s, so a quantile cannot go higher.
     - alert: ThanosBucketReplicateRunLatency
-      expr: '(histogram_quantile(0.99, sum by (job, le) (rate(thanos_replicate_replication_run_duration_seconds_bucket[5m]))) > 20 and  sum by (job) (rate(thanos_replicate_replication_run_duration_seconds_count[5m])) > 0)'
+      expr: 'sum by (job) (rate(thanos_replicate_replication_run_duration_seconds_sum[15m])) / sum by (job) (rate(thanos_replicate_replication_run_duration_seconds_count[15m])) > 20 and sum by (job) (rate(thanos_replicate_replication_run_duration_seconds_count[15m])) > 0'
       for: 5m
       labels:
         severity: critical
       annotations:
         summary: Thanos Bucket Replicate Run Latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Thanos Replicate {{$labels.job}} has a 99th percentile latency of {{$value}} seconds for the replicate operations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "Thanos Replicate {{$labels.job}} takes {{$value}} seconds on average for the replicate operations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

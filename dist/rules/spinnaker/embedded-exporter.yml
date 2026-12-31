@@ -35,6 +35,7 @@ groups:
         summary: Spinnaker polling monitor items over threshold{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Igor polling monitor {{ $labels.monitor }} for {{ $labels.partition }} has exceeded its item threshold, preventing pipeline triggers.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Orca does not expose this metric by default (checked on Spinnaker 2026.4.3). Set resilience4j.circuitbreaker.metrics.legacy.enabled=true in its configuration.
     - alert: SpinnakerCircuitBreakerOpen
       expr: 'resilience4j_circuitbreaker_state{state="open"} == 1'
       for: 5m

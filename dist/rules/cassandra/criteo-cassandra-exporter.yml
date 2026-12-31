@@ -5,8 +5,9 @@ groups:
   
   rules:
 
+    # The exporter refreshes its values every 50s by default (maxScrapFrequencyInSec), so a 1m window sees 2 changes at most.
     - alert: CassandraHintsCount
-      expr: 'changes(cassandra_stats{name="org:apache:cassandra:metrics:storage:totalhints:count"}[1m]) > 3'
+      expr: 'changes(cassandra_stats{name="org:apache:cassandra:metrics:storage:totalhints:count"}[5m]) > 3'
       for: 0m
       labels:
         severity: critical
@@ -34,8 +35,9 @@ groups:
         summary: Cassandra connection timeouts total (Criteo){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Some connection between nodes are ending in timeout\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The exporter refreshes its values every 50s by default (maxScrapFrequencyInSec), so a 1m window rarely sees 2 changes.
     - alert: CassandraStorageExceptions(criteo)
-      expr: 'changes(cassandra_stats{name="org:apache:cassandra:metrics:storage:exceptions:count"}[1m]) > 1'
+      expr: 'changes(cassandra_stats{name="org:apache:cassandra:metrics:storage:exceptions:count"}[5m]) > 1'
       for: 0m
       labels:
         severity: critical

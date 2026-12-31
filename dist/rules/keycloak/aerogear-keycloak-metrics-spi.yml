@@ -27,8 +27,9 @@ groups:
         description: "More than 5% of login attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default. High refresh token errors may indicate expired sessions or token store issues.
+    # keycloak_refresh_tokens_total only counts successes and does not exist before the first one, hence the addition and the "or".
     - alert: KeycloakHighTokenRefreshErrorRate
-      expr: '(sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) / sum by (job, realm) (rate(keycloak_refresh_tokens_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_refresh_tokens_total[5m])) > 0'
+      expr: 'sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) / (sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) + (sum by (job, realm) (rate(keycloak_refresh_tokens_total[5m])) or sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) * 0)) * 100 > 10 and sum by (job, realm) (rate(keycloak_refresh_tokens_errors_total[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -37,8 +38,9 @@ groups:
         description: "More than 10% of token refresh attempts are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default. Code-to-token failures may indicate misconfigured OAuth clients or replay attacks.
+    # keycloak_code_to_tokens_total only counts successes and does not exist before the first one, hence the addition and the "or".
     - alert: KeycloakHighCode-to-tokenExchangeErrorRate
-      expr: '(sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) / sum by (job, realm) (rate(keycloak_code_to_tokens_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_code_to_tokens_total[5m])) > 0'
+      expr: 'sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) / (sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) + (sum by (job, realm) (rate(keycloak_code_to_tokens_total[5m])) or sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) * 0)) * 100 > 10 and sum by (job, realm) (rate(keycloak_code_to_tokens_errors_total[5m])) > 0'
       for: 5m
       labels:
         severity: warning
@@ -47,8 +49,9 @@ groups:
         description: "More than 10% of code-to-token exchanges are failing in realm {{ $labels.realm }} (current value: {{ $value | printf \"%.1f\" }}%).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Threshold of 10% is a rough default.
+    # keycloak_registrations_total only counts successes and does not exist before the first one, hence the addition and the "or".
     - alert: KeycloakHighRegistrationFailureRate
-      expr: '(sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) / sum by (job, realm) (rate(keycloak_registrations_total[5m]))) * 100 > 10 and sum by (job, realm) (rate(keycloak_registrations_total[5m])) > 0'
+      expr: 'sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) / (sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) + (sum by (job, realm) (rate(keycloak_registrations_total[5m])) or sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) * 0)) * 100 > 10 and sum by (job, realm) (rate(keycloak_registrations_errors_total[5m])) > 0'
       for: 5m
       labels:
         severity: warning

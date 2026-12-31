@@ -163,14 +163,15 @@ groups:
         summary: Envoy cluster outlier detection ejections active{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "There are active outlier detection ejections in cluster {{ $labels.envoy_cluster_name }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Envoy rounds down to whole days and never goes below 0, so an expired certificate and one in its last 24 hours both read 0.
     - alert: EnvoySslCertificateExpired
-      expr: 'envoy_server_days_until_first_cert_expiring < 0'
+      expr: 'envoy_server_days_until_first_cert_expiring == 0'
       for: 0m
       labels:
         severity: critical
       annotations:
         summary: Envoy SSL certificate expired{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "SSL certificate loaded by Envoy on {{ $labels.instance }} has expired\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        description: "SSL certificate loaded by Envoy on {{ $labels.instance }} has expired, or expires in less than 24 hours\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5 in 5m is a rough default; SSL error volume scales with your connection volume and client TLS configurations — adjust based on your workload.
     - alert: EnvoyListenerSslConnectionErrors
