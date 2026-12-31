@@ -1,7 +1,10 @@
 # criteo/cassandra_exporter 2.3.8 refreshes its values every 50s by default, whatever the scrape interval.
 # The values below change once per minute.
+# instaclustr/cassandra-exporter: the endpoint label of cassandra_endpoint_active is the address of the node.
+# A ServiceMonitor adds its own endpoint label, so Prometheus renames the first one to exported_endpoint.
 rule_files:
 - rules/cassandra/criteo-cassandra-exporter.yml
+- rules/cassandra/instaclustr-cassandra-exporter.yml
 evaluation_interval: 1m
 tests:
 - name: hints and storage exceptions that grow with each refresh, and one healthy node
@@ -23,3 +26,40 @@ tests:
       value: 1
     - labels: '{alertname="CassandraStorageExceptions(criteo)",job="broken"}'
       value: 1
+- name: a node is down, address in the endpoint label
+  interval: 1m
+  input_series:
+  - series: 'cassandra_endpoint_active{instance="10.0.0.9:9500",job="cassandra",endpoint="10.0.0.1",cassandra_cluster="prod"}'
+    values: '0x10'
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: CassandraNodeIsUnavailable
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.9:9500
+        job: cassandra
+        endpoint: 10.0.0.1
+        cassandra_cluster: prod
+      exp_annotations:
+        summary: Cassandra Node is unavailable (instance 10.0.0.9:9500)
+        description: "Cassandra Node is unavailable - prod 10.0.0.1\n  VALUE = 0\n  LABELS = map[__name__:cassandra_endpoint_active cassandra_cluster:prod endpoint:10.0.0.1 instance:10.0.0.9:9500 job:cassandra]"
+- name: a node is down, address in the exported_endpoint label
+  interval: 1m
+  input_series:
+  - series: 'cassandra_endpoint_active{instance="10.0.0.9:9500",job="cassandra",endpoint="metrics",exported_endpoint="10.0.0.1",cassandra_cluster="prod"}'
+    values: '0x10'
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: CassandraNodeIsUnavailable
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        instance: 10.0.0.9:9500
+        job: cassandra
+        endpoint: metrics
+        exported_endpoint: 10.0.0.1
+        cassandra_cluster: prod
+      exp_annotations:
+        summary: Cassandra Node is unavailable (instance 10.0.0.9:9500)
+        description: "Cassandra Node is unavailable - prod 10.0.0.1\n  VALUE = 0\n  LABELS = map[__name__:cassandra_endpoint_active cassandra_cluster:prod endpoint:metrics exported_endpoint:10.0.0.1 instance:10.0.0.9:9500 job:cassandra]"

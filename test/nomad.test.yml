@@ -23,7 +23,7 @@ tests:
         namespace: default
       exp_annotations:
         summary: Nomad job failed (instance 10.0.0.9:4646)
-        description: "Nomad job nomad had 1 new failed allocation(s) in the last 10 minutes.\n  VALUE = 1.1111111111111112\n  LABELS = map[exported_job:web instance:10.0.0.9:4646 job:nomad namespace:default task_group:web]"
+        description: "Nomad job web had 1 new failed allocation(s) in the last 10 minutes.\n  VALUE = 1.1111111111111112\n  LABELS = map[exported_job:web instance:10.0.0.9:4646 job:nomad namespace:default task_group:web]"
   - eval_time: 70m
     alertname: NomadJobFailed
     exp_alerts: []

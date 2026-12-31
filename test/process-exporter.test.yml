@@ -1,0 +1,22 @@
+# process-exporter splits the CPU time of a group into mode="user" and mode="system".
+rule_files:
+- rules/process-exporter/process-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one group uses 50% of a core in each mode, the other 30%
+  interval: 1m
+  input_series:
+  - series: 'namedprocess_namegroup_cpu_seconds_total{instance="a:9256",job="process",groupname="busy",mode="user"}'
+    values: '0+30x20'
+  - series: 'namedprocess_namegroup_cpu_seconds_total{instance="a:9256",job="process",groupname="busy",mode="system"}'
+    values: '0+30x20'
+  - series: 'namedprocess_namegroup_cpu_seconds_total{instance="a:9256",job="process",groupname="calm",mode="user"}'
+    values: '0+18x20'
+  - series: 'namedprocess_namegroup_cpu_seconds_total{instance="a:9256",job="process",groupname="calm",mode="system"}'
+    values: '0+18x20'
+  promql_expr_test:
+  - expr: count by (groupname) (ALERTS{alertname="ProcessExporterHighCpuUsage",alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{groupname="busy"}'
+      value: 1

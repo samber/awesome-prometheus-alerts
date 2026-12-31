@@ -232,3 +232,37 @@ tests:
     exp_samples:
     - labels: '{rabbitmq_cluster="a"}'
       value: 1
+- name: a publisher closes its channel after each batch of unroutable messages
+  interval: 1m
+  input_series:
+  - series: 'rabbitmq_global_messages_unroutable_dropped_total{job="rabbitmq",instance="short-channels",protocol="amqp091"}'
+    values: '0+10x40'
+  - series: 'rabbitmq_global_messages_unroutable_returned_total{job="rabbitmq",instance="short-channels",protocol="amqp091"}'
+    values: '0x40'
+  - series: 'rabbitmq_channel_messages_unroutable_dropped_total{job="rabbitmq",instance="short-channels"}'
+    values: '0x40'
+  - series: 'rabbitmq_global_messages_unroutable_dropped_total{job="rabbitmq",instance="channel-closed",protocol="amqp091"}'
+    values: '500x40'
+  - series: 'rabbitmq_global_messages_unroutable_returned_total{job="rabbitmq",instance="channel-closed",protocol="amqp091"}'
+    values: '0x40'
+  - series: 'rabbitmq_channel_messages_unroutable_dropped_total{job="rabbitmq",instance="channel-closed"}'
+    values: '500 500 500 500 500 500 500 500 500 500 100x30'
+  - series: 'rabbitmq_channel_messages_unroutable_dropped_total{job="rabbitmq",instance="3.8-broken"}'
+    values: '0+10x40'
+  - series: 'rabbitmq_channel_messages_unroutable_dropped_total{job="rabbitmq",instance="3.8-healthy"}'
+    values: '0x40'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="RabbitmqUnroutableMessages",alertstate="firing"})
+    eval_time: 12m
+    exp_samples:
+    - labels: '{instance="short-channels"}'
+      value: 1
+    - labels: '{instance="3.8-broken"}'
+      value: 1
+  - expr: count by (instance) (ALERTS{alertname="RabbitmqUnroutableMessages",alertstate="firing"})
+    eval_time: 30m
+    exp_samples:
+    - labels: '{instance="short-channels"}'
+      value: 1
+    - labels: '{instance="3.8-broken"}'
+      value: 1

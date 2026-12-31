@@ -1,0 +1,26 @@
+# Jenkins Prometheus plugin: default_jenkins_builds_health_score goes from 0 to 100, one series per job.
+rule_files:
+- rules/jenkins/metric-plugin.yml
+evaluation_interval: 1m
+tests:
+- name: 4 of the last 5 builds failed for one job, 1 of 5 for the other
+  interval: 1m
+  input_series:
+  - series: 'default_jenkins_builds_health_score{instance="ci:8080",job="jenkins",jenkins_job="deploy",repo="NA",buildable="true"}'
+    values: '20x10'
+  - series: 'default_jenkins_builds_health_score{instance="ci:8080",job="jenkins",jenkins_job="lint",repo="NA",buildable="true"}'
+    values: '80x10'
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: JenkinsBuildsHealthScore
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: ci:8080
+        job: jenkins
+        jenkins_job: deploy
+        repo: NA
+        buildable: "true"
+      exp_annotations:
+        summary: Jenkins builds health score (instance ci:8080)
+        description: "Health score of job `deploy` on `ci:8080` is 20% (< 50%)\n  VALUE = 20\n  LABELS = map[__name__:default_jenkins_builds_health_score buildable:true instance:ci:8080 jenkins_job:deploy job:jenkins repo:NA]"

@@ -1,7 +1,8 @@
 # PostgreSQL 17 moved the checkpoint counters from pg_stat_bgwriter to pg_stat_checkpointer.
 # One server only exposes one set.
 # postgres_exporter v0.21.1: pg_replication_slots_active has slot_name and database, pg_locks_count has
-# datname and mode; pg_replication_is_replica and pg_settings_* have no labels of their own.
+# datname and mode; pg_replication_is_replica and pg_settings_* have no labels of their own,
+# except pg_settings_pending_restart, which has name.
 rule_files:
 - rules/postgresql/postgres-exporter.yml
 evaluation_interval: 1m
@@ -235,4 +236,47 @@ tests:
     - labels: '{alertname="PostgresqlTableNotAutoVacuumed",job="stuck",relname="orders"}'
       value: 1
     - labels: '{alertname="PostgresqlTableNotAutoAnalyzed",job="stuck",relname="orders"}'
+      value: 1
+- name: a setting changes while 2 settings wait for a restart
+  interval: 1m
+  input_series:
+  - series: 'pg_settings_work_mem_bytes{instance="changed:9187",job="postgres"}'
+    values: '4194304x20 8388608x20'
+  - series: 'pg_settings_pending_restart{instance="changed:9187",job="postgres",name="max_connections"}'
+    values: '1x40'
+  - series: 'pg_settings_pending_restart{instance="changed:9187",job="postgres",name="max_wal_senders"}'
+    values: '1x40'
+  - series: 'pg_settings_work_mem_bytes{instance="stable:9187",job="postgres"}'
+    values: '4194304x40'
+  - series: 'pg_settings_pending_restart{instance="stable:9187",job="postgres",name="max_connections"}'
+    values: '1x40'
+  - series: 'pg_settings_pending_restart{instance="stable:9187",job="postgres",name="max_wal_senders"}'
+    values: '1x40'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="PostgresqlConfigurationChanged",alertstate="firing"})
+    eval_time: 15m
+    exp_samples: []
+  - expr: count by (instance) (ALERTS{alertname="PostgresqlConfigurationChanged",alertstate="firing"})
+    eval_time: 23m
+    exp_samples:
+    - labels: '{instance="changed:9187"}'
+      value: 1
+  - expr: count by (instance) (ALERTS{alertname="PostgresqlConfigurationChanged",alertstate="firing"})
+    eval_time: 35m
+    exp_samples: []
+- name: one exporter older than 0.20 watches 2 servers
+  interval: 1m
+  input_series:
+  - series: 'pg_settings_work_mem_bytes{instance="exporter",job="postgres",server="db-1:5432"}'
+    values: '4194304x20 8388608x20'
+  - series: 'pg_settings_work_mem_bytes{instance="exporter",job="postgres",server="db-2:5432"}'
+    values: '4194304x40'
+  promql_expr_test:
+  - expr: count by (server) (ALERTS{alertname="PostgresqlConfigurationChanged",alertstate="firing"})
+    eval_time: 15m
+    exp_samples: []
+  - expr: count by (server) (ALERTS{alertname="PostgresqlConfigurationChanged",alertstate="firing"})
+    eval_time: 23m
+    exp_samples:
+    - labels: '{server="db-1:5432"}'
       value: 1

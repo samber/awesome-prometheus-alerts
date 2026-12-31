@@ -1,0 +1,44 @@
+# client_golang: the CPU classes come from runtime/metrics. go_gc_duration_seconds is the time paused.
+# Each program has 4 cores, so 240 s of CPU time per minute.
+rule_files:
+- rules/golang/golang-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: CPU time and pause time are separate alerts
+  interval: 1m
+  input_series:
+  - series: 'go_cpu_classes_gc_total_cpu_seconds_total{instance="gc-cpu",job="app"}'
+    values: '0+48x20'
+  - series: 'go_cpu_classes_total_cpu_seconds_total{instance="gc-cpu",job="app"}'
+    values: '0+240x20'
+  - series: 'go_gc_duration_seconds_sum{instance="gc-cpu",job="app"}'
+    values: '0+0.01x20'
+  - series: 'go_cpu_classes_gc_total_cpu_seconds_total{instance="gc-pause",job="app"}'
+    values: '0+2x20'
+  - series: 'go_cpu_classes_total_cpu_seconds_total{instance="gc-pause",job="app"}'
+    values: '0+240x20'
+  - series: 'go_gc_duration_seconds_sum{instance="gc-pause",job="app"}'
+    values: '0+6x20'
+  - series: 'go_cpu_classes_gc_total_cpu_seconds_total{instance="healthy",job="app"}'
+    values: '0+2x20'
+  - series: 'go_cpu_classes_total_cpu_seconds_total{instance="healthy",job="app"}'
+    values: '0+240x20'
+  - series: 'go_gc_duration_seconds_sum{instance="healthy",job="app"}'
+    values: '0+0.01x20'
+  - series: 'go_memstats_gc_cpu_fraction{instance="client-1.11",job="app"}'
+    values: '0.2x20'
+  - series: 'go_gc_duration_seconds_sum{instance="client-1.11",job="app"}'
+    values: '0+0.01x20'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="GoGcCpuFractionHigh",alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{instance="gc-cpu"}'
+      value: 1
+    - labels: '{instance="client-1.11"}'
+      value: 1
+  - expr: count by (instance) (ALERTS{alertname="GoGcPauseTimeHigh",alertstate="firing"})
+    eval_time: 15m
+    exp_samples:
+    - labels: '{instance="gc-pause"}'
+      value: 1

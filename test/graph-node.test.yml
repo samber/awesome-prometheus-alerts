@@ -1,0 +1,23 @@
+# graph-node: ethereum_chain_head_number has 1 series per network, deployment_head 1 per deployment.
+rule_files:
+- rules/graph-node/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one of 2 subgraphs of a network stops indexing
+  interval: 1m
+  input_series:
+  - series: 'ethereum_chain_head_number{instance="graph:8040",job="graph",network="mainnet"}'
+    values: '1000+5x60'
+  - series: 'deployment_head{instance="graph:8040",job="graph",network="mainnet",shard="primary",deployment="stuck"}'
+    values: '1000x60'
+  - series: 'deployment_head{instance="graph:8040",job="graph",network="mainnet",shard="primary",deployment="synced"}'
+    values: '999+5x60'
+  promql_expr_test:
+  - expr: count by (deployment) (ALERTS{alertname="SubgraphIndexingLagBehindChainHead",alertstate="firing"})
+    eval_time: 10m
+    exp_samples: []
+  - expr: count by (deployment) (ALERTS{alertname="SubgraphIndexingLagBehindChainHead",alertstate="firing"})
+    eval_time: 45m
+    exp_samples:
+    - labels: '{deployment="stuck"}'
+      value: 1
