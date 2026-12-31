@@ -5,6 +5,16 @@ groups:
   
   rules:
 
+    # outbound_http_balancer_endpoints is reported by Linkerd 2.13 proxies and later; the rule stays silent on proxies without it.
+    - alert: LinkerdServiceWithoutReadyEndpoints
+      expr: 'sum by (job, backend_namespace, backend_name) (outbound_http_balancer_endpoints{endpoint_state="ready"}) == 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: Linkerd service without ready endpoints{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Linkerd has no ready endpoint for service {{ $labels.backend_name }} in namespace {{ $labels.backend_namespace }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: LinkerdHighErrorRate
       expr: 'sum(rate(response_total{classification="failure"}[1m])) by (job, deployment, statefulset, daemonset) / sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) * 100 > 10 and sum(rate(response_total[1m])) by (job, deployment, statefulset, daemonset) > 0'
       for: 1m
@@ -13,3 +23,34 @@ groups:
       annotations:
         summary: Linkerd high error rate{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Linkerd error rate for {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} is over 10%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # namespace, deployment, statefulset and daemonset are set by the relabeling of Linkerd's Prometheus scrape configuration.
+    - alert: LinkerdTcpConnectionFailures(>5%)
+      expr: 'sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total{classification="failure"}[5m])) / sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total[5m])) > 0.05 and sum by (job, namespace, deployment, statefulset, daemonset) (rate(tcp_close_total[5m])) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Linkerd TCP connection failures (> 5%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the TCP connections of {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} in namespace {{ $labels.namespace }} close with an error.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 1s is a rough default. Acceptable latency varies by route and your SLO, adjust based on your baseline.
+    - alert: LinkerdHighLatency(p99>1s)
+      expr: 'histogram_quantile(0.99, sum by (job, namespace, deployment, statefulset, daemonset, le) (rate(response_latency_ms_bucket{direction="inbound"}[5m]))) > 1000'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Linkerd high latency (p99 > 1s){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "p99 inbound latency of {{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} in namespace {{ $labels.namespace }} is {{ $value | printf \"%.0f\" }}ms.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Proxy certificates live 24h by default and renew automatically, so less than 2h left means renewal is failing.
+    # Lower the threshold if identity.issuer.issuanceLifetime is shorter.
+    - alert: LinkerdProxyCertificateExpiring(<2h)
+      expr: 'identity_cert_expiration_timestamp_seconds - time() < 7200'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Linkerd proxy certificate expiring (< 2h){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The mTLS certificate of the Linkerd proxy on {{ $labels.instance }} expires in {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

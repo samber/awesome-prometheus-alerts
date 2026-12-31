@@ -2,6 +2,7 @@ groups:
 
 - name: NlamiraultSpeedtestExporter
 
+  # Each scrape runs a full speed test: raise scrape_timeout and scrape_interval for this job.
   
   rules:
 
@@ -24,3 +25,23 @@ groups:
       annotations:
         summary: SpeedTest Slow Internet Upload{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Internet upload speed is currently {{humanize $value}} Mbps.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 100ms is a rough default. Latency depends on your ISP and on the distance to the test server.
+    - alert: SpeedtestHighLatency(>100ms)
+      expr: 'avg_over_time(speedtest_ping[10m]) > 100'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: SpeedTest high latency (> 100ms){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Speedtest ping is {{ $value | printf \"%.0f\" }}ms (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Relative to your own baseline, so it holds on any ISP plan. A single slow test fires it: add a for: if your link is noisy.
+    - alert: SpeedtestDownloadBelowHalfOfDailyAverage
+      expr: 'speedtest_download < 0.5 * avg_over_time(speedtest_download[1d])'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: SpeedTest download below half of daily average{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Download speed is {{ $value | humanize }} Mbps, less than half of its daily average (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

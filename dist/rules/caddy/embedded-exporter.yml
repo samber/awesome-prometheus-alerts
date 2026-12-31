@@ -5,6 +5,17 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: CaddyDown
+      expr: 'group by (job, instance) (present_over_time(caddy_config_last_reload_successful[1d])) unless on (job, instance) group by (job, instance) (caddy_config_last_reload_successful)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Caddy down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Caddy {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: CaddyReverseProxyDown
       expr: 'caddy_reverse_proxy_upstreams_healthy == 0'
       for: 0m
@@ -32,3 +43,22 @@ groups:
       annotations:
         summary: Caddy high HTTP 5xx error rate service{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Caddy service 5xx error rate is above 5%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 1s is a rough default. Acceptable latency varies by route and your SLO, adjust based on your baseline.
+    - alert: CaddyHighLatency(p95>1s)
+      expr: 'histogram_quantile(0.95, sum by (job, instance, server, le) (rate(caddy_http_request_duration_seconds_bucket[5m]))) > 1'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Caddy high latency (p95 > 1s){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "p95 latency of Caddy server {{ $labels.server }} on {{ $labels.instance }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: CaddyConfigReloadFailed
+      expr: 'caddy_config_last_reload_successful == 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Caddy config reload failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The last configuration reload of Caddy on {{ $labels.instance }} failed. The previous configuration is still running.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

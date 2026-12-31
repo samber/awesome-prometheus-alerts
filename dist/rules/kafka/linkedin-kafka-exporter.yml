@@ -5,20 +5,21 @@ groups:
   
   rules:
 
-    - alert: KafkaTopicOffsetDecreased
-      expr: 'delta(kafka_burrow_partition_current_offset[1m]) < 0'
-      for: 0m
+    # Burrow group status: 1 is OK, 2 is warning, 3 is error.
+    - alert: BurrowConsumerGroupInError
+      expr: 'burrow_kafka_consumer_status >= 3'
+      for: 5m
       labels:
-        severity: warning
+        severity: critical
       annotations:
-        summary: Kafka topic offset decreased{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Kafka topic offset has decreased\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Burrow consumer group in error{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Burrow reports consumer group {{ $labels.consumer_group }} of cluster {{ $labels.cluster }} in error: at least one partition is stopped, stalled or rewound.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-    - alert: KafkaConsumerLag
-      expr: 'kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset >= (kafka_burrow_topic_partition_offset offset 15m - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset offset 15m) AND kafka_burrow_topic_partition_offset - on(cluster, partition, topic) group_right() kafka_burrow_partition_current_offset > 0'
+    - alert: BurrowConsumerGroupFallingBehind
+      expr: 'burrow_kafka_consumer_status == 2'
       for: 15m
       labels:
         severity: warning
       annotations:
-        summary: Kafka consumer lag{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Kafka consumer has a 30 minutes and increasing lag\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Burrow consumer group falling behind{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Consumer group {{ $labels.consumer_group }} of cluster {{ $labels.cluster }} keeps lagging further behind.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

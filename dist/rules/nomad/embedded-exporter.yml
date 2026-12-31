@@ -5,6 +5,42 @@ groups:
   
   rules:
 
+    - alert: NomadAutopilotUnhealthy
+      expr: 'min by (job) (nomad_nomad_autopilot_healthy) == 0'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: Nomad autopilot unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Nomad autopilot reports an unhealthy server cluster (job {{ $labels.job }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: NomadFrequentLeaderElections
+      expr: 'sum by (job) (increase(nomad_raft_state_candidate[15m])) > 3'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Nomad frequent leader elections{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Nomad servers started {{ $value | printf \"%.0f\" }} election campaigns in 15 minutes (job {{ $labels.job }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: NomadClientMemoryAlmostFullyAllocated(>90%)
+      expr: 'nomad_client_unallocated_memory / (nomad_client_unallocated_memory + nomad_client_allocated_memory) < 0.1'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Nomad client memory almost fully allocated (> 90%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Only {{ $value | humanizePercentage }} of the memory of Nomad client {{ $labels.host }} is left to allocate.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: NomadClientDiskAlmostFull(>85%)
+      expr: 'nomad_client_host_disk_used_percent > 85'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Nomad client disk almost full (> 85%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Disk {{ $labels.disk }} of Nomad client {{ $labels.host }} is {{ $value | printf \"%.0f\" }}% full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # The job summary gauges only grow: a failed allocation stays counted until the job is garbage collected, so the rule alerts on new ones.
     - alert: NomadJobFailed
       expr: 'delta(nomad_nomad_job_summary_failed[10m]) > 0'
@@ -41,3 +77,14 @@ groups:
       annotations:
         summary: Nomad blocked evaluation{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Nomad has {{ $value }} blocked evaluations. The cluster may lack resources to place allocations.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # The counter only appears at the first kill, which increase() cannot see: the second branch catches it.
+    # Nomad labels the job as job, which Prometheus renames to exported_job unless honor_labels is set.
+    - alert: NomadAllocationOomKilled
+      expr: 'increase(nomad_client_allocs_oom_killed[5m]) > 0 or (nomad_client_allocs_oom_killed unless nomad_client_allocs_oom_killed offset 10m)'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Nomad allocation OOM killed{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Task {{ $labels.task }} of job {{ $labels.exported_job }} was killed by the OOM killer.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

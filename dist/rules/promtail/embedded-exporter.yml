@@ -5,6 +5,17 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: PromtailDown
+      expr: 'group by (job, instance) (present_over_time(promtail_build_info[1d])) unless on (job, instance) group by (job, instance) (promtail_build_info)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Promtail down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Promtail {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # status_code is -1 when Promtail gets no answer from Loki, for example when the connection is refused.
     # host is the Loki address that Promtail pushes to. These metrics have no route label.
     - alert: PromtailRequestErrors
@@ -27,6 +38,15 @@ groups:
         summary: Promtail request latency{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.job }} {{ $labels.host }} is experiencing {{ printf \"%.2f\" $value }}s 99th percentile latency.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    - alert: PromtailDroppingLogEntries
+      expr: 'sum by (job, instance, reason) (increase(promtail_dropped_entries_total[5m])) > 0'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Promtail dropping log entries{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Promtail on {{ $labels.instance }} dropped {{ $value | printf \"%.0f\" }} log entries in 5 minutes ({{ $labels.reason }}). They are lost.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PromtailFileNotBeingTailed
       expr: 'promtail_file_bytes_total unless promtail_read_bytes_total'
       for: 15m
@@ -35,3 +55,22 @@ groups:
       annotations:
         summary: Promtail file not being tailed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Promtail matched a log file with its configured glob pattern but is not reading any bytes from it, which may indicate a permissions issue or a file watcher problem (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 100MB is arbitrary. Adjust to your log volume.
+    - alert: PromtailLaggingBehindItsFiles(>100mb)
+      expr: 'promtail_file_bytes_total - promtail_read_bytes_total > 100e6'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Promtail lagging behind its files (> 100MB){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Promtail on {{ $labels.instance }} is {{ $value | humanize1024 }}B behind on {{ $labels.path }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: PromtailConfigReloadFailed
+      expr: 'increase(promtail_config_reload_fail_total[5m]) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Promtail config reload failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Promtail on {{ $labels.instance }} failed to reload its configuration.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

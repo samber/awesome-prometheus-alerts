@@ -5,6 +5,36 @@ groups:
   
   rules:
 
+    # 1m delay allows a restart without triggering an alert.
+    - alert: SidekiqNoRunningProcess
+      expr: 'sidekiq_processes == 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: Sidekiq no running process{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "No Sidekiq process is running, so no job is executed (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
+    # 4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+    - alert: SidekiqProcessesFlapping
+      expr: 'changes((sidekiq_processes == bool 0)[10m:]) >= 4'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Sidekiq processes flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Sidekiq on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: SidekiqQueueWithoutProcess
+      expr: 'sidekiq_queue_enqueued_jobs > 0 unless on (job, instance, name) sidekiq_queue_processes > 0'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: Sidekiq queue without process{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Sidekiq queue {{ $labels.name }} holds {{ $value }} job(s) and no process serves it.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # 1 minute is a rough default; acceptable pickup latency depends on the balance between your job production rate and worker capacity — adjust based on your workload.
     - alert: SidekiqSchedulingLatencyTooHigh
       expr: 'max by (job, instance) (sidekiq_queue_latency_seconds) > 60'
@@ -24,3 +54,22 @@ groups:
       annotations:
         summary: Sidekiq queue size{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Sidekiq queue {{ $labels.name }} is growing ({{ $value }} enqueued jobs)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: SidekiqHighJobFailureRate(>10%)
+      expr: 'rate(sidekiq_failed_jobs_total[5m]) / rate(sidekiq_processed_jobs_total[5m]) > 0.1 and rate(sidekiq_processed_jobs_total[5m]) > 0'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Sidekiq high job failure rate (> 10%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the Sidekiq jobs fail on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # sidekiq_dead_jobs is the size of the dead set, a gauge. Once the set is full (10000 jobs by default), it stops growing.
+    - alert: SidekiqNewDeadJobs
+      expr: 'delta(sidekiq_dead_jobs[15m]) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Sidekiq new dead jobs{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | printf \"%.0f\" }} job(s) moved to the dead set of {{ $labels.instance }} in the last 15 minutes. They are not retried anymore.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

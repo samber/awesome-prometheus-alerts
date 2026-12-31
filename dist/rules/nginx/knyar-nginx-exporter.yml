@@ -6,6 +6,17 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: NginxDown
+      expr: 'group by (job, instance) (present_over_time(nginx_metric_errors_total[1d])) unless on (job, instance) group by (job, instance) (nginx_metric_errors_total)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Nginx down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Nginx {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # 5% 4xx rate is a rough default. Client-error rates vary widely by application (bots, API misuse, rate limits, short-lived token expiry, scanners) — adjust based on your baseline.
     - alert: NginxHighHttp4xxErrorRate
       expr: 'sum by (job, host) (rate(nginx_http_requests_total{status=~"^4.."}[1m])) / sum by (job, host) (rate(nginx_http_requests_total[1m])) * 100 > 5 and sum by (job, host) (rate(nginx_http_requests_total[1m])) > 0'

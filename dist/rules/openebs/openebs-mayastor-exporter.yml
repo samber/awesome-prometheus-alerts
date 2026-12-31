@@ -1,0 +1,25 @@
+groups:
+
+- name: OpenebsMayastorExporter
+
+  
+  rules:
+
+    # 0 is unknown, 1 online, 2 degraded, 3 faulted, 4 suspected.
+    - alert: OpenebsMayastorPoolNotOnline
+      expr: 'diskpool_status != 1'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: OpenEBS Mayastor pool not online{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Mayastor disk pool {{ $labels.name }} on node {{ $labels.node }} is not online (status {{ $value }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: OpenebsMayastorPoolAlmostFull(>80%)
+      expr: 'diskpool_used_size_bytes / diskpool_total_size_bytes > 0.8 and diskpool_total_size_bytes > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: OpenEBS Mayastor pool almost full (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Mayastor disk pool {{ $labels.name }} on node {{ $labels.node }} is {{ $value | humanizePercentage }} full.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

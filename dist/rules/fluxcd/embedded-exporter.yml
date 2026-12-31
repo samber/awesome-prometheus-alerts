@@ -5,6 +5,17 @@ groups:
   
   rules:
 
+    # Grouped without instance, because controller pods change address on reschedule.
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    - alert: FluxControllerStoppedReconciling
+      expr: 'group by (job, kind) (present_over_time(gotk_reconcile_duration_seconds_count[1d])) unless on (job, kind) group by (job, kind) (gotk_reconcile_duration_seconds_count)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Flux controller stopped reconciling{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Flux stopped reporting reconciliations of {{ $labels.kind }} resources (job {{ $labels.job }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: FluxKustomizationFailure
       expr: 'gotk_resource_info{ready="False", customresource_kind="Kustomization"} > 0'
       for: 15m
@@ -54,3 +65,33 @@ groups:
       annotations:
         summary: Flux Image Issue{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "The {{ $labels.customresource_kind }} '{{ $labels.name }}' is marked as not ready.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Replace namespace="flux-system" if Flux runs in another namespace.
+    - alert: FluxHighReconciliationErrorRate(>10%)
+      expr: 'sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system", result="error"}[5m])) / sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system"}[5m])) > 0.1 and sum by (job, controller) (rate(controller_runtime_reconcile_total{namespace="flux-system"}[5m])) > 0'
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: Flux high reconciliation error rate (> 10%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the reconciliations of the {{ $labels.controller }} controller fail.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 5m is a rough default. Large Helm releases and health checks take longer, adjust based on your baseline.
+    - alert: FluxSlowReconciliation(p95>5m)
+      expr: 'histogram_quantile(0.95, sum by (job, kind, le) (rate(gotk_reconcile_duration_seconds_bucket[5m]))) > 300'
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: Flux slow reconciliation (p95 > 5m){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "p95 reconciliation time of {{ $labels.kind }} resources is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # gotk_resource_info comes from kube-state-metrics, configured as in the Flux monitoring documentation.
+    - alert: FluxResourceSuspendedForADay
+      expr: 'gotk_resource_info{suspended="true"} > 0'
+      for: 24h
+      labels:
+        severity: info
+      annotations:
+        summary: Flux resource suspended for a day{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The {{ $labels.customresource_kind }} '{{ $labels.name }}' in namespace {{ $labels.exported_namespace }} is suspended since more than a day.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
