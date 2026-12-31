@@ -75,6 +75,9 @@ export async function share(options: ShareOptions, io: Io): Promise<number> {
     if (classification.strippedDocuments > 0) {
       details.push(`${plural(classification.strippedDocuments, 'non-rule document')} removed`);
     }
+    if (candidate.displayPath !== candidate.uploadPath) {
+      details.push(`upload path: ${candidate.uploadPath}`);
+    }
     out(`  ${colors.green('✔')} ${candidate.displayPath} ${colors.dim(`(${details.join(', ')})`)}`);
     selected.push({
       path: candidate.uploadPath,

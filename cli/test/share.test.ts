@@ -111,6 +111,20 @@ describe('share', () => {
     expect(captured.stdout.join('\n')).toContain('Dry run: nothing was uploaded.');
   });
 
+  it('shows the upload path when two files have the same name', async () => {
+    await writeFile(path.join(root, 'node.yml'), ruleFile);
+    const nested = path.join('prometheus', 'rules', 'node.yml');
+    const captured = captureIo({ status: 201, body: {} }, { cwd: root });
+
+    const code = await share({ ...options, paths: ['node.yml', nested], dryRun: true }, captured.io);
+
+    expect(code).toBe(0);
+    expect(captured.requests).toHaveLength(0);
+    const output = captured.stdout.join('\n');
+    expect(output).toContain('node.yml (1 rule)');
+    expect(output).toContain(`${nested} (1 rule, upload path: node-2.yml)`);
+  });
+
   it('shares when the user just presses Enter', async () => {
     const captured = captureIo(
       { status: 201, body: { id: '2026-11-08/prom-01/120000.000Z', hostname: 'prom-01', files: [{ path: 'prometheus/rules/node.yml' }] } },
