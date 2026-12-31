@@ -1,0 +1,27 @@
+# prometheus_wireguard_exporter 3.6.6: the byte counters include the handshakes and the keepalives.
+# An idle tunnel with a 25s keepalive on both sides measured 5 B/s, sent and received together.
+rule_files:
+- rules/wireguard/mindflavor-prometheus-wireguard-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: one idle peer with keepalives and one busy peer
+  interval: 1m
+  input_series:
+  - series: 'wireguard_sent_bytes_total{instance="gw:9586",job="wireguard",interface="wg0",public_key="idle",allowed_ips="10.0.0.2/32"}'
+    values: '0+150x60'
+  - series: 'wireguard_received_bytes_total{instance="gw:9586",job="wireguard",interface="wg0",public_key="idle",allowed_ips="10.0.0.2/32"}'
+    values: '0+150x60'
+  - series: 'wireguard_latest_handshake_seconds{instance="gw:9586",job="wireguard",interface="wg0",public_key="idle",allowed_ips="10.0.0.2/32"}'
+    values: '0+60x60'
+  - series: 'wireguard_sent_bytes_total{instance="gw:9586",job="wireguard",interface="wg0",public_key="busy",allowed_ips="10.0.0.3/32"}'
+    values: '0+60000x60'
+  - series: 'wireguard_received_bytes_total{instance="gw:9586",job="wireguard",interface="wg0",public_key="busy",allowed_ips="10.0.0.3/32"}'
+    values: '0+60000x60'
+  - series: 'wireguard_latest_handshake_seconds{instance="gw:9586",job="wireguard",interface="wg0",public_key="busy",allowed_ips="10.0.0.3/32"}'
+    values: '0+60x60'
+  promql_expr_test:
+  - expr: count by (public_key) (ALERTS{alertname="WireguardNoTrafficOnPeer",alertstate="firing"})
+    eval_time: 45m
+    exp_samples:
+    - labels: '{public_key="idle"}'
+      value: 1

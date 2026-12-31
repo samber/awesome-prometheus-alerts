@@ -156,3 +156,27 @@ tests:
     exp_samples:
     - labels: '{alertname="MongodbNumberCursorsOpen(dcu)",instance="busy"}'
       value: 1
+- name: percona exporter, one failover from mongo-a to mongo-b and one stable replica set
+  interval: 1m
+  input_series:
+  - series: 'mongodb_rs_myState{instance="mongo-a:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs0",rs_state="1"}'
+    values: '1x9 stale'
+  - series: 'mongodb_rs_myState{instance="mongo-a:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs0",rs_state="2"}'
+    values: '_x9 2x20'
+  - series: 'mongodb_rs_myState{instance="mongo-b:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs0",rs_state="2"}'
+    values: '2x9 stale'
+  - series: 'mongodb_rs_myState{instance="mongo-b:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs0",rs_state="1"}'
+    values: '_x9 1x20'
+  - series: 'mongodb_rs_myState{instance="mongo-c:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs1",rs_state="1"}'
+    values: '1x30'
+  - series: 'mongodb_rs_myState{instance="mongo-d:9216",job="mongodb",cl_id="",cl_role="",rs_nm="rs1",rs_state="2"}'
+    values: '2x30'
+  promql_expr_test:
+  - expr: count by (instance) (ALERTS{alertname="MongodbReplicaSetPrimaryChanged",alertstate="firing"})
+    eval_time: 14m
+    exp_samples:
+    - labels: '{instance="mongo-b:9216"}'
+      value: 1
+  - expr: count by (instance) (ALERTS{alertname="MongodbReplicaSetPrimaryChanged",alertstate="firing"})
+    eval_time: 25m
+    exp_samples: []

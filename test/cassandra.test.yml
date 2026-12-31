@@ -1,0 +1,25 @@
+# criteo/cassandra_exporter 2.3.8 refreshes its values every 50s by default, whatever the scrape interval.
+# The values below change once per minute.
+rule_files:
+- rules/cassandra/criteo-cassandra-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: hints and storage exceptions that grow with each refresh, and one healthy node
+  interval: 15s
+  input_series:
+  - series: 'cassandra_stats{instance="cassandra:8080",job="broken",cluster="main",name="org:apache:cassandra:metrics:storage:totalhints:count"}'
+    values: '0x3 1x3 2x3 3x3 4x3 5x3 6x3 7x3 8x3 9x3 10x3 11x3 12x3 13x3 14x3 15x3'
+  - series: 'cassandra_stats{instance="cassandra:8080",job="broken",cluster="main",name="org:apache:cassandra:metrics:storage:exceptions:count"}'
+    values: '0x3 1x3 2x3 3x3 4x3 5x3 6x3 7x3 8x3 9x3 10x3 11x3 12x3 13x3 14x3 15x3'
+  - series: 'cassandra_stats{instance="cassandra:8080",job="healthy",cluster="main",name="org:apache:cassandra:metrics:storage:totalhints:count"}'
+    values: '3x60'
+  - series: 'cassandra_stats{instance="cassandra:8080",job="healthy",cluster="main",name="org:apache:cassandra:metrics:storage:exceptions:count"}'
+    values: '3x60'
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertname=~"CassandraHintsCount|CassandraStorageExceptions\\(criteo\\)",alertstate="firing"})
+    eval_time: 10m
+    exp_samples:
+    - labels: '{alertname="CassandraHintsCount",job="broken"}'
+      value: 1
+    - labels: '{alertname="CassandraStorageExceptions(criteo)",job="broken"}'
+      value: 1

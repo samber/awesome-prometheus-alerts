@@ -1,0 +1,54 @@
+# keycloak-metrics-spi 7.0.0: the *_total counters only count successes, and a series does not exist before its first event.
+rule_files:
+- rules/keycloak/aerogear-keycloak-metrics-spi.yml
+evaluation_interval: 1m
+tests:
+- name: a realm where every request fails, and realms with 9% and 11% of failures
+  interval: 1m
+  input_series:
+  - series: 'keycloak_refresh_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="never-succeeds",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+60x20'
+  - series: 'keycloak_refresh_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+63x20'
+  - series: 'keycloak_refresh_tokens_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  - series: 'keycloak_refresh_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+75x20'
+  - series: 'keycloak_refresh_tokens_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  - series: 'keycloak_code_to_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="never-succeeds",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+60x20'
+  - series: 'keycloak_code_to_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+63x20'
+  - series: 'keycloak_code_to_tokens_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  - series: 'keycloak_code_to_tokens_errors_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+75x20'
+  - series: 'keycloak_code_to_tokens_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  - series: 'keycloak_registrations_errors_total{instance="keycloak:8080",job="keycloak",realm="never-succeeds",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+60x20'
+  - series: 'keycloak_registrations_errors_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+63x20'
+  - series: 'keycloak_registrations_total{instance="keycloak:8080",job="keycloak",realm="9-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  - series: 'keycloak_registrations_errors_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web",error="invalid_token"}'
+    values: '0+75x20'
+  - series: 'keycloak_registrations_total{instance="keycloak:8080",job="keycloak",realm="11-percent",provider="keycloak",client_id="web"}'
+    values: '0+600x20'
+  promql_expr_test:
+  - expr: count by (alertname, realm) (ALERTS{alertname=~"KeycloakHighTokenRefreshErrorRate|KeycloakHighCode-to-tokenExchangeErrorRate|KeycloakHighRegistrationFailureRate",alertstate="firing"})
+    eval_time: 12m
+    exp_samples:
+    - labels: '{alertname="KeycloakHighTokenRefreshErrorRate",realm="never-succeeds"}'
+      value: 1
+    - labels: '{alertname="KeycloakHighTokenRefreshErrorRate",realm="11-percent"}'
+      value: 1
+    - labels: '{alertname="KeycloakHighCode-to-tokenExchangeErrorRate",realm="never-succeeds"}'
+      value: 1
+    - labels: '{alertname="KeycloakHighCode-to-tokenExchangeErrorRate",realm="11-percent"}'
+      value: 1
+    - labels: '{alertname="KeycloakHighRegistrationFailureRate",realm="never-succeeds"}'
+      value: 1
+    - labels: '{alertname="KeycloakHighRegistrationFailureRate",realm="11-percent"}'
+      value: 1

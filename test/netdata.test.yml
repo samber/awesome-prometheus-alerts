@@ -188,3 +188,22 @@ tests:
       value: 1
     - labels: '{alertname="NetdataReportedUncorrectableDiskSectors",instance="netdata-1.46"}'
       value: 1
+- name: CPU at 90% with 20% of steal, and one healthy host
+  interval: 1m
+  input_series:
+  - series: 'netdata_system_cpu_percentage_average{instance="web-1:19999",job="busy",chart="system.cpu",family="cpu",dimension="idle"}'
+    values: '10x10'
+  - series: 'netdata_system_cpu_percentage_average{instance="web-1:19999",job="busy",chart="system.cpu",family="cpu",dimension="steal"}'
+    values: '20x10'
+  - series: 'netdata_system_cpu_percentage_average{instance="web-1:19999",job="healthy",chart="system.cpu",family="cpu",dimension="idle"}'
+    values: '70x10'
+  - series: 'netdata_system_cpu_percentage_average{instance="web-1:19999",job="healthy",chart="system.cpu",family="cpu",dimension="steal"}'
+    values: '1x10'
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertname=~"NetdataHighCpuUsage|NetdataCpuStealNoisyNeighbor",alertstate="firing"})
+    eval_time: 8m
+    exp_samples:
+    - labels: '{alertname="NetdataHighCpuUsage",job="busy"}'
+      value: 1
+    - labels: '{alertname="NetdataCpuStealNoisyNeighbor",job="busy"}'
+      value: 1

@@ -3,6 +3,8 @@ rule_files:
 - rules/thanos/thanos-query.yml
 - rules/thanos/thanos-store.yml
 - rules/thanos/thanos-ruler.yml
+- rules/thanos/thanos-receiver.yml
+- rules/thanos/thanos-bucket-replicate.yml
 evaluation_interval: 1m
 tests:
 - name: 5% of DNS failures under both names, and one healthy querier
@@ -79,4 +81,93 @@ tests:
     eval_time: 25m
     exp_samples:
     - labels: '{alertname="ThanosRuleNoEvaluationFor10Intervals",rule_group="rules.yml;stuck"}'
+      value: 1
+- name: a receiver that answers in 4 to 5 seconds, and a fast one
+  interval: 1m
+  input_series:
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="slow-thanos-receive",handler="receive",le="1"}'
+    values: '0x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="slow-thanos-receive",handler="receive",le="4"}'
+    values: '0x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="slow-thanos-receive",handler="receive",le="5"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="slow-thanos-receive",handler="receive",le="+Inf"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_count{instance="thanos:10902",job="slow-thanos-receive",handler="receive"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="healthy-thanos-receive",handler="receive",le="1"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="healthy-thanos-receive",handler="receive",le="4"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="healthy-thanos-receive",handler="receive",le="5"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_bucket{instance="thanos:10902",job="healthy-thanos-receive",handler="receive",le="+Inf"}'
+    values: '0+60x30'
+  - series: 'http_request_duration_seconds_count{instance="thanos:10902",job="healthy-thanos-receive",handler="receive"}'
+    values: '0+60x30'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ThanosReceiveHttpRequestLatencyHigh",alertstate="firing"})
+    eval_time: 20m
+    exp_samples:
+    - labels: '{job="slow-thanos-receive"}'
+      value: 1
+- name: hashring files that Thanos re-reads every 5 minutes
+  interval: 1m
+  input_series:
+  - series: 'thanos_receive_hashrings_file_refreshes_total{instance="thanos:10902",job="every-refresh-fails"}'
+    values: '100x4 101x4 102x4 103x4 104x4 105x4 106x4 107x4 108x4 109x4 110x4 111x4 112x4'
+  - series: 'thanos_receive_hashrings_file_errors_total{instance="thanos:10902",job="every-refresh-fails"}'
+    values: '0x4 1x4 2x4 3x4 4x4 5x4 6x4 7x4 8x4 9x4 10x4 11x4 12x4'
+  - series: 'thanos_receive_config_last_reload_successful{instance="thanos:10902",job="every-refresh-fails"}'
+    values: '1x64'
+  - series: 'thanos_receive_hashrings_file_refreshes_total{instance="thanos:10902",job="half-of-the-refreshes-fail"}'
+    values: '100x4 101x4 102x4 103x4 104x4 105x4 106x4 107x4 108x4 109x4 110x4 111x4 112x4'
+  - series: 'thanos_receive_hashrings_file_errors_total{instance="thanos:10902",job="half-of-the-refreshes-fail"}'
+    values: '0x9 1x9 2x9 3x9 4x9 5x9 6x9'
+  - series: 'thanos_receive_config_last_reload_successful{instance="thanos:10902",job="half-of-the-refreshes-fail"}'
+    values: '1x64'
+  - series: 'thanos_receive_hashrings_file_refreshes_total{instance="thanos:10902",job="healthy"}'
+    values: '100x4 101x4 102x4 103x4 104x4 105x4 106x4 107x4 108x4 109x4 110x4 111x4 112x4'
+  - series: 'thanos_receive_hashrings_file_errors_total{instance="thanos:10902",job="healthy"}'
+    values: '0x64'
+  - series: 'thanos_receive_config_last_reload_successful{instance="thanos:10902",job="healthy"}'
+    values: '1x64'
+  promql_expr_test:
+  - expr: count by (alertname, job) (ALERTS{alertname=~"ThanosReceiveHighHashringFileRefreshFailures|ThanosReceiveConfigReloadFailure",alertstate="firing"})
+    eval_time: 50m
+    exp_samples:
+    - labels: '{alertname="ThanosReceiveHighHashringFileRefreshFailures",job="every-refresh-fails"}'
+      value: 1
+    - labels: '{alertname="ThanosReceiveHighHashringFileRefreshFailures",job="half-of-the-refreshes-fail"}'
+      value: 1
+    - labels: '{alertname="ThanosReceiveConfigReloadFailure",job="every-refresh-fails"}'
+      value: 1
+- name: replication runs of 30 seconds and of 5 seconds
+  interval: 1m
+  input_series:
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="slow",result="success",le="5"}'
+    values: '0x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="slow",result="success",le="10"}'
+    values: '0x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="slow",result="success",le="+Inf"}'
+    values: '0+1x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_sum{instance="thanos:10902",job="slow",result="success"}'
+    values: '0+30x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_count{instance="thanos:10902",job="slow",result="success"}'
+    values: '0+1x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="healthy",result="success",le="5"}'
+    values: '0+1x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="healthy",result="success",le="10"}'
+    values: '0+1x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_bucket{instance="thanos:10902",job="healthy",result="success",le="+Inf"}'
+    values: '0+1x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_sum{instance="thanos:10902",job="healthy",result="success"}'
+    values: '0+5x30'
+  - series: 'thanos_replicate_replication_run_duration_seconds_count{instance="thanos:10902",job="healthy",result="success"}'
+    values: '0+1x30'
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ThanosBucketReplicateRunLatency",alertstate="firing"})
+    eval_time: 25m
+    exp_samples:
+    - labels: '{job="slow"}'
       value: 1

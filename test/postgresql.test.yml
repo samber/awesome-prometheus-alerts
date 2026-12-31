@@ -165,3 +165,74 @@ tests:
       value: 1
     - labels: '{alertname="PostgresqlTooManyLocksAcquired",instance="exporter-0.20"}'
       value: 1
+
+- name: a table past its autovacuum and autoanalyze triggers for 11 days, and tables that wait for neither
+  interval: 1m
+  input_series:
+  - series: 'pg_settings_autovacuum_vacuum_scale_factor{instance="stuck:9187",job="stuck"}'
+    values: '0.2x120'
+  - series: 'pg_settings_autovacuum_vacuum_threshold{instance="stuck:9187",job="stuck"}'
+    values: '50x120'
+  - series: 'pg_settings_autovacuum_analyze_scale_factor{instance="stuck:9187",job="stuck"}'
+    values: '0.1x120'
+  - series: 'pg_settings_autovacuum_analyze_threshold{instance="stuck:9187",job="stuck"}'
+    values: '50x120'
+  - series: 'pg_stat_user_tables_n_live_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="orders"}'
+    values: '10000x120'
+  - series: 'pg_stat_user_tables_n_dead_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="orders"}'
+    values: '5000x120'
+  - series: 'pg_stat_user_tables_n_mod_since_analyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="orders"}'
+    values: '5000x120'
+  - series: 'pg_stat_user_tables_last_autovacuum{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="orders"}'
+    values: '-950400x120'
+  - series: 'pg_stat_user_tables_last_autoanalyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="orders"}'
+    values: '-950400x120'
+  - series: 'pg_stat_user_tables_n_live_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="few_changes"}'
+    values: '10000x120'
+  - series: 'pg_stat_user_tables_n_dead_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="few_changes"}'
+    values: '1000x120'
+  - series: 'pg_stat_user_tables_n_mod_since_analyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="few_changes"}'
+    values: '1000x120'
+  - series: 'pg_stat_user_tables_last_autovacuum{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="few_changes"}'
+    values: '-950400x120'
+  - series: 'pg_stat_user_tables_last_autoanalyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="few_changes"}'
+    values: '-950400x120'
+  - series: 'pg_stat_user_tables_n_live_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="vacuumed_yesterday"}'
+    values: '10000x120'
+  - series: 'pg_stat_user_tables_n_dead_tup{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="vacuumed_yesterday"}'
+    values: '5000x120'
+  - series: 'pg_stat_user_tables_n_mod_since_analyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="vacuumed_yesterday"}'
+    values: '5000x120'
+  - series: 'pg_stat_user_tables_last_autovacuum{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="vacuumed_yesterday"}'
+    values: '-86400x120'
+  - series: 'pg_stat_user_tables_last_autoanalyze{instance="stuck:9187",job="stuck",datname="app",schemaname="public",relname="vacuumed_yesterday"}'
+    values: '-86400x120'
+  - series: 'pg_settings_autovacuum_vacuum_scale_factor{instance="healthy:9187",job="healthy"}'
+    values: '0.2x120'
+  - series: 'pg_settings_autovacuum_vacuum_threshold{instance="healthy:9187",job="healthy"}'
+    values: '50x120'
+  - series: 'pg_settings_autovacuum_analyze_scale_factor{instance="healthy:9187",job="healthy"}'
+    values: '0.1x120'
+  - series: 'pg_settings_autovacuum_analyze_threshold{instance="healthy:9187",job="healthy"}'
+    values: '50x120'
+  - series: 'pg_stat_user_tables_n_live_tup{instance="healthy:9187",job="healthy",datname="app",schemaname="public",relname="orders"}'
+    values: '10000x120'
+  - series: 'pg_stat_user_tables_n_dead_tup{instance="healthy:9187",job="healthy",datname="app",schemaname="public",relname="orders"}'
+    values: '100x120'
+  - series: 'pg_stat_user_tables_n_mod_since_analyze{instance="healthy:9187",job="healthy",datname="app",schemaname="public",relname="orders"}'
+    values: '100x120'
+  - series: 'pg_stat_user_tables_last_autovacuum{instance="healthy:9187",job="healthy",datname="app",schemaname="public",relname="orders"}'
+    values: '-950400x120'
+  - series: 'pg_stat_user_tables_last_autoanalyze{instance="healthy:9187",job="healthy",datname="app",schemaname="public",relname="orders"}'
+    values: '-950400x120'
+  promql_expr_test:
+  - expr: count by (alertname, job, relname) (ALERTS{alertname=~"PostgresqlTableNotAutoVacuumed|PostgresqlTableNotAutoAnalyzed",alertstate="firing"})
+    eval_time: 45m
+    exp_samples: []
+  - expr: count by (alertname, job, relname) (ALERTS{alertname=~"PostgresqlTableNotAutoVacuumed|PostgresqlTableNotAutoAnalyzed",alertstate="firing"})
+    eval_time: 90m
+    exp_samples:
+    - labels: '{alertname="PostgresqlTableNotAutoVacuumed",job="stuck",relname="orders"}'
+      value: 1
+    - labels: '{alertname="PostgresqlTableNotAutoAnalyzed",job="stuck",relname="orders"}'
+      value: 1

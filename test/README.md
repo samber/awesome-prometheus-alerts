@@ -41,6 +41,8 @@ in the order of their exporters in `_data/rules.yml`:
 - [Netdata v2.13.1 smartctl/charts.go, lines 147–159](https://github.com/netdata/netdata/blob/v2.13.1/src/go/plugin/go.d/collector/smartctl/charts.go#L147-L159):
   the smartctl collector names a chart after the SMART attribute that smartctl reports, so `Reallocated_Sector_Ct` becomes
   `netdata_smartctl_device_smart_attr_reallocated_sector_ct_sectors_average`. Checked with a simulated drive on 1.46.1 and 2.13.1.
+- [Netdata images](https://hub.docker.com/r/netdata/netdata/tags) 1.44.3, 1.45.0 and 2.13.1, with their default configuration:
+  `netdata_system_cpu_percentage_average` has one series per `dimension` for the whole host on each of them. Only 1.44.3 also serves the per-core `netdata_cpu_cpu_*`.
 - [mysqld_exporter v0.21.0 slave_status.go, line 35](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L35)
   and [lines 139-155](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/slave_status.go#L139-L155):
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
@@ -50,6 +52,8 @@ in the order of their exporters in `_data/rules.yml`:
   and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
   `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
   `pg_replication_is_replica` and `pg_settings_*` have only the target labels. Before v0.20.0, `pg_settings_*` also had `server`.
+- [postgres_exporter v0.21.1 collector/pg_stat_user_tables.go, lines 92–110](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_user_tables.go#L92-L110):
+  the table statistics have `datname`, `schemaname` and `relname`. A table that was never auto vacuumed reports 0 as its last time.
 - [Patroni 5.0.0](https://pypi.org/project/patroni/5.0.0/) `patroni/api.py`, `do_GET_metrics` (line 595):
   every series carries `scope` (the cluster) and `name` (the member), and each member reports only itself.
   Patroni 3.x serves both `patroni_primary` and `patroni_master`. While PostgreSQL is stopped,
@@ -73,12 +77,16 @@ in the order of their exporters in `_data/rules.yml`:
 - [mongodb_exporter v0.56.0 metrics.go, line 108](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L108)
   and [dcu/mongodb_exporter v1.0.0 connections.go, lines 8–12](https://github.com/dcu/mongodb_exporter/blob/v1.0.0/collector/connections.go#L8-L12):
   open and free connections are two series of one metric, told apart by `conn_type` or `state`.
+- [mongodb_exporter v0.56.0 topology_info.go, line 38](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/topology_info.go#L38):
+  `rs_state` repeats the value of `mongodb_rs_myState`, so a failover ends one series and starts another.
 - [elasticsearch_exporter v1.11.0 collector.go, lines 193–212](https://github.com/prometheus-community/elasticsearch_exporter/blob/v1.11.0/collector/collector.go#L193-L212):
   `elasticsearch_scrape_success` is one series per enabled `collector`, 0 on any error, missing data included.
   v1.5.0 to v1.11.0 enable only `cluster-info` by default; later releases add `cluster-health` and `nodes`.
 - [opensearch-prometheus-exporter 3.10.1.0 PrometheusMetricsCollector.java, lines 646–661](https://github.com/opensearch-project/opensearch-prometheus-exporter/blob/3.10.1.0/src/main/java/org/opensearch/plugin/prometheus/collector/PrometheusMetricsCollector.java#L646-L661)
   and [OpenSearch 3.10.0 ThreadPool.java, line 107](https://github.com/opensearch-project/OpenSearch/blob/3.10.0/server/src/main/java/org/opensearch/threadpool/ThreadPool.java#L107):
   completed and rejected requests differ in `type`. Bulk requests run in the `write` pool, there is no `bulk` pool.
+- [criteo/cassandra_exporter](https://github.com/criteo/cassandra_exporter) 2.3.8:
+  `cassandra_stats` holds every JMX value under its `name` label. The exporter reads each value again after `maxScrapFrequencyInSec`, 50 seconds by default.
 - [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
   each disk is one series of `DiskAvailable` and `DiskUsed` with a `disk` label. Before 26.8, the disk name ended the metric name.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
@@ -95,6 +103,8 @@ in the order of their exporters in `_data/rules.yml`:
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
   the class in `upstream_rq_<class>xx` becomes the `envoy_response_code_class` label, which
   `upstream_rq_completed` does not have.
+- Envoy v1.40.2, checked with 2 certificates: `envoy_server_days_until_first_cert_expiring` is 29 for a certificate that expires in 30 days and 0 for an expired one.
+  It is an unsigned number of whole days, so it is never negative.
 - [GarbageCollectorMXBean](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/GarbageCollectorMXBean.html):
   the JMX agent copies the bean name to `gc`. Names read from JDK 11, the last LTS release with the CMS collector.
 - [Spark 4.2.0 PrometheusResource.scala, lines 48–64](https://github.com/apache/spark/blob/v4.2.0/core/src/main/scala/org/apache/spark/status/api/v1/PrometheusResource.scala#L48-L64):
@@ -153,11 +163,15 @@ in the order of their exporters in `_data/rules.yml`:
   Kyverno exports OpenTelemetry counters, so `kyverno_controller_drop` is scraped as
   `kyverno_controller_drop_total{controller_name}` and the breaker counts a drop per
   admission report it skips while more ephemeral reports than `--maxAdmissionReports` exist.
+- [keycloak-metrics-spi 7.0.0](https://github.com/aerogear/keycloak-metrics-spi/tree/7.0.0):
+  each event type has one counter for successes and one for errors, the second with an `error` label. A series does not exist before its first event.
 - [Cilium v1.20.0 metrics.go, lines 1070–1075](https://github.com/cilium/cilium/blob/v1.20.0/pkg/metrics/metrics.go#L1070-L1075),
   [node_manager.go, lines 534–539](https://github.com/cilium/cilium/blob/v1.20.0/operator/pkg/ipam/nodemanager/node_manager.go#L534-L539)
   and [v1.19.0 node_manager.go, lines 500–517](https://github.com/cilium/cilium/blob/v1.19.0/pkg/ipam/node_manager.go#L500-L517):
   the Kubernetes API calls carry `host`, `method` and `return_code`, with no resource name. `ipam_available_ips` is
   the capacity of a node, used IPs included. `ipam_ips{type="available"}`, removed in v1.20.0, counted the free IPs.
+- [prometheus_wireguard_exporter 3.6.6](https://github.com/MindFlavor/prometheus_wireguard_exporter):
+  the byte counters include the handshakes and the keepalives. An idle tunnel with a 25-second keepalive on both sides measured 5 B/s, sent and received together.
 - [Ceph v20.2.0 MMDSBeacon.h, line 66](https://github.com/ceph/ceph/blob/v20.2.0/src/messages/MMDSBeacon.h#L66):
   the health check of a read-only MDS is `MDS_READ_ONLY` in `ceph_health_detail`.
 - [Longhorn v1.11.0 volume_collector.go, lines 306–324](https://github.com/longhorn/longhorn-manager/blob/v1.11.0/metrics_collector/volume_collector.go#L306-L324)
@@ -165,9 +179,14 @@ in the order of their exporters in `_data/rules.yml`:
   robustness is one series per `state` label, 1 for the current state and 0 for the others.
   Each longhorn-manager reports only its own node, so a node that is down has no status
   series and is found by comparing with `longhorn_node_count_total`.
+- [MinIO internal/kms/kms.go, lines 264–289](https://github.com/minio/minio/blob/9e49d5e7a648/internal/kms/kms.go#L264-L289):
+  `request_failure` counts the 5xx of the KMS, an unreachable KMS included, and `request_error` the 4xx.
+  `minio_cluster_kms_online` probes the KMS before RELEASE.2024-05-10T01-41-38Z and is always 1 since.
 - [cloudwatch_exporter v0.18.0 CloudWatchCollector.java](https://github.com/prometheus/cloudwatch_exporter/blob/v0.18.0/src/main/java/io/prometheus/cloudwatch/CloudWatchCollector.java):
   `toSnakeCase` splits a CloudWatch name between a lowercase letter or digit and a capital, so `UnHealthyHostCount` becomes `un_healthy_host_count`.
   The exporter sets its own `job` label, which Prometheus stores as `exported_job`.
+- [stackdriver_exporter v0.20.0 monitoring_collector.go, lines 257–281](https://github.com/prometheus-community/stackdriver_exporter/blob/v0.20.0/collectors/monitoring_collector.go#L257-L281):
+  the timestamp of the last scrape moves on every scrape, failed ones included. Only `last_scrape_error` tells them apart.
 - [digitalocean_exporter 0.6.1 droplet.go, lines 33–44](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/droplet.go#L33-L44)
   and [account.go, lines 36–40](https://github.com/metalmatze/digitalocean_exporter/blob/0.6.1/collector/account.go#L36-L40):
   `digitalocean_droplet_up` has `id`, `name` and `region`, the droplet limit has only the target labels.
@@ -181,6 +200,11 @@ in the order of their exporters in `_data/rules.yml`:
   and [gate.go, line 127](https://github.com/thanos-io/thanos/blob/v0.42.0/pkg/gate/gate.go#L127):
   the querier resolves only `--endpoint` addresses, under `thanos_query_endpoints_`, and the gate histogram has `queries` in its name.
   The ruler reuses the Prometheus rule engine, whose group metrics have `rule_group`.
+- [Thanos v0.42.5 receive/handler.go, lines 261–268](https://github.com/thanos-io/thanos/blob/v0.42.5/pkg/receive/handler.go#L261-L268),
+  [receive/config.go, lines 332–353](https://github.com/thanos-io/thanos/blob/v0.42.5/pkg/receive/config.go#L332-L353)
+  and [replicate/replicator.go, lines 159–162](https://github.com/thanos-io/thanos/blob/v0.42.5/pkg/replicate/replicator.go#L159-L162):
+  the last finite bucket is 5 seconds for a receive request (the forward timeout) and 10 seconds for a replication run (the client_golang default).
+  A failed read of the hashring file increments the errors and the refreshes, and leaves the reload gauge at 1.
 - [Loki v4.0.0-rc.7 compactor/metrics.go, line 60](https://github.com/grafana/loki/blob/v4.0.0-rc.7/pkg/compactor/metrics.go#L60):
   1 on the active compactor and 0 on the others. Loki 3 has the same gauge with `boltdb` instead of `tsdb`.
 - [Promtail v3.6.11 client.go, lines 106–110](https://github.com/grafana/loki/blob/v3.6.11/clients/pkg/promtail/client/client.go#L106-L110)
@@ -188,6 +212,11 @@ in the order of their exporters in `_data/rules.yml`:
   each push is timed by `host` and `status_code`, and the code is -1 when there is no HTTP response.
 - [Cortex v1.22.0 pkg/ring/kv/metrics.go, lines 22–64](https://github.com/cortexproject/cortex/blob/v1.22.0/pkg/ring/kv/metrics.go#L22-L64):
   the KV request duration carries `kv_name`, `operation` and `status_code`. A pod name can only come from the scrape config.
+- [dskit runtimeconfig/manager.go, lines 104–109](https://github.com/grafana/dskit/blob/7b333f968c23/runtimeconfig/manager.go#L104-L109):
+  Tempo reports the reload of its overrides as a gauge, 0 after a failure, with a `config` label.
+- [Mimir ingester/metrics.go, lines 112–143](https://github.com/grafana/mimir/blob/ce524f73d645/pkg/ingester/metrics.go#L112-L143)
+  and [ingester/shipper.go, line 54](https://github.com/grafana/mimir/blob/ce524f73d645/pkg/ingester/shipper.go#L54):
+  each instance limit is one series with a `limit` label, and 0 turns it off. Ingested samples have a `user` label, the time of the last upload has none.
 - [Grafana Alloy controller/metrics.go](https://github.com/grafana/alloy/blob/main/internal/runtime/internal/controller/metrics.go)
   and [ckit metrics.go](https://github.com/grafana/ckit/blob/main/metrics.go): slow evaluations carry `controller_path`,
   `controller_id` and `component_id`; `cluster_node_*` metrics carry `cluster_name`; `alloy_build_info` has no
