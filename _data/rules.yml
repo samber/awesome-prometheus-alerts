@@ -2376,6 +2376,8 @@ groups:
                 comments: |
                   mongodb_rs_myState (this node's replica set state) is exposed in default mode.
                   The rs_state label repeats the value, so each state is a separate series that never changes: drop the label to see the transition.
+                  [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+                  An empty step means the global evaluation_interval (1m by default).
                   Restricted to == 1 (PRIMARY) so the alert fires once per election, from the new primary's series, instead of on every member state transition (e.g. a secondary's restart/resync cycle).
                   Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_mongod_replset_my_state.
               #
@@ -3894,6 +3896,8 @@ groups:
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
                   The value label flips with the state (ok -> unreachable), so each raw series stays constant and changes()
                   would see nothing: max without (value) rebuilds one series per server first.
+                  [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+                  An empty step means the global evaluation_interval (1m by default).
                   Requires the exporter to run with the -healthz flag.
               #
               # Resource saturation (USE)
@@ -5088,6 +5092,8 @@ groups:
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+                  [10m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 10m. A plain [10m] only works on a metric selector.
+                  An empty step means the global evaluation_interval (1m by default).
               - name: Sidekiq queue without process
                 description: "Sidekiq queue {{ $labels.name }} holds {{ $value }} job(s) and no process serves it."
                 query: "sidekiq_queue_enqueued_jobs > 0 unless on (job, instance, name) sidekiq_queue_processes > 0"
@@ -5480,6 +5486,9 @@ groups:
                 description: PersistentVolume claimed by {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is expected to run out of free inodes within four days at the current rate.
                 query: "predict_linear(kubelet_volume_stats_inodes_free[6h:5m], 4 * 24 * 3600) < 0"
                 severity: critical
+                comments: |
+                  [6h:5m] is subquery syntax, [<range>:<step>]: it reads the series over the last 6h, 1 point every 5m.
+                  predict_linear() therefore fits about 72 points instead of every raw sample.
               - name: Kubernetes Volume out of inodes
                 description: PersistentVolume claimed by {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has less than 3% of its inodes free. A volume can run out of inodes (too many small files) even while free bytes remain available.
                 query: "kubelet_volume_stats_inodes_free / kubelet_volume_stats_inodes < 0.03 and kubelet_volume_stats_inodes > 0"
@@ -5591,6 +5600,9 @@ groups:
                 description: "Volume under {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is expected to fill up within four days. Currently {{ $value | humanize }}% is available."
                 query: "predict_linear(kubelet_volume_stats_available_bytes[6h:5m], 4 * 24 * 3600) < 0"
                 severity: warning
+                comments: |
+                  [6h:5m] is subquery syntax, [<range>:<step>]: it reads the series over the last 6h, 1 point every 5m.
+                  predict_linear() therefore fits about 72 points instead of every raw sample.
               - name: Kubernetes HPA scale inability
                 description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} is unable to scale
                 query: '(kube_horizontalpodautoscaler_spec_max_replicas - kube_horizontalpodautoscaler_status_desired_replicas) * on (job, namespace, horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited", status="true"} == 1) == 0'
@@ -6406,6 +6418,8 @@ groups:
                   4 changes means at least 2 down/up cycles in 30m; one outage followed by a recovery counts only 2.
                   The ready label flips with the state (True -> False), so each raw series stays constant and changes()
                   would see nothing: the subquery rebuilds one 0/1 series per source first.
+                  [30m:] is subquery syntax, [<range>:<step>]: it evaluates the expression before it over the last 30m. A plain [30m] only works on a metric selector.
+                  An empty step means the global evaluation_interval (1m by default).
                   Flux checks a healthy source again only after its spec.interval. Widen [30m:] if yours is above 10m.
               - name: Flux Image Issue
                 description: The {{ $labels.customresource_kind }} '{{ $labels.name }}' is marked as not ready.
