@@ -21,6 +21,15 @@ groups:
         summary: ZFS pool unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ZFS pool state is {{ $value }}. See comments for more information.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    - alert: ZfsPoolRead-only
+      expr: 'zfs_pool_readonly == 1'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: ZFS pool read-only{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "ZFS pool {{ $labels.pool }} on {{ $labels.instance }} is read-only, writes fail.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: ZfsPoolOutOfSpace
       expr: 'zfs_pool_free_bytes * 100 / zfs_pool_size_bytes < 10 and zfs_pool_readonly == 0 and zfs_pool_size_bytes > 0'
       for: 0m
@@ -29,6 +38,33 @@ groups:
       annotations:
         summary: ZFS pool out of space{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "ZFS pool {{ $labels.pool }} is almost full (< 10% left).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: ZfsPoolFullWithin4Days
+      expr: 'predict_linear(zfs_pool_free_bytes[3d], 4 * 24 * 3600) < 0 and zfs_pool_readonly == 0'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: ZFS pool full within 4 days{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "ZFS pool {{ $labels.pool }} on {{ $labels.instance }} is predicted to be full within 4 days.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: ZfsDatasetQuotaAlmostFull(>90%)
+      expr: 'zfs_dataset_used_bytes / zfs_dataset_quota_bytes > 0.9 and zfs_dataset_quota_bytes > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: ZFS dataset quota almost full (> 90%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Dataset {{ $labels.name }} uses {{ $value | humanizePercentage }} of its quota.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: ZfsPoolHighFragmentation(>50%)
+      expr: 'zfs_pool_fragmentation_ratio > 0.5'
+      for: 1h
+      labels:
+        severity: info
+      annotations:
+        summary: ZFS pool high fragmentation (> 50%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Free space of ZFS pool {{ $labels.pool }} is {{ $value | humanizePercentage }} fragmented, writes get slower.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     - alert: ZfsCollectorFailed
       expr: 'zfs_scrape_collector_success != 1'

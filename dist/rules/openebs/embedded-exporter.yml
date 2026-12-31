@@ -14,6 +14,16 @@ groups:
         summary: OpenEBS LVM volume group missing physical volume{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV volume group {{ $labels.instance }} is missing {{ $value }} underlying physical volume(s), which puts data at risk of loss.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # lvm_lv_health_status is 1 for partial, 2 for refresh needed and 3 for mismatches.
+    - alert: OpenebsLvmVolumeUnhealthy
+      expr: 'lvm_lv_health_status > 0'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: OpenEBS LVM volume unhealthy{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "LVM volume {{ $labels.name }} of volume group {{ $labels.vg }} on {{ $labels.instance }} is unhealthy.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: OpenebsUsedPoolCapacity
       expr: 'openebs_used_pool_capacity_percent > 80'
       for: 2m
@@ -32,6 +42,15 @@ groups:
         summary: OpenEBS LVM volume group capacity high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV volume group {{ $labels.instance }} is using more than 90% of its capacity ({{ $value }}%). Free up space or expand the volume group to avoid provisioning failures.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    - alert: OpenebsLvmThinPoolMetadataAlmostFull(>80%)
+      expr: 'lvm_lv_mda_used_percent{segtype="thin-pool"} > 80'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: OpenEBS LVM thin pool metadata almost full (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Metadata of thin pool {{ $labels.name }} on {{ $labels.instance }} is {{ $value | printf \"%.0f\" }}% full. A full metadata volume can corrupt the pool.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: OpenebsLvmThinPoolCapacityHigh
       expr: 'lvm_lv_used_percent{segtype="thin-pool"} > 90'
       for: 2m
@@ -40,3 +59,12 @@ groups:
       annotations:
         summary: OpenEBS LVM thin pool capacity high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "OpenEBS LVM LocalPV thin pool {{ $labels.instance }} is using more than 90% of its capacity ({{ $value }}%). A thin pool can run out of space even when the underlying volume group has free capacity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: OpenebsLvmSnapshotAlmostFull(>80%)
+      expr: 'lvm_lv_snap_percent > 80'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: OpenEBS LVM snapshot almost full (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Snapshot {{ $labels.name }} on {{ $labels.instance }} is {{ $value | printf \"%.0f\" }}% full. It becomes invalid at 100%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

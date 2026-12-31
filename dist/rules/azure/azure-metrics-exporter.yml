@@ -8,6 +8,17 @@ groups:
   
   rules:
 
+    # Needs a probe that requests the "Percentage CPU" metric with the average aggregation.
+    # Other resource types may name their CPU metric differently.
+    - alert: AzureVmHighCpu(>80%)
+      expr: 'azurerm_resource_metric{metric="Percentage CPU", aggregation="average"} > 80'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Azure VM high CPU (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "CPU usage of Azure resource {{ $labels.resourceName }} is {{ $value | printf \"%.0f\" }}%.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # Azure Resource Manager enforces rate limits per subscription.
     # The threshold of 100 remaining calls is a rough default. Adjust based on your
     # scrape interval and number of monitored resources.
@@ -42,3 +53,22 @@ groups:
       annotations:
         summary: Azure exporter slow collection{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Azure metrics exporter on {{ $labels.instance }} average completed metric collection time over the last 15 minutes is above 5 minutes ({{ $value }}s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Counts 4xx (permissions, expired credentials, throttling) and 5xx (Azure faults) together. Adjust the threshold to your baseline.
+    - alert: AzureApiHighErrorRate(>5%)
+      expr: 'sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count{statusCode=~"[45].."}[15m])) / sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count[15m])) > 0.05 and sum by (job, instance, subscriptionID) (rate(azurerm_api_request_count[15m])) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Azure API high error rate (> 5%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the Azure API requests for subscription {{ $labels.subscriptionID }} fail.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: AzureApiThrottled
+      expr: 'sum by (job, instance, subscriptionID) (increase(azurerm_api_request_count{statusCode="429"}[5m])) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Azure API throttled{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Azure throttled {{ $value | printf \"%.0f\" }} request(s) for subscription {{ $labels.subscriptionID }} in the last 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

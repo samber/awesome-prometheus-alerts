@@ -5,6 +5,16 @@ groups:
   
   rules:
 
+    # Threshold of 5 is arbitrary. Adjust to your avatar and image traffic.
+    - alert: GitlabWorkhorseImageResizerSaturated
+      expr: 'increase(gitlab_workhorse_image_resize_concurrency_limit_exceeds_total[5m]) > 5'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: GitLab Workhorse image resizer saturated{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | printf \"%.0f\" }} image resize request(s) exceeded the concurrency limit of Workhorse on {{ $labels.instance }} in 5 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # Workhorse sits in front of Puma and handles Git HTTP, file uploads, and proxying.
     # Threshold from GitLab Omnibus default rules: 10% for high-traffic instances.
     - alert: GitlabWorkhorseHighErrorRate
@@ -35,3 +45,13 @@ groups:
       annotations:
         summary: GitLab Workhorse high in-flight requests{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "GitLab Workhorse on {{ $labels.instance }} has {{ $value }} in-flight requests.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 100ms is a rough default. It depends on where Redis runs relative to Workhorse, adjust based on your baseline.
+    - alert: GitlabWorkhorseSlowRedis(p95>100ms)
+      expr: 'histogram_quantile(0.95, sum by (job, instance, le) (rate(gitlab_workhorse_redis_client_requests_duration_seconds_bucket[5m]))) > 0.1'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: GitLab Workhorse slow Redis (p95 > 100ms){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "p95 duration of the Redis requests of Workhorse on {{ $labels.instance }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -5,6 +5,17 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: LitellmDown
+      expr: 'group by (job, instance) (present_over_time(litellm_in_flight_requests[1d])) unless on (job, instance) group by (job, instance) (litellm_in_flight_requests)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: LiteLLM down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "LiteLLM {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # The threshold (1) is in USD. The `model` label carries the resolved model-name (post-routing).
     # PromQL `increase()` requires ≥2 datapoints with growth-difference to extrapolate positive —
     # for brand-new counter series this needs ≥2 distinct request bursts ≥1 scrape-cycle apart.
@@ -16,6 +27,16 @@ groups:
       annotations:
         summary: LiteLLM provider spend over budget{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Cumulative spend for an LLM provider has exceeded the daily budget threshold. Replace the regex `(claude-|anthropic/).*` with your provider's model-name pattern. Useful as a soft-warning when `provider_budget_config` hard-cap is unavailable or disabled.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # litellm_deployment_state is 0 for healthy, 1 for partial outage and 2 for complete outage.
+    - alert: LitellmDeploymentOutage
+      expr: 'max by (job, litellm_model_name, api_provider, api_base) (litellm_deployment_state) == 2'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: LiteLLM deployment outage{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "LiteLLM reports a complete outage of {{ $labels.litellm_model_name }} on {{ $labels.api_provider }} ({{ $labels.api_base }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 5% threshold is a rough default; failures mix downstream provider outages (infra-side) with client-side auth/quota issues, and baselines vary by which LLM provider/model you route to — adjust based on your baseline.
     - alert: LitellmProxyFailedRequestsRateHigh
@@ -36,3 +57,31 @@ groups:
       annotations:
         summary: LiteLLM request latency p95 high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "LiteLLM request total latency p95 exceeds 10 seconds over 5min. Check downstream LLM provider response-times and proxy queue-depth.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: LitellmLlmApiHighFailureRate(>5%)
+      expr: 'sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_failure_responses_total[5m])) / sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_total_requests_total[5m])) > 0.05 and sum by (job, litellm_model_name, api_provider) (rate(litellm_deployment_total_requests_total[5m])) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: LiteLLM LLM API high failure rate (> 5%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the calls to {{ $labels.litellm_model_name }} on {{ $labels.api_provider }} fail.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: LitellmLoggingCallbackFailures
+      expr: 'increase(litellm_callback_logging_failures_metric_total[5m]) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: LiteLLM logging callback failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "LiteLLM failed to send logs to the {{ $labels.callback_name }} callback.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Only teams and API keys with a max budget can fire this alert.
+    - alert: LitellmBudgetAlmostExhausted(<10%)
+      expr: 'litellm_remaining_team_budget_metric / litellm_team_max_budget_metric < 0.1 or litellm_remaining_api_key_budget_metric / litellm_api_key_max_budget_metric < 0.1'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: LiteLLM budget almost exhausted (< 10%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the budget is left for {{ $labels.team_alias }}{{ $labels.api_key_alias }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

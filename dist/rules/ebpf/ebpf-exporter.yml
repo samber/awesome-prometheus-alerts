@@ -5,6 +5,17 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: EbpfExporterDown
+      expr: 'group by (job, instance) (present_over_time(ebpf_exporter_build_info[1d])) unless on (job, instance) group by (job, instance) (ebpf_exporter_build_info)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: eBPF exporter down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "eBPF exporter {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: EbpfExporterNoEnabledConfigs
       expr: 'ebpf_exporter_enabled_configs == 0 or absent(ebpf_exporter_enabled_configs)'
       for: 5m
@@ -13,6 +24,16 @@ groups:
       annotations:
         summary: eBPF exporter no enabled configs{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "eBPF exporter has no enabled configurations. No eBPF programs are being run.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Needs the oomkill example config of ebpf_exporter.
+    - alert: EbpfKernelOomKill
+      expr: 'increase(ebpf_exporter_oom_kills_total[5m]) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: eBPF kernel OOM kill{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The kernel OOM killer ran {{ $value | printf \"%.0f\" }} times in cgroup {{ $labels.cgroup_path }} (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # The exporter uses loose attachment: if a program fails to load (missing BTF, kernel incompatibility), it sets this metric to 0 and continues running.
     - alert: EbpfExporterProgramNotAttached
@@ -32,3 +53,14 @@ groups:
       annotations:
         summary: eBPF exporter decoder errors{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "eBPF exporter is experiencing decoder errors for config {{ $labels.config }}. Kernel data is not being correctly transformed into labels. (instance {{ $labels.instance }})\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Needs the biolatency example config of ebpf_exporter.
+    # 100ms is a rough default. It depends on your disk type, adjust based on your baseline.
+    - alert: EbpfHighDiskI/oLatency(p99>100ms)
+      expr: 'histogram_quantile(0.99, sum by (job, instance, device, le) (rate(ebpf_exporter_bio_latency_seconds_bucket[5m]))) > 0.1'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: eBPF high disk I/O latency (p99 > 100ms){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "p99 latency of block I/O on device {{ $labels.device }} of {{ $labels.instance }} is {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -26,6 +26,37 @@ groups:
         summary: SQL Server flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQL Server on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # 300s is the historical rule of thumb. Servers with a large buffer pool usually need a higher threshold.
+    - alert: SqlServerLowPageLifeExpectancy(<300s)
+      expr: 'mssql_page_life_expectancy < 300'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: SQL Server low page life expectancy (< 300s){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Pages stay {{ $value | printf \"%.0f\" }}s in the buffer pool of {{ $labels.instance }}, the server is short of memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 32767 is the SQL Server maximum. Replace it if you set a lower user connections limit.
+    - alert: SqlServerTooManyConnections(>80%)
+      expr: 'sum by (job, instance) (mssql_connections) > 0.8 * 32767'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: SQL Server too many connections (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value }} connections are open on {{ $labels.instance }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # mssql_io_stall_total is the stall time of the busiest file of the database since SQL Server started, hence rate().
+    # 1000ms per second means at least one I/O request is waiting at any time. Adjust to your storage.
+    - alert: SqlServerHighI/oStall
+      expr: 'sum by (job, instance, database) (rate(mssql_io_stall_total[5m])) > 1000'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: SQL Server high I/O stall{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "A file of database {{ $labels.database }} on {{ $labels.instance }} waits {{ $value | printf \"%.0f\" }}ms per second for the disk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: SqlServerDeadlock
       expr: 'mssql_deadlocks > 5'
       for: 1m
@@ -34,3 +65,14 @@ groups:
       annotations:
         summary: SQL Server deadlock{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SQL Server {{ $labels.instance }} is experiencing deadlocks ({{ $value }}/s)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # mssql_log_growths is cumulated since SQL Server started, hence increase().
+    # 5 is arbitrary. It depends on the autogrowth increment of your databases.
+    - alert: SqlServerTransactionLogGrowingRepeatedly
+      expr: 'increase(mssql_log_growths[1h]) > 5'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: SQL Server transaction log growing repeatedly{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The transaction log of database {{ $labels.database }} grew {{ $value | printf \"%.0f\" }} times in an hour. Check the log backups.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

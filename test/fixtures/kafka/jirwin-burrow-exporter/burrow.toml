@@ -1,0 +1,27 @@
+[zookeeper]
+servers=["zookeeper:2181"]
+
+[client-profile.fixture]
+kafka-version="3.6.0"
+client-id="burrow"
+
+[cluster.local]
+class-name="kafka"
+client-profile="fixture"
+servers=["kafka-1:9092"]
+topic-refresh=10
+offset-refresh=5
+
+[consumer.local]
+class-name="kafka"
+cluster="local"
+client-profile="fixture"
+servers=["kafka-1:9092"]
+
+# A partition reports its current offset once all intervals hold a commit.
+[storage.default]
+class-name="inmemory"
+intervals=3
+
+[httpserver.default]
+address=":8000"

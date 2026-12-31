@@ -91,17 +91,3 @@ services:
     depends_on:
       - kafka-1
       - zookeeper
-
-  # The kafka_burrow_* names of the rules come from this third-party exporter, which reads the Burrow HTTP API.
-  burrow-exporter:
-    build:
-      context: .
-      target: burrow-exporter
-    # Its only Linux releases are x86 binaries.
-    platform: linux/amd64
-    command: ["--burrow-addr", "http://burrow:8000", "--metrics-addr", "0.0.0.0:8080", "--interval", "10", "--api-version", "3"]
-    ports:
-      - "127.0.0.1:20391:8080"
-    restart: on-failure
-    depends_on:
-      - burrow

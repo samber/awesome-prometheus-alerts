@@ -1,0 +1,17 @@
+name: nginx-nginx-prometheus-exporter
+
+services:
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./stub_status.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: on-failure
+
+  exporter:
+    image: nginx/nginx-prometheus-exporter:latest
+    command: ["--nginx.scrape-uri=http://nginx/stub_status"]
+    ports:
+      - "127.0.0.1:21240:9113"
+    restart: on-failure
+    depends_on:
+      - nginx

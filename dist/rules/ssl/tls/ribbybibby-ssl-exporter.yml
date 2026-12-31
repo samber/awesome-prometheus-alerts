@@ -23,6 +23,15 @@ groups:
         summary: SSL certificate revoked{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "SSL certificate revoked {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    - alert: SslCertificateExpiry(<3Days)
+      expr: 'ssl_verified_cert_not_after{chain_no="0"} - time() < 86400 * 3'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: SSL certificate expiry (< 3 days){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $labels.instance }} certificate expires in {{ $value | humanizeDuration }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: SslCertificateOcspStatusUnknown
       expr: 'ssl_ocsp_response_status == 2'
       for: 0m
@@ -40,3 +49,31 @@ groups:
       annotations:
         summary: SSL certificate expiry (< 7 days){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $labels.instance }} Certificate is expiring in 7 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # For the file, kubernetes and kubeconfig probers, which do not open a TLS connection.
+    - alert: SslLocalCertificateExpiry(<7Days)
+      expr: 'ssl_file_cert_not_after - time() < 86400 * 7 or ssl_kubernetes_cert_not_after - time() < 86400 * 7 or ssl_kubeconfig_cert_not_after - time() < 86400 * 7'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: SSL local certificate expiry (< 7 days){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "A certificate read from {{ $labels.file }}{{ $labels.secret }}{{ $labels.kubeconfig }} expires in {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: SslStaleOcspStaple
+      expr: 'ssl_ocsp_response_stapled == 1 and ssl_ocsp_response_next_update > 0 and ssl_ocsp_response_next_update < time()'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: SSL stale OCSP staple{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $labels.instance }} staples an expired OCSP response.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: SslDeprecatedTlsVersion
+      expr: 'ssl_tls_version_info{version=~"TLS 1.0|TLS 1.1"} == 1'
+      for: 0m
+      labels:
+        severity: info
+      annotations:
+        summary: SSL deprecated TLS version{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $labels.instance }} negotiated {{ $labels.version }}, which is deprecated.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

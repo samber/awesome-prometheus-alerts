@@ -5,6 +5,37 @@ groups:
   
   rules:
 
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    # In Kubernetes, pod addresses change on reschedule: remove instance from both group by() and from on().
+    - alert: MeilisearchDown
+      expr: 'group by (job, instance) (present_over_time(meilisearch_index_count[1d])) unless on (job, instance) group by (job, instance) (meilisearch_index_count)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Meilisearch down{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Meilisearch {{ $labels.instance }} (job {{ $labels.job }}) stopped reporting metrics.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Meilisearch stops registering tasks before the database reaches meilisearch_task_queue_max_size,
+    # so the limit is the used size plus the size left until it stops.
+    - alert: MeilisearchTaskQueueAlmostFull(>80%)
+      expr: 'meilisearch_task_queue_used_size / (meilisearch_task_queue_used_size + meilisearch_task_queue_size_until_stop_registering) > 0.8'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Meilisearch task queue almost full (> 80%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The task database of {{ $labels.instance }} has used {{ $value | humanizePercentage }} of the space it accepts tasks in.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: MeilisearchHighHttp5xxErrorRate(>5%)
+      expr: 'sum by (job, instance) (rate(meilisearch_http_requests_total{status=~"5.."}[5m])) / sum by (job, instance) (rate(meilisearch_http_requests_total[5m])) > 0.05 and sum by (job, instance) (rate(meilisearch_http_requests_total[5m])) > 0'
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: Meilisearch high HTTP 5xx error rate (> 5%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | humanizePercentage }} of the requests to {{ $labels.instance }} fail with a 5xx status.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: MeilisearchIndexIsEmpty
       expr: 'meilisearch_index_docs_count == 0'
       for: 0m
@@ -23,3 +54,23 @@ groups:
       annotations:
         summary: Meilisearch http response time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Meilisearch p95 HTTP response time is {{ $value | humanizeDuration }} on {{ $labels.instance }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # 10m is a rough default. Large index builds take longer, adjust to your indexing workload.
+    - alert: MeilisearchTaskQueueStuck
+      expr: 'meilisearch_task_queue_latency_seconds > 600'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Meilisearch task queue stuck{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The oldest unfinished task of {{ $labels.instance }} has been waiting for {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # meilisearch_nb_tasks is a gauge of the tasks kept in the database, so delta() reports new failures.
+    - alert: MeilisearchFailedTasks
+      expr: 'delta(meilisearch_nb_tasks{kind="statuses", value="failed"}[15m]) > 0'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Meilisearch failed tasks{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value | printf \"%.0f\" }} new failed task(s) on {{ $labels.instance }} in the last 15 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

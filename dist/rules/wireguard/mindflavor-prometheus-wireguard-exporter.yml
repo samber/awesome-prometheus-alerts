@@ -15,6 +15,27 @@ groups:
         summary: WireGuard peer handshake never established{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has never completed a handshake. Check peer configuration and network connectivity.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The exporter keeps answering when an interface disappears, without any series for it.
+    # The alert resolves itself once the outage outlasts the [1d] window.
+    - alert: WireguardInterfaceGone
+      expr: 'group by (job, instance, interface) (present_over_time(wireguard_latest_handshake_seconds[1d])) unless on (job, instance, interface) group by (job, instance, interface) (wireguard_latest_handshake_seconds)'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: WireGuard interface gone{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "WireGuard interface {{ $labels.interface }} on {{ $labels.instance }} is no longer reported.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Set PersistentKeepalive on the peers, else idle tunnels fire this alert.
+    - alert: WireguardAllPeersStale
+      expr: 'time() - max by (job, instance, interface) (wireguard_latest_handshake_seconds) > 600'
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: WireGuard all peers stale{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "No peer of interface {{ $labels.interface }} on {{ $labels.instance }} had a handshake for {{ $value | humanizeDuration }}.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # The threshold of 300 seconds (5 minutes) is a rough default. WireGuard peers that are idle but reachable
     # typically re-handshake every 2 minutes. Adjust based on your keepalive interval.
     # The `> 0` guard excludes peers that have never completed a handshake (covered by a separate rule).
@@ -38,3 +59,12 @@ groups:
       annotations:
         summary: WireGuard no traffic on peer{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WireGuard peer {{ $labels.public_key }} on interface {{ $labels.interface }} has had no traffic for 15 minutes despite an active handshake.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: WireguardPeerNotReplying
+      expr: 'rate(wireguard_sent_bytes_total[15m]) > 0 and rate(wireguard_received_bytes_total[15m]) == 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: WireGuard peer not replying{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Traffic is sent to peer {{ $labels.public_key }} on interface {{ $labels.interface }} but nothing comes back.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

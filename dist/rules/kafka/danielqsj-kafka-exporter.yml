@@ -6,15 +6,24 @@ groups:
   
   rules:
 
-    # 3 is a rough default matching Kafka's common replication factor; adjust to match your topic's actual configured replication factor.
-    - alert: KafkaTopicsReplicas
-      expr: 'min(kafka_topic_partition_in_sync_replica) by (job, instance, cluster, topic) < 3'
-      for: 0m
+    # The exporter reports the replicas of a partition without a leader, but no kafka_topic_partition_leader series.
+    - alert: KafkaOfflinePartitions
+      expr: 'kafka_topic_partition_replicas unless on (job, instance, cluster, topic, partition) kafka_topic_partition_leader'
+      for: 1m
       labels:
         severity: critical
       annotations:
-        summary: Kafka topics replicas{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Kafka topic {{ $labels.topic }} has fewer than 3 in-sync replicas ({{ $value }}), data durability is at risk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        summary: Kafka offline partitions{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Partition {{ $labels.partition }} of topic {{ $labels.topic }} has no leader and accepts no reads or writes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: KafkaUnder-replicatedPartitions
+      expr: 'sum by (job, instance, cluster, topic) (kafka_topic_partition_under_replicated_partition) > 0'
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: Kafka under-replicated partitions{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Topic {{ $labels.topic }} has {{ $value }} under-replicated partition(s), data durability is at risk.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # 10000 messages is a rough default; scales with your message production and consumption rate — adjust based on your workload.
     - alert: KafkaConsumerGroupLag
@@ -34,3 +43,22 @@ groups:
       annotations:
         summary: Kafka consumer group lag increasing{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Kafka consumer group {{ $labels.consumergroup }} lag on topic {{ $labels.topic }} is continuously increasing over the last 15 minutes, meaning the consumer is falling further behind even though the absolute lag threshold hasn't been crossed yet.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    - alert: KafkaLaggingConsumerGroupWithoutMembers
+      expr: 'sum by (job, instance, cluster, consumergroup) (kafka_consumergroup_lag) > 0 and on (job, instance, cluster, consumergroup) kafka_consumergroup_members == 0'
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Kafka lagging consumer group without members{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Consumer group {{ $labels.consumergroup }} has {{ $value }} unconsumed messages and no active member.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Leaders are unevenly spread across brokers. Run a preferred leader election, or enable auto.leader.rebalance.enable.
+    - alert: KafkaPreferredLeaderImbalance
+      expr: 'sum by (job, instance, cluster) (kafka_topic_partition_leader_is_preferred == bool 0) > 0'
+      for: 30m
+      labels:
+        severity: info
+      annotations:
+        summary: Kafka preferred leader imbalance{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "{{ $value }} partition(s) are not led by their preferred replica (instance {{ $labels.instance }}).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

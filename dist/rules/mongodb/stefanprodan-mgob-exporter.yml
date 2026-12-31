@@ -13,3 +13,25 @@ groups:
       annotations:
         summary: Mgob backup failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "MongoDB backup has failed\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Assumes daily plans: raise both 25h ranges for less frequent schedules.
+    # Silent until mgob has reported successful backups for 25h.
+    - alert: MgobNoSuccessfulBackupIn25h
+      expr: 'increase(mgob_scheduler_backup_total{status="200"}[25h]) == 0 and mgob_scheduler_backup_total{status="200"} offset 25h'
+      for: 0m
+      labels:
+        severity: critical
+      annotations:
+        summary: Mgob no successful backup in 25h{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Mgob plan {{ $labels.plan }} has not completed a successful backup in 25h.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # A much smaller backup often means a partial dump.
+    # The 50% threshold is arbitrary. Raise it if your data set is stable, lower it if you prune data often.
+    - alert: MgobBackupSizeDropped(>50%)
+      expr: 'mgob_scheduler_backup_size{status="200"} < 0.5 * avg_over_time(mgob_scheduler_backup_size{status="200"}[7d])'
+      for: 0m
+      labels:
+        severity: warning
+      annotations:
+        summary: Mgob backup size dropped (> 50%){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The last successful backup of mgob plan {{ $labels.plan }} is less than half its 7-day average size.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
