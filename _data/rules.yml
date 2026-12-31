@@ -747,7 +747,7 @@ groups:
               #
               - name: Kubernetes container high CPU utilization
                 description: 'Container CPU utilization is above 80% (current: {{ $value | printf "%.2f" }}%)'
-                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
+                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, namespace, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) > 0'
                 severity: warning
                 for: 2m
                 comments: |
@@ -789,7 +789,7 @@ groups:
                   25 percentage-point threshold is a rough default; acceptable CPU volatility depends on your workload's nature (bursty batch jobs vs steady services) — adjust based on your baseline.
               - name: Kubernetes container low CPU utilization
                 description: 'Container CPU utilization is under 20% for 1 week. Consider reducing the allocated CPU. (current: {{ $value | printf "%.2f" }}%)'
-                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
+                query: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, namespace, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) > 0'
                 severity: info
                 for: 7d
                 comments: |
