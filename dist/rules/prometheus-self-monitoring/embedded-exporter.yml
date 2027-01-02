@@ -319,6 +319,17 @@ groups:
         summary: Prometheus high query load{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Prometheus query engine has less than 20% available capacity for concurrent queries, meaning it is approaching its configured concurrency limit and may start rejecting queries.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # alertmanager_cluster_members above 1 keeps only instances that have peers, so standalone AlertManagers are ignored.
+    # Assumes one job per AlertManager cluster.
+    - alert: PrometheusAlertmanagerVersionMismatch
+      expr: 'count by (job) (count by (job, version) (alertmanager_build_info and on (job, instance) alertmanager_cluster_members > 1)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Prometheus AlertManager version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The AlertManager cluster of job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PrometheusConfigurationReloadFailure
       expr: 'prometheus_config_last_reload_successful != 1'
       for: 0m

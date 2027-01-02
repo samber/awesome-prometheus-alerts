@@ -72,6 +72,17 @@ groups:
         summary: Thanos Receive Tenant Limited By Head Series{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Thanos Receive {{$labels.job}} is rejecting write requests from tenant {{$labels.tenant}} because it has exceeded its configured head series limit.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # thanos_receive_replication_factor marks Receive instances. A job is compared when one of its hashrings has more than 1 node.
+    # With routers and ingestors in separate jobs, ingestors have no hashring metric and are not compared.
+    - alert: ThanosReceiveVersionMismatch
+      expr: 'count by (job) (count by (job, version) (thanos_build_info and on (job, instance) thanos_receive_replication_factor and on (job) (max by (job) (thanos_receive_hashring_nodes) > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Thanos Receive version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Thanos Receive in job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: ThanosReceiveHighForwardRequestFailures
       expr: '(sum by (job) (rate(thanos_receive_forward_requests_total{result="error"}[5m]))/  sum by (job) (rate(thanos_receive_forward_requests_total[5m]))) * 100 > 20 and sum by (job) (rate(thanos_receive_forward_requests_total[5m])) > 0'
       for: 5m

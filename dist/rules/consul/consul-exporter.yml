@@ -62,3 +62,14 @@ groups:
       annotations:
         summary: Consul exporter query flapping{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Consul exporter query on {{ $labels.instance }} changed state {{ $value | printf \"%.0f\" }} times in the last 10 minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # role="consul" keeps server agents, and the value 1 keeps the members that are alive.
+    # Needs consul_exporter 0.12.0 or later, without --consul.agent-only.
+    - alert: ConsulVersionMismatch
+      expr: 'count by (job, instance) (count by (job, instance, version) (consul_serf_lan_member_info{role="consul"} == 1)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Consul version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The Consul servers seen by {{ $labels.instance }} run {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

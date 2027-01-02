@@ -53,3 +53,14 @@ groups:
       annotations:
         summary: Minio KMS unavailable{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Minio KMS backend is offline; encryption and decryption of SSE-KMS objects will fail until KMS connectivity is restored.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Needs /minio/v2/metrics/cluster, which reports each server under the server label.
+    # /minio/v2/metrics/node covers the local server only, so this rule never fires on it.
+    - alert: MinioVersionMismatch
+      expr: 'count by (job, instance) (count by (job, instance, version) (minio_software_version_info)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Minio version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The MinIO cluster scraped on {{ $labels.instance }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

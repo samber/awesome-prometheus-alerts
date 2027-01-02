@@ -169,3 +169,14 @@ groups:
       annotations:
         summary: Hadoop HDFS Volume Failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "One or more HDFS DataNode storage volumes have failed since the DataNode last started, which is an early sign of failing disks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # The NameNode counts the distinct software versions of its live DataNodes.
+    # NameNode and YARN daemon versions are not covered.
+    - alert: HadoopHdfsDatanodeVersionMismatch
+      expr: 'hadoop_namenode_distinctversioncount > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Hadoop HDFS DataNode version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The NameNode on {{ $labels.instance }} has live DataNodes running {{ $value }} different Hadoop versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

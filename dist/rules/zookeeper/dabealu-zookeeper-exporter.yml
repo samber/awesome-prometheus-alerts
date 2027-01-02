@@ -52,3 +52,14 @@ groups:
       annotations:
         summary: Zookeeper Not Ok{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Zookeeper instance {{ $labels.zk_host }} is not ok (ruok check failed)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # zk_quorum_size is reported by ensemble members only, so standalone servers are ignored.
+    # Assumes one job per ensemble.
+    - alert: ZookeeperVersionMismatch
+      expr: 'count by (job) (count by (job, version) (zk_version and on (job, instance, zk_host) zk_quorum_size)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Zookeeper version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The ZooKeeper ensemble of job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

@@ -514,6 +514,18 @@ groups:
         summary: Mimir request latency high{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Mimir {{ $labels.job }} {{ $labels.route }} is experiencing a p99 request latency of {{ $value }}s.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # An instance is compared when it sees a ring with more than 1 active member, which excludes a single Mimir process.
+    # Mimir ring metrics keep the cortex_ prefix.
+    # With one job per component, drift between components is not detected.
+    - alert: MimirVersionMismatch
+      expr: 'count by (job) (count by (job, version) (mimir_build_info and on (job, instance) (sum by (job, instance, name) (cortex_ring_members{state="ACTIVE"}) > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Mimir version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Mimir in job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: MimirInconsistentRuntimeConfig
       expr: 'count(count by (job, sha256) (cortex_runtime_config_hash)) without(sha256) > 1'
       for: 1h

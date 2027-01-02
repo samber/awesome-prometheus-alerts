@@ -234,6 +234,17 @@ groups:
         summary: Ceph slow ops{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value }} OSD/mon requests are taking longer than the configured complaint time to complete, an early symptom of client-facing latency and cluster degradation.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The active mgr reports the version of each daemon.
+    # Only x.y.z is compared, because ceph_version is formatted differently from one daemon type to another.
+    - alert: CephDaemonVersionMismatch
+      expr: 'count by (job, instance) (count by (job, instance, release) (label_replace({__name__=~"ceph_(mon|mgr|osd|mds|rgw|rbd_mirror)_metadata", ceph_version=~".*[0-9]+\\.[0-9]+\\.[0-9]+.*"}, "release", "$1", "ceph_version", "[^0-9]*([0-9]+\\.[0-9]+\\.[0-9]+).*"))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Ceph daemon version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The Ceph cluster scraped on {{ $labels.instance }} runs {{ $value }} different daemon versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: CephPoolFull
       expr: 'ceph_health_detail{name="POOL_FULL"} == 1'
       for: 1m

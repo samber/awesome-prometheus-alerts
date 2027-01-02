@@ -247,6 +247,19 @@ groups:
         summary: Postgresql too many checkpoints requested{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than half of the checkpoints on {{ $labels.instance }} are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Keeps standbys (pg_replication_is_replica) and primaries with a WAL sender (pg_stat_replication_*).
+    # application_name drops the WAL senders of backup tools, which a standalone server can have too.
+    # A logical replication publisher has a WAL sender too, even when its subscribers run another version on purpose.
+    # Assumes one job per replication cluster.
+    - alert: PostgresqlReplicationVersionMismatch
+      expr: 'count by (job) (count by (job, short_version) (pg_static and on (job, instance) (pg_replication_is_replica == 1 or {__name__=~"pg_stat_replication_.+", application_name!~"pg_receivewal|pg_basebackup|barman_receive_wal|barman_streaming_backup"}))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Postgresql replication version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "PostgreSQL replication in job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14, released 2021-09-30). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
     - alert: PostgresqlSslCompressionActive
       expr: 'sum by (instance) (pg_stat_ssl_compression) > 0'

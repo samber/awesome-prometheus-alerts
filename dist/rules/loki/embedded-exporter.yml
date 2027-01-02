@@ -63,3 +63,14 @@ groups:
       annotations:
         summary: Loki too many compactors running{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "More than one Loki compactor is running in cluster {{ $labels.cluster }}; the compactor must run as a singleton, or index compaction and retention can be duplicated or corrupted.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # An instance is compared when it sees a ring with more than 1 active member, which excludes a single Loki process.
+    # With one job per component, drift between components is not detected.
+    - alert: LokiVersionMismatch
+      expr: 'count by (job) (count by (job, version) (loki_build_info and on (job, instance) (sum by (job, instance, name) (loki_ring_members{state="ACTIVE"}) > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Loki version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Loki in job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

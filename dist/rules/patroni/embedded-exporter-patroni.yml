@@ -124,6 +124,26 @@ groups:
         summary: Patroni WAL replay paused{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WAL replay is paused on {{ $labels.name }} of cluster {{ $labels.scope }}, so the replica falls behind.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # patroni_version carries the version in its value, e.g. 50000 for 5.0.0, hence count_values().
+    - alert: PatroniVersionMismatch
+      expr: 'count by (job, scope) (count_values by (job, scope) ("version", patroni_version)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Patroni version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Patroni cluster {{ $labels.scope }} runs {{ $value }} different Patroni versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # The value is the server version number. 0 means that PostgreSQL is not running.
+    - alert: PatroniPostgresqlVersionMismatch
+      expr: 'count by (job, scope) (count_values by (job, scope) ("version", patroni_postgres_server_version > 0)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Patroni PostgreSQL version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Patroni cluster {{ $labels.scope }} runs {{ $value }} different PostgreSQL versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # Requires Patroni 5.0.0 (released 2026-12-16) with the REST API served over HTTPS.
     - alert: PatroniRestApiCertificateExpiringVerySoon
       expr: 'patroni_restapi_certificate_expiry - time() < 3 * 86400'

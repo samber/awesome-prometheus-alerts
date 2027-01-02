@@ -77,6 +77,17 @@ groups:
         summary: CloudNativePG WAL segments waiting for archive (> 10){{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "{{ $value | printf \"%.0f\" }} WAL segments on {{ $labels.instance }} are waiting to be archived.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # The sample value is a float that reads 16.1 and 16.10 as the same number, so the full label is counted.
+    # A PodMonitor names the job <namespace>/<cluster>. A custom scrape job can merge same-named clusters of 2 namespaces.
+    - alert: CloudnativepgPostgresqlVersionMismatch
+      expr: 'count by (job, cluster) (count by (job, cluster, full) (cnpg_collector_postgres_version)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: CloudNativePG PostgreSQL version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "CloudNativePG cluster {{ $labels.cluster }} runs {{ $value }} different PostgreSQL versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: CloudnativepgInstanceFenced
       expr: 'cnpg_collector_fencing_on == 1'
       for: 15m

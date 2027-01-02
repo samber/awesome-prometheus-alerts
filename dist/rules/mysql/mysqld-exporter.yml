@@ -154,6 +154,39 @@ groups:
         summary: MySQL Galera donor falling behind{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Galera donor node {{ $labels.instance }} serving a state transfer has a growing receive queue ({{ $value }} entries), indicating it is falling behind the rest of the cluster.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Compares replicas with their source, which is the instance whose server_id matches the source server_id of a replica.
+    # The release label drops suffixes such as -log or -MariaDB, so only x.y.z is compared.
+    # Assumes one job per replication topology. A rolling upgrade longer than 1h fires.
+    - alert: MysqlReplicationVersionMismatch
+      expr: 'count by (job) (count by (job, release) (label_replace(mysql_version_info, "release", "$1", "version", "([0-9]+\\.[0-9]+\\.[0-9]+).*") and on (job, instance) ({__name__=~"mysql_slave_status_(master|source)_server_id"} or (count_values by (job, instance) ("server_id", mysql_global_variables_server_id) and on (job, server_id) count_values by (job) ("server_id", {__name__=~"mysql_slave_status_(master|source)_server_id"}))))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: MySQL replication version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "MySQL replication in job {{ $labels.job }} runs {{ $value }} different server versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # wsrep_cluster_size above 1 excludes standalone servers, which can carry a default wsrep_cluster_name.
+    - alert: MysqlGaleraVersionMismatch
+      expr: 'count by (job, wsrep_cluster_name) (count by (job, wsrep_cluster_name, release) (label_replace(mysql_version_info, "release", "$1", "version", "([0-9]+\\.[0-9]+\\.[0-9]+).*") * on (job, instance) group_left (wsrep_cluster_name) (mysql_galera_variables_info and on (job, instance) mysql_global_status_wsrep_cluster_size > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: MySQL Galera version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Galera cluster {{ $labels.wsrep_cluster_name }} runs {{ $value }} different server versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Needs --collect.perf_schema.replication_group_members, which is disabled by default.
+    # Each member reports the whole group, so every scraped member raises its own alert.
+    - alert: MysqlGroupReplicationVersionMismatch
+      expr: 'count by (job, instance) (count by (job, instance, member_version) (mysql_perf_schema_replication_group_member_info{member_version!=""})) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: MySQL Group Replication version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The replication group seen by {{ $labels.instance }} runs {{ $value }} different member versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: MysqlRestarted
       expr: 'mysql_global_status_uptime < 60'
       for: 0m

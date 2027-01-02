@@ -139,6 +139,18 @@ groups:
         summary: MongoDB WiredTiger write tickets exhausted{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "WiredTiger available write tickets on {{ $labels.instance }} have dropped to {{ $value | printf \"%.0f\" }}% of the pool, which causes write requests to queue and latency to spike.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # mongodb_version_info needs --compatible-mode and --collector.diagnosticdata (or --collect-all).
+    # mongodb_rs_myState exists only on replica set members, so standalone servers and mongos routers are ignored.
+    # cl_id is the sharded cluster ID, or the replica set ID outside a sharded cluster.
+    - alert: MongodbVersionMismatch(percona)
+      expr: 'count by (job, cl_id) (count by (job, cl_id, mongodb) (mongodb_version_info{mongodb!=""} * on (job, instance) group_left (cl_id) max by (job, instance, cl_id) (mongodb_rs_myState{cl_id!=""}))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: MongoDB version mismatch (Percona){{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "MongoDB cluster {{ $labels.cl_id }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # mongodb_ss_uptime (from serverStatus.uptime) is exposed in default mode.
     # Exporters before 0.20 (0.20.1, released 2020-11-26), or --compatible-mode, instead expose mongodb_instance_uptime_seconds.
     - alert: MongodbInstanceRecentlyRestarted

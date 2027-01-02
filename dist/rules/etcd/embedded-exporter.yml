@@ -172,6 +172,17 @@ groups:
         summary: Etcd peer communication failures{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Etcd member is experiencing more than 0.01 failed peer sends per second to peer {{ $labels.To }}, which usually indicates the member is unreachable or network-partitioned.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # etcd_network_known_peers includes the member itself, so a sum above 1 excludes single-member etcd.
+    # Assumes one job per etcd cluster.
+    - alert: EtcdVersionMismatch
+      expr: 'count by (job) (count by (job, server_version) (etcd_server_version and on (job, instance) (sum by (job, instance) (etcd_network_known_peers) > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Etcd version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The etcd cluster of job {{ $labels.job }} runs {{ $value }} different server versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: EtcdDatabaseQuotaLowSpace
       expr: '(last_over_time(etcd_mvcc_db_total_size_in_bytes[5m]) / last_over_time(etcd_server_quota_backend_bytes[5m])) * 100 > 95'
       for: 10m

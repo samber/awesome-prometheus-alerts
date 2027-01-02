@@ -105,6 +105,17 @@ groups:
         summary: PVE replication failed{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Proxmox VE replication for {{ $labels.id }} has {{ $value }} failed sync(s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # pve_cluster_info exists only on clustered nodes, and its id label (cluster/<name>) names the cluster.
+    # Needs each node to be a target scraped with cluster=1, which is the default URL parameter.
+    - alert: PveVersionMismatch
+      expr: 'count by (job, id) (count by (job, id, version) (pve_version_info * on (job, instance) group_left (id) pve_cluster_info)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: PVE version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Proxmox VE {{ $labels.id }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: PveGuestNotBackedUp
       expr: 'pve_not_backed_up_total > 0'
       for: 0m

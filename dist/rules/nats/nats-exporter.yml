@@ -149,3 +149,15 @@ groups:
       annotations:
         summary: Nats JetStream accounts exceeded{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "JetStream has more than 100 active accounts\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+    # Needs the -varz flag. routes above 0 excludes standalone servers.
+    # The value label of gnatsd_varz_cluster_name is the cluster name, copied to nats_cluster.
+    # An exporter polling several servers keeps this name for 1 of them only, so run 1 exporter per server.
+    - alert: NatsVersionMismatch
+      expr: 'count by (job, nats_cluster) (count by (job, nats_cluster, value) ((gnatsd_varz_version and on (job, instance, server_id) gnatsd_varz_routes > 0) * on (job, instance, server_id) group_left (nats_cluster) label_replace(gnatsd_varz_cluster_name, "nats_cluster", "$1", "value", "(.*)"))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Nats version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "NATS cluster {{ $labels.nats_cluster }} runs {{ $value }} different server versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"

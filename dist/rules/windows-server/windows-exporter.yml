@@ -73,6 +73,18 @@ groups:
         summary: Windows Server service Status{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Windows Service state is not OK\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Needs the mscluster collector, which is disabled by default.
+    # Each node reports the whole cluster, so every scraped node raises its own alert.
+    # The build number has no update revision, so cumulative update differences are not detected.
+    - alert: WindowsServerClusterBuildMismatch
+      expr: 'count by (job, instance) (count_values by (job, instance) ("build_number", windows_mscluster_node_build_number)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Windows Server cluster build mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "The failover cluster seen by {{ $labels.instance }} runs {{ $value }} different Windows builds.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: WindowsServerClockOffset
       expr: 'windows_time_computed_time_offset_seconds > 1'
       for: 5m

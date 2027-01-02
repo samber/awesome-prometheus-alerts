@@ -270,6 +270,17 @@ groups:
         summary: Tempo block builder partition lag warning{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Tempo block-builder {{ $labels.instance }} (group {{ $labels.group }}) is lagging by {{ $value }}s behind Kafka ingest partition {{ $labels.partition }}; traces are delayed in being flushed into durable blocks.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # An instance is compared when it sees a ring with more than 1 active member, which excludes a single Tempo process.
+    # With one job per component, drift between components is not detected.
+    - alert: TempoVersionMismatch
+      expr: 'count by (job) (count by (job, version) (tempo_build_info and on (job, instance) (sum by (job, instance, name) (tempo_ring_members{state="ACTIVE"}) > 1))) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: Tempo version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "Tempo in job {{ $labels.job }} runs {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     - alert: TempoBadOverrides
       expr: 'count by (job) (tempo_runtime_config_last_reload_successful == 0) > 0'
       for: 15m

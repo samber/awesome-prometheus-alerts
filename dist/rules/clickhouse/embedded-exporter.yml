@@ -208,6 +208,18 @@ groups:
         summary: ClickHouse delayed insert queries{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "INSERTs delayed due to high number of active parts.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # A Keeper or ZooKeeper session marks the servers that can replicate. A standalone server that uses Keeper is included.
+    # VersionInteger is the version as a number, e.g. 25008001 for 25.8.1.
+    # Assumes one job per cluster.
+    - alert: ClickhouseVersionMismatch
+      expr: 'count by (job) (count_values by (job) ("version", ClickHouseMetrics_VersionInteger and on (job, instance) ClickHouseMetrics_ZooKeeperSession > 0)) > 1'
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: ClickHouse version mismatch{{ with $labels.instance }} (instance {{ . }}){{ end }}
+        description: "ClickHouse servers of job {{ $labels.job }} connected to Keeper run {{ $value }} different versions.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
     # ClickHouse < 26.8 puts the disk name in the metric name. ClickHouse 26.8 (2026-08-27) moved it to a disk label.
     - alert: ClickhouseDiskSpaceLowOnBackups
       expr: 'ClickHouseAsyncMetrics_DiskAvailable_backups / (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable_backups + ClickHouseAsyncMetrics_DiskUsed_backups) > 0 or ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} / (ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} + ClickHouseAsyncMetrics_DiskUsed{disk="backups"}) * 100 < 20 and (ClickHouseAsyncMetrics_DiskAvailable{disk="backups"} + ClickHouseAsyncMetrics_DiskUsed{disk="backups"}) > 0'
