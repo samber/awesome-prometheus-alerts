@@ -45,8 +45,10 @@ groups:
         summary: Prometheus target missing with warmup time{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Allow a job time to start up (10 minutes) before alerting that it's down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
+    # Prometheus in agent mode exports this metric too, always at 0: its configuration cannot contain an alertmanager.
+    # A Prometheus server does not export prometheus_agent_active_series, so "unless" leaves out only the agents.
     - alert: PrometheusNotConnectedToAlertmanager
-      expr: 'prometheus_notifications_alertmanagers_discovered < 1'
+      expr: 'prometheus_notifications_alertmanagers_discovered < 1 unless prometheus_agent_active_series'
       for: 0m
       labels:
         severity: critical
