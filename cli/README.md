@@ -62,7 +62,7 @@ npm run build   # compiles to dist/
 node dist/index.js share --server http://localhost:4242 --dry-run ../dist/rules
 ```
 
-The upload server is the Supabase Edge Function in [`../server`](../server). Point the CLI at another deployment with `--server <base URL>`: it posts to `<base>/v1/shares`.
+The upload server is the Go server in [`../server`](../server). Point the CLI at another deployment with `--server <base URL>`: it posts to `<base>/v1/shares`.
 
 ## License
 

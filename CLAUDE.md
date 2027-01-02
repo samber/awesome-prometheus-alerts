@@ -10,7 +10,7 @@ All rules live in single YAML data file (`_data/rules.yml`), rendered as static 
 
 Project is community-driven. Most contributions are PRs adding or updating rules in `_data/rules.yml`. Files in `dist/rules/` auto-generated on merge — never edit manually.
 
-Users can also share own rule files with `npx awesome-prometheus-alerts share`. Uploads land in maintainer's Supabase Storage bucket for async review; never modify `_data/rules.yml` directly.
+Users can also share own rule files with `npx awesome-prometheus-alerts share`. Uploads land in maintainer's PostgreSQL database for async review; never modify `_data/rules.yml` directly.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ Users can also share own rule files with `npx awesome-prometheus-alerts share`. 
 - **`dist/rules/`** — Pre-built downloadable rule files organized by service/exporter (referenced in site for `wget` commands).
 - **`test/fixtures/`** — One Docker Compose stack per exporter, to scrape real metrics. See **`test/fixtures/CLAUDE.md`**.
 - **`cli/`** — `awesome-prometheus-alerts` npm package: `npx awesome-prometheus-alerts share <paths...>` uploads user's own rule files. See **`cli/CLAUDE.md`**.
-- **`server/`** — Upload endpoint: Supabase Edge Function validating uploads and storing them in Supabase Storage under `<date>/<hostname>/<time>Z/`. See **`server/CLAUDE.md`**.
+- **`server/`** — Upload endpoint: Go server on Clever Cloud validating uploads and storing them in PostgreSQL. `docker-compose.yml` runs it in development. See **`server/CLAUDE.md`**.
 
 ## Editing Rules
 

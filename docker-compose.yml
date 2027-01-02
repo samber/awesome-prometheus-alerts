@@ -1,0 +1,33 @@
+# Development stack for the share server (server/) and the CLI (cli/).
+#
+#   cp server/.env.dist server/.env
+#   docker compose up
+#   node cli/dist/index.js share --server http://localhost:4242 <paths...>
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: share
+      POSTGRES_PASSWORD: share
+      POSTGRES_DB: share
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./.data/postgres:/var/lib/postgresql
+      - ./server/schema:/docker-entrypoint-initdb.d:ro
+
+  share-server:
+    image: golang:1.27-trixie
+    working_dir: /app
+    command: ["go", "run", "github.com/air-verse/air@v1.67.4", "-c", ".air.toml"]
+    env_file:
+      - ./server/.env
+    ports:
+      - "4242:4242"
+    volumes:
+      - ./server:/app
+      - ./.data/share-server-go-mod:/go/pkg/mod
+      - ./.data/share-server-go-build:/root/.cache/go-build
+    depends_on:
+      - postgres

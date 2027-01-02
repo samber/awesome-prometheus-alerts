@@ -19,31 +19,47 @@ permissions:
 
 jobs:
   server:
-    name: Supabase function
+    name: Go server
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server/supabase/functions/shares
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Go
+        uses: actions/setup-go@v7
         with:
-          deno-version: v2.x
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
-      - name: Format
-        run: deno fmt --check . ../_shared
-
+      # Run from source: the repository's Actions policy may refuse third-party actions.
       - name: Lint
-        run: deno lint . ../_shared
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 run ./...
 
-      - name: Type check
-        run: deno task check
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
 
       - name: Test
-        run: deno task test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: go test -race ./...
+
+      - name: Build
+        run: go build ./cmd/share-server
 
   cli:
     name: npx CLI

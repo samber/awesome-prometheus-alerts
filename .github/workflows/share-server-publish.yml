@@ -1,18 +1,14 @@
-name: Deploy share server to Supabase
+name: Deploy share server to Clever Cloud
 
 # Runs when a change under server/ lands on master, or by hand from master
-# (Actions > Deploy share server to Supabase > Run workflow). It tests the
-# function, then applies migrations, creates the Storage buckets declared in
-# server/supabase/config.toml and deploys the `shares` Edge Function.
+# (Actions > Deploy share server to Clever Cloud > Run workflow). It tests the
+# server, then pushes the commit to Clever Cloud, which builds server/ and starts
+# it. The deployment fails, and the previous version keeps running, when
+# /healthz does not answer.
 #
-# One repository secret, SUPABASE_ACCESS_TOKEN: a personal access token
-# (Supabase dashboard > Account > Access tokens) scoped to the project below,
-# with these permissions:
-#   projects_read, branching_production_read, project_admin_read,
-#   database_write, database_pooling_config_read,
-#   api_gateway_keys_read, api_gateway_keys_secret_read,
-#   edge_functions_read, edge_functions_write
-# No database password is needed: `db push --remote` goes through the token.
+# Repository secrets: CLEVER_TOKEN and CLEVER_SECRET (from `clever login`, they
+# expire). Repository variable: CLEVER_APP_ID. The application settings are
+# listed in server/README.md.
 
 on:
   push:
@@ -20,6 +16,7 @@ on:
       - master
     paths:
       - server/**
+      - .github/workflows/share-server-publish.yml
   workflow_dispatch:
 
 permissions:
@@ -31,51 +28,69 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SUPABASE_PROJECT_REF: xlefpdnvlfjtzsxenuqu
+  # Pinned: this tool receives the Clever Cloud credentials.
+  CLEVER_TOOLS_VERSION: 5.8.0
 
 jobs:
-  deploy:
-    name: Deploy
-    # The manual trigger lets anyone with write access pick a branch: only
-    # master may reach production.
-    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
+  test:
+    name: Test
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: server
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Go
+        uses: actions/setup-go@v7
         with:
-          deno-version: v2.x
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
-      - name: Test the function
-        working-directory: server/supabase/functions/shares
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: go test -race ./...
+
+  deploy:
+    name: Deploy
+    # A job of its own, so that no test code runs next to the credentials.
+    needs: test
+    # The manual trigger lets anyone with write access pick a branch: only
+    # master may reach production.
+    if: github.repository_owner == 'samber' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # `clever deploy` pushes the history, which a shallow clone lacks.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Deploy
+        env:
+          CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+          CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+          CLEVER_APP_ID: ${{ vars.CLEVER_APP_ID }}
         run: |
-          deno task check
-          deno task test
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: ^3.5
-
-      - name: Apply migrations
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase db push --remote="${SUPABASE_PROJECT_REF}" --yes
-
-      - name: Create Storage buckets
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase seed buckets --remote="${SUPABASE_PROJECT_REF}" --yes
-
-      - name: Deploy the function
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        # --use-api bundles server-side, so the runner needs no Docker.
-        # verify_jwt = false comes from supabase/config.toml.
-        run: supabase functions deploy shares --remote="${SUPABASE_PROJECT_REF}" --use-api --yes
+          npx --yes "clever-tools@${CLEVER_TOOLS_VERSION}" link "${CLEVER_APP_ID}"
+          npx --yes "clever-tools@${CLEVER_TOOLS_VERSION}" deploy --same-commit-policy rebuild
