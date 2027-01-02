@@ -5,11 +5,16 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "npm"
     directory: "/site"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
 
   # Share CLI, published to npm and run by users through npx. The cooldown lets
   # a compromised release be detected and yanked before it reaches them.
