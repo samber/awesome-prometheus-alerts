@@ -45,3 +45,18 @@ tests:
     exp_samples:
     - {labels: '{alertname="DockerContainerLowCpuUtilization",job="docker",name="web"}', value: 1}
     - {labels: '{alertname="KubernetesContainerLowCpuUtilization",job="kubelet",pod="app-0",container="app"}', value: 1}
+- name: pods with the same name in two namespaces of one node, one busy and one idle
+  interval: 1m
+  input_series:
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet",instance="n1",id="/kubepods/prod/a",name="3f2a",container="app",pod="web-0",namespace="prod"}', values: 0+27x30}
+  - {series: 'container_spec_cpu_quota{job="kubelet",instance="n1",id="/kubepods/prod/a",name="3f2a",container="app",pod="web-0",namespace="prod"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="kubelet",instance="n1",id="/kubepods/prod/a",name="3f2a",container="app",pod="web-0",namespace="prod"}', values: 100000x30}
+  - {series: 'container_cpu_usage_seconds_total{job="kubelet",instance="n1",id="/kubepods/staging/a",name="7d4e",container="app",pod="web-0",namespace="staging"}', values: 0+3x30}
+  - {series: 'container_spec_cpu_quota{job="kubelet",instance="n1",id="/kubepods/staging/a",name="7d4e",container="app",pod="web-0",namespace="staging"}', values: 50000x30}
+  - {series: 'container_spec_cpu_period{job="kubelet",instance="n1",id="/kubepods/staging/a",name="7d4e",container="app",pod="web-0",namespace="staging"}', values: 100000x30}
+  promql_expr_test:
+  - expr: count by (alertname, namespace, pod, container) (ALERTS{alertname=~"KubernetesContainer(HighCpuUtilization|LowCpuUtilization)"})
+    eval_time: 20m
+    exp_samples:
+    - {labels: '{alertname="KubernetesContainerHighCpuUtilization",namespace="prod",pod="web-0",container="app"}', value: 1}
+    - {labels: '{alertname="KubernetesContainerLowCpuUtilization",namespace="staging",pod="web-0",container="app"}', value: 1}
