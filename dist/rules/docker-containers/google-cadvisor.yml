@@ -29,7 +29,7 @@ groups:
     # Groups by container, not name: on Kubernetes, the name label is not stable, it changes each time a container restarts.
     # Only fires for containers with explicit CPU limits. Containers without limits have cpu_quota=0, which is filtered out by the guard.
     - alert: KubernetesContainerHighCpuUtilization
-      expr: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
+      expr: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, namespace, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) * 100) > 80 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) > 0'
       for: 2m
       labels:
         severity: warning
@@ -86,7 +86,7 @@ groups:
     # Only applies to Kubernetes: container!="" excludes plain Docker, where cAdvisor does not set the container label. See https://github.com/samber/awesome-prometheus-alerts/pull/720
     # Groups by container, not name: on Kubernetes, the name label is not stable, it changes each time a container restarts.
     - alert: KubernetesContainerLowCpuUtilization
-      expr: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, pod, container) > 0'
+      expr: '(sum(rate(container_cpu_usage_seconds_total{container!=""}[5m])) by (job, instance, namespace, pod, container) / sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) * 100) < 20 and sum(container_spec_cpu_quota{container!=""}/container_spec_cpu_period{container!=""}) by (job, instance, namespace, pod, container) > 0'
       for: 7d
       labels:
         severity: info
@@ -124,15 +124,6 @@ groups:
       annotations:
         summary: Container Low Memory usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
         description: "Container Memory usage is under 20% for 1 week. Consider reducing the allocated memory.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
-
-    - alert: ContainerVolumeUsage
-      expr: '(1 - (sum(container_fs_inodes_free{name!=""}) BY (instance) / sum(container_fs_inodes_total) BY (instance))) * 100 > 80 and sum(container_fs_inodes_total) BY (instance) > 0'
-      for: 2m
-      labels:
-        severity: warning
-      annotations:
-        summary: Container Volume usage{{ with $labels.instance }} (instance {{ . }}){{ end }}
-        description: "Container Volume usage is above 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
     # Docker-specific health check rule. 0=unhealthy, 1=healthy, -1=no health check configured.
     - alert: ContainerUnhealthy
