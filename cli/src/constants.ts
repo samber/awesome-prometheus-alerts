@@ -10,7 +10,7 @@ export const CLIENT_VERSION = packageJson.version;
 
 // Base URL of the share server (server/): the CLI posts to <base>/v1/shares. It
 // is a domain we own, so the hosting can change without a new release.
-export const DEFAULT_SERVER_URL = 'https://apa-share.samber.dev';
+export const DEFAULT_SERVER_URL = 'https://share.awesome-prometheus-alerts.samber.dev';
 export const SERVER_URL_ENV = 'APA_SHARE_URL';
 
 export const TWITTER_URL = 'https://x.com/samuelberthe';
