@@ -1,0 +1,50 @@
+rule_files:
+  - rules/prometheus-self-monitoring/embedded-exporter.yml
+
+evaluation_interval: 1m
+
+tests:
+  # The agent and the server run without Alertmanager. Only the server can have one, so only the server alerts.
+  - interval: 1m
+    input_series:
+      - series: 'prometheus_notifications_alertmanagers_discovered{job="prometheus", instance="agent:9090"}'
+        values: '0x10'
+      - series: 'prometheus_agent_active_series{job="prometheus", instance="agent:9090"}'
+        values: '493x10'
+      - series: 'prometheus_notifications_alertmanagers_discovered{job="prometheus", instance="server:9090"}'
+        values: '0x10'
+      - series: 'prometheus_notifications_alertmanagers_discovered{job="prometheus", instance="connected:9090"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PrometheusNotConnectedToAlertmanager
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: prometheus
+              instance: server:9090
+            exp_annotations:
+              summary: Prometheus not connected to alertmanager (instance server:9090)
+              description: "Prometheus cannot connect the alertmanager\n  VALUE = 0\n  LABELS = map[__name__:prometheus_notifications_alertmanagers_discovered instance:server:9090 job:prometheus]"
+
+  # Remote-written from two sites whose Prometheus share job and instance: the agent of one must not silence the server of the other.
+  - interval: 1m
+    input_series:
+      - series: 'prometheus_notifications_alertmanagers_discovered{job="prometheus", instance="localhost:9090", site="a"}'
+        values: '0x10'
+      - series: 'prometheus_agent_active_series{job="prometheus", instance="localhost:9090", site="a"}'
+        values: '493x10'
+      - series: 'prometheus_notifications_alertmanagers_discovered{job="prometheus", instance="localhost:9090", site="b"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PrometheusNotConnectedToAlertmanager
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: prometheus
+              instance: localhost:9090
+              site: b
+            exp_annotations:
+              summary: Prometheus not connected to alertmanager (instance localhost:9090)
+              description: "Prometheus cannot connect the alertmanager\n  VALUE = 0\n  LABELS = map[__name__:prometheus_notifications_alertmanagers_discovered instance:localhost:9090 job:prometheus site:b]"

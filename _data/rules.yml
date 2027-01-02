@@ -45,8 +45,11 @@ groups:
                 for: 1m
               - name: Prometheus not connected to alertmanager
                 description: Prometheus cannot connect the alertmanager
-                query: "prometheus_notifications_alertmanagers_discovered < 1"
+                query: "prometheus_notifications_alertmanagers_discovered < 1 unless prometheus_agent_active_series"
                 severity: critical
+                comments: |
+                  Prometheus in agent mode exports this metric too, always at 0: its configuration cannot contain an alertmanager.
+                  A Prometheus server does not export prometheus_agent_active_series, so "unless" leaves out only the agents.
               - name: Prometheus job missing
                 description: A Prometheus job has disappeared
                 query: 'absent(up{job=~".*prometheus"})'

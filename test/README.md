@@ -15,6 +15,11 @@ The fixtures evaluate complete exporter rule files, including labels, annotation
 pending periods. Their synthetic samples follow these producer contracts, listed
 in the order of their exporters in `_data/rules.yml`:
 
+- [Prometheus v3.17.0 main.go, line 1011](https://github.com/prometheus/prometheus/blob/v3.17.0/cmd/prometheus/main.go#L1011),
+  [metric.go, line 92](https://github.com/prometheus/prometheus/blob/v3.17.0/notifier/metric.go#L92)
+  and [agent db.go, line 152](https://github.com/prometheus/prometheus/blob/v3.17.0/tsdb/agent/db.go#L152):
+  an agent creates the notifier too, so it exports `prometheus_notifications_alertmanagers_discovered`, always 0 because
+  its configuration refuses an `alerting` section. A Prometheus server does not export `prometheus_agent_active_series`.
 - [Alertmanager v0.35.1 cluster/delegate.go, lines 78–83](https://github.com/prometheus/alertmanager/blob/v0.35.1/cluster/delegate.go#L78-L83):
   `alertmanager_cluster_members` counts the instance and its peers, and exists only with clustering enabled.
   `alertmanager_build_info` carries the release in `version`.
