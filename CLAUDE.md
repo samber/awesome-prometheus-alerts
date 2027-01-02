@@ -19,7 +19,6 @@ Users can also share own rule files with `npx awesome-prometheus-alerts share`. 
 - **`dist/rules/`** — Pre-built downloadable rule files organized by service/exporter (referenced in site for `wget` commands).
 - **`test/fixtures/`** — One Docker Compose stack per exporter, to scrape real metrics. See **`test/fixtures/CLAUDE.md`**.
 - **`cli/`** — `awesome-prometheus-alerts` npm package: `npx awesome-prometheus-alerts share <paths...>` uploads user's own rule files. See **`cli/CLAUDE.md`**.
-- **`research/`** — Research reports, indexed in **`research/CLAUDE.md`**.
 - **`server/`** — Upload endpoint: Supabase Edge Function validating uploads and storing them in Supabase Storage under `<date>/<hostname>/<time>Z/`. See **`server/CLAUDE.md`**.
 
 ## Editing Rules
