@@ -103,7 +103,7 @@ Clever Cloud setup, once:
 | `CC_HEALTH_CHECK_PATH` | `/healthz` |
 | `LISTEN_ADDR` | `:8080` |
 
-- the domain `share.awesome-prometheus-alerts.samber.dev`, added to the application, with the DNS record `share.awesome-prometheus-alerts CNAME domain.par.clever-cloud.com.` in `samber.dev`. Behind Cloudflare, set the record to DNS only: the free certificate does not cover a subdomain at this depth.
+- the domain `awesome-prometheus-alerts-share.samber.dev`, added to the application, with the DNS record `awesome-prometheus-alerts-share CNAME domain.par.clever-cloud.com.` in `samber.dev`. Behind Cloudflare, set the record to DNS only: with the proxy on, the rate limit would count Cloudflare's addresses instead of the client's.
 
 The DEV plan has no backups and holds 256 MB.
 
