@@ -252,13 +252,11 @@ describe('shareEndpoint', () => {
     expect(() => shareEndpoint(server)).toThrow();
   });
 
-  it('resolves a Supabase functions base to the shares function', () => {
-    expect(shareEndpoint('https://abcdefgh.supabase.co/functions').toString()).toBe(
-      'https://abcdefgh.supabase.co/functions/v1/shares',
-    );
+  it('keeps the path of the base URL', () => {
+    expect(shareEndpoint('https://example.com/share').toString()).toBe('https://example.com/share/v1/shares');
   });
 
-  it('resolves the default server to the shares function', () => {
-    expect(shareEndpoint(DEFAULT_SERVER_URL).toString()).toBe('https://xlefpdnvlfjtzsxenuqu.supabase.co/functions/v1/shares');
+  it('resolves the default server to the upload endpoint', () => {
+    expect(shareEndpoint(DEFAULT_SERVER_URL).toString()).toBe('https://apa-share.samber.dev/v1/shares');
   });
 });

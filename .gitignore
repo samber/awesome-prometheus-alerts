@@ -13,6 +13,10 @@ site/public/pagefind/
 cli/node_modules/
 cli/dist/
 .env
+# Data of the docker-compose.yml development stack
+.data/
+# Clever Cloud application link
+.clever.json
 
 # Misc
 .worktrees/

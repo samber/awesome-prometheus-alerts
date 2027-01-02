@@ -36,9 +36,9 @@ updates:
         update-types:
           - "version-update:semver-major"
 
-  # Share server: Supabase Edge Function (JSR and npm imports in deno.json).
-  - package-ecosystem: "deno"
-    directory: "/server/supabase/functions/shares"
+  # Share server (Go).
+  - package-ecosystem: "gomod"
+    directory: "/server"
     schedule:
       interval: "monthly"
     cooldown:
