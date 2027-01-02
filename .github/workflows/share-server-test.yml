@@ -46,11 +46,9 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
 
+      # Run from source: the repository's Actions policy may refuse third-party actions.
       - name: Lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.14
-          working-directory: server
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 run ./...
 
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
