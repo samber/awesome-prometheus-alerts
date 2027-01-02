@@ -257,6 +257,6 @@ describe('shareEndpoint', () => {
   });
 
   it('resolves the default server to the upload endpoint', () => {
-    expect(shareEndpoint(DEFAULT_SERVER_URL).toString()).toBe('https://share.awesome-prometheus-alerts.samber.dev/v1/shares');
+    expect(shareEndpoint(DEFAULT_SERVER_URL).toString()).toBe('https://awesome-prometheus-alerts-share.samber.dev/v1/shares');
   });
 });
