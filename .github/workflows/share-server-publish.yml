@@ -27,10 +27,6 @@ concurrency:
   group: share-server-publish
   cancel-in-progress: false
 
-env:
-  # Pinned: this tool receives the Clever Cloud credentials.
-  CLEVER_TOOLS_VERSION: 5.8.0
-
 jobs:
   test:
     name: Test
@@ -92,5 +88,5 @@ jobs:
           CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
           CLEVER_APP_ID: ${{ vars.CLEVER_APP_ID }}
         run: |
-          npx --yes "clever-tools@${CLEVER_TOOLS_VERSION}" link "${CLEVER_APP_ID}"
-          npx --yes "clever-tools@${CLEVER_TOOLS_VERSION}" deploy --same-commit-policy rebuild
+          npx --yes clever-tools@latest link "${CLEVER_APP_ID}"
+          npx --yes clever-tools@latest deploy --same-commit-policy rebuild
