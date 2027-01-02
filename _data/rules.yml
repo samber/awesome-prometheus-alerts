@@ -191,6 +191,14 @@ groups:
                 query: "prometheus_engine_queries / prometheus_engine_queries_concurrent_max > 0.8"
                 severity: warning
                 for: 5m
+              - name: Prometheus AlertManager version mismatch
+                description: "The AlertManager cluster of job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (alertmanager_build_info and on (job, instance) alertmanager_cluster_members > 1)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  alertmanager_cluster_members above 1 keeps only instances that have peers, so standalone AlertManagers are ignored.
+                  Assumes one job per AlertManager cluster.
               #
               # Info, security, and config
               #
@@ -961,6 +969,15 @@ groups:
                 comments: |
                   windows_service_status only exists before windows_exporter 0.29.0 (released 2024-09-20).
                   "or ignoring (state, status)" keeps a single alert for a service matching both conditions on those versions.
+              - name: Windows Server cluster build mismatch
+                description: "The failover cluster seen by {{ $labels.instance }} runs {{ $value }} different Windows builds."
+                query: 'count by (job, instance) (count_values by (job, instance) ("build_number", windows_mscluster_node_build_number)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Needs the mscluster collector, which is disabled by default.
+                  Each node reports the whole cluster, so every scraped node raises its own alert.
+                  The build number has no update revision, so cumulative update differences are not detected.
               #
               # Info, security, and config
               #
@@ -1009,6 +1026,17 @@ groups:
                 query: "vmware_vm_mem_usage_average / 100 >= 90 and vmware_vm_mem_usage_average / 100 < 95"
                 severity: warning
                 for: 10m
+              #
+              # Performance and errors (RED)
+              #
+              - name: VMware ESXi version mismatch
+                description: "vSphere cluster {{ $labels.cluster_name }} ({{ $labels.dc_name }}) runs {{ $value }} different ESXi versions or builds."
+                query: 'count by (job, instance, cluster_name, dc_name) (count by (job, instance, cluster_name, dc_name, version, build) (vmware_host_product_info{cluster_name!="", version!="unknown"})) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  cluster_name is empty for hosts outside a vSphere cluster, which excludes standalone hosts.
+                  build is counted too, so 2 patch levels of the same version also fire.
               #
               # Capacity and trend
               #
@@ -1104,6 +1132,14 @@ groups:
                 description: 'Proxmox VE replication for {{ $labels.id }} has {{ $value }} failed sync(s).'
                 query: 'pve_replication_failed_syncs > 0'
                 severity: warning
+              - name: PVE version mismatch
+                description: "Proxmox VE {{ $labels.id }} runs {{ $value }} different versions."
+                query: 'count by (job, id) (count by (job, id, version) (pve_version_info * on (job, instance) group_left (id) pve_cluster_info)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  pve_cluster_info exists only on clustered nodes, and its id label (cluster/<name>) names the cluster.
+                  Needs each node to be a target scraped with cluster=1, which is the default URL parameter.
               #
               # Capacity and trend
               #
@@ -1498,6 +1534,30 @@ groups:
                 for: 2m
                 comments: |
                   100-entry queue is a rough default; catch-up speed depends on your cluster's write throughput and network bandwidth — adjust based on your workload.
+              - name: MySQL replication version mismatch
+                description: "MySQL replication in job {{ $labels.job }} runs {{ $value }} different server versions."
+                query: 'count by (job) (count by (job, release) (label_replace(mysql_version_info, "release", "$1", "version", "([0-9]+\\.[0-9]+\\.[0-9]+).*") and on (job, instance) ({__name__=~"mysql_slave_status_(master|source)_server_id"} or (count_values by (job, instance) ("server_id", mysql_global_variables_server_id) and on (job, server_id) count_values by (job) ("server_id", {__name__=~"mysql_slave_status_(master|source)_server_id"}))))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Compares replicas with their source, which is the instance whose server_id matches the source server_id of a replica.
+                  The release label drops suffixes such as -log or -MariaDB, so only x.y.z is compared.
+                  Assumes one job per replication topology. A rolling upgrade longer than 1h fires.
+              - name: MySQL Galera version mismatch
+                description: "Galera cluster {{ $labels.wsrep_cluster_name }} runs {{ $value }} different server versions."
+                query: 'count by (job, wsrep_cluster_name) (count by (job, wsrep_cluster_name, release) (label_replace(mysql_version_info, "release", "$1", "version", "([0-9]+\\.[0-9]+\\.[0-9]+).*") * on (job, instance) group_left (wsrep_cluster_name) (mysql_galera_variables_info and on (job, instance) mysql_global_status_wsrep_cluster_size > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  wsrep_cluster_size above 1 excludes standalone servers, which can carry a default wsrep_cluster_name.
+              - name: MySQL Group Replication version mismatch
+                description: "The replication group seen by {{ $labels.instance }} runs {{ $value }} different member versions."
+                query: 'count by (job, instance) (count by (job, instance, member_version) (mysql_perf_schema_replication_group_member_info{member_version!=""})) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Needs --collect.perf_schema.replication_group_members, which is disabled by default.
+                  Each member reports the whole group, so every scraped member raises its own alert.
               - name: MySQL restarted
                 description: MySQL has just been restarted, less than one minute ago on {{ $labels.instance }}.
                 query: "mysql_global_status_uptime < 60"
@@ -1703,6 +1763,16 @@ groups:
                 comments: |
                   50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
                   PostgreSQL 17 (released 2024-09-26) moved these counters from pg_stat_bgwriter to pg_stat_checkpointer. There, start postgres_exporter with --collector.stat_checkpointer, which is disabled by default.
+              - name: Postgresql replication version mismatch
+                description: "PostgreSQL replication in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, short_version) (pg_static and on (job, instance) (pg_replication_is_replica == 1 or {__name__=~"pg_stat_replication_.+", application_name!~"pg_receivewal|pg_basebackup|barman_receive_wal|barman_streaming_backup"}))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Keeps standbys (pg_replication_is_replica) and primaries with a WAL sender (pg_stat_replication_*).
+                  application_name drops the WAL senders of backup tools, which a standalone server can have too.
+                  A logical replication publisher has a WAL sender too, even when its subscribers run another version on purpose.
+                  Assumes one job per replication cluster.
               #
               # Info, security, and config
               #
@@ -1963,6 +2033,20 @@ groups:
                 for: 15m
                 comments: |
                   15m is a rough default. Raise it if your backup tool pauses replay for longer.
+              - name: Patroni version mismatch
+                description: "Patroni cluster {{ $labels.scope }} runs {{ $value }} different Patroni versions."
+                query: 'count by (job, scope) (count_values by (job, scope) ("version", patroni_version)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  patroni_version carries the version in its value, e.g. 50000 for 5.0.0, hence count_values().
+              - name: Patroni PostgreSQL version mismatch
+                description: "Patroni cluster {{ $labels.scope }} runs {{ $value }} different PostgreSQL versions."
+                query: 'count by (job, scope) (count_values by (job, scope) ("version", patroni_postgres_server_version > 0)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  The value is the server version number. 0 means that PostgreSQL is not running.
               #
               # Info, security, and config
               #
@@ -2118,6 +2202,14 @@ groups:
                 for: 10m
                 comments: |
                   Threshold of 10 segments is arbitrary. Adjust it to your write rate.
+              - name: CloudNativePG PostgreSQL version mismatch
+                description: "CloudNativePG cluster {{ $labels.cluster }} runs {{ $value }} different PostgreSQL versions."
+                query: 'count by (job, cluster) (count by (job, cluster, full) (cnpg_collector_postgres_version)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  The sample value is a float that reads 16.1 and 16.10 as the same number, so the full label is counted.
+                  A PodMonitor names the job <namespace>/<cluster>. A custom scrape job can merge same-named clusters of 2 namespaces.
               #
               # Info, security, and config
               #
@@ -2243,6 +2335,23 @@ groups:
                 query: "redis_cluster_slots_pfail > 0"
                 severity: warning
                 for: 5m
+              - name: Redis replication version mismatch
+                description: "A Redis replication group of job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job, master_replid) (count by (job, master_replid, redis_version, valkey_version) (redis_instance_info{master_replid!=""})) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  A replica shares the master_replid of its primary, so a standalone server forms a group of 1.
+                  Valkey reports redis_version 7.2.4 whatever its release, hence valkey_version.
+                  Needs redis_exporter 1.63.0 for master_replid, and 1.74.0 for valkey_version.
+              - name: Redis Cluster version mismatch
+                description: "The Redis Cluster of job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, redis_version, valkey_version) (redis_instance_info and on (job, instance) redis_cluster_enabled == 1)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Each shard has its own master_replid, so the replication rule does not compare shards.
+                  Assumes one job per Redis Cluster.
               #
               # Capacity and trend
               #
@@ -2445,6 +2554,15 @@ groups:
                   MongoDB < 7.0 has a fixed pool of 128 tickets. Since MongoDB 7.0 (2023-08-15) the pool is resized at runtime and can hold 4 tickets,
                   so the rule compares a percentage and not a number of tickets.
                   10% is a rough default. Adjust based on your workload.
+              - name: MongoDB version mismatch (Percona)
+                description: "MongoDB cluster {{ $labels.cl_id }} runs {{ $value }} different versions."
+                query: 'count by (job, cl_id) (count by (job, cl_id, mongodb) (mongodb_version_info{mongodb!=""} * on (job, instance) group_left (cl_id) max by (job, instance, cl_id) (mongodb_rs_myState{cl_id!=""}))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  mongodb_version_info needs --compatible-mode and --collector.diagnosticdata (or --collect-all).
+                  mongodb_rs_myState exists only on replica set members, so standalone servers and mongos routers are ignored.
+                  cl_id is the sharded cluster ID, or the replica set ID outside a sharded cluster.
               - name: MongoDB instance recently restarted
                 description: MongoDB instance {{ $labels.instance }} was restarted {{ $value }} seconds ago.
                 query: "mongodb_ss_uptime < 300"
@@ -3194,6 +3312,15 @@ groups:
                 for: 2m
                 comments: |
                   10 in 5m is a rough default; depends on your insert frequency and active-parts configuration — adjust based on your workload.
+              - name: ClickHouse version mismatch
+                description: "ClickHouse servers of job {{ $labels.job }} connected to Keeper run {{ $value }} different versions."
+                query: 'count by (job) (count_values by (job) ("version", ClickHouseMetrics_VersionInteger and on (job, instance) ClickHouseMetrics_ZooKeeperSession > 0)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  A Keeper or ZooKeeper session marks the servers that can replicate. A standalone server that uses Keeper is included.
+                  VersionInteger is the version as a number, e.g. 25008001 for 25.8.1.
+                  Assumes one job per cluster.
               #
               # Capacity and trend
               #
@@ -3699,6 +3826,14 @@ groups:
                 query: "zk_ruok == 0"
                 severity: warning
                 for: 3m
+              - name: Zookeeper version mismatch
+                description: "The ZooKeeper ensemble of job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (zk_version and on (job, instance, zk_host) zk_quorum_size)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  zk_quorum_size is reported by ensemble members only, so standalone servers are ignored.
+                  Assumes one job per ensemble.
 
       - name: Kafka
         logo: /images/services/kafka.svg
@@ -3994,6 +4129,15 @@ groups:
                 for: 5m
                 comments: |
                   100 is a rough default; account count scales with your multi-tenancy usage — adjust based on your deployment.
+              - name: Nats version mismatch
+                description: "NATS cluster {{ $labels.nats_cluster }} runs {{ $value }} different server versions."
+                query: 'count by (job, nats_cluster) (count by (job, nats_cluster, value) ((gnatsd_varz_version and on (job, instance, server_id) gnatsd_varz_routes > 0) * on (job, instance, server_id) group_left (nats_cluster) label_replace(gnatsd_varz_cluster_name, "nats_cluster", "$1", "value", "(.*)"))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Needs the -varz flag. routes above 0 excludes standalone servers.
+                  The value label of gnatsd_varz_cluster_name is the cluster name, copied to nats_cluster.
+                  An exporter polling several servers keeps this name for 1 of them only, so run 1 exporter per server.
 
   - name: Proxies, load balancers and service meshes
     services:
@@ -5453,6 +5597,14 @@ groups:
                 query: "max without(job,name)(hadoop_namenode_volumefailurestotal) > 0"
                 severity: warning
                 for: 10m
+              - name: Hadoop HDFS DataNode version mismatch
+                description: "The NameNode on {{ $labels.instance }} has live DataNodes running {{ $value }} different Hadoop versions."
+                query: 'hadoop_namenode_distinctversioncount > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  The NameNode counts the distinct software versions of its live DataNodes.
+                  NameNode and YARN daemon versions are not covered.
 
   - name: Orchestrators
     services:
@@ -5839,6 +5991,14 @@ groups:
                 comments: |
                   Catches a crash-looping service, which the down rule misses because each successful scrape resets its for: timer.
                   4 changes means at least 2 down/up cycles in 10m; one outage followed by a recovery counts only 2.
+              - name: Consul version mismatch
+                description: "The Consul servers seen by {{ $labels.instance }} run {{ $value }} different versions."
+                query: 'count by (job, instance) (count by (job, instance, version) (consul_serf_lan_member_info{role="consul"} == 1)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  role="consul" keeps server agents, and the value 1 keeps the members that are alive.
+                  Needs consul_exporter 0.12.0 or later, without --consul.agent-only.
 
       - name: Etcd
         logo: /images/services/etcd.svg
@@ -5963,6 +6123,14 @@ groups:
                 query: "sum(rate(etcd_network_peer_sent_failures_total[1m])) by (job, To) > 0.01"
                 severity: warning
                 for: 2m
+              - name: Etcd version mismatch
+                description: "The etcd cluster of job {{ $labels.job }} runs {{ $value }} different server versions."
+                query: 'count by (job) (count by (job, server_version) (etcd_server_version and on (job, instance) (sum by (job, instance) (etcd_network_known_peers) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  etcd_network_known_peers includes the member itself, so a sum above 1 excludes single-member etcd.
+                  Assumes one job per etcd cluster.
               #
               # Capacity and trend
               #
@@ -7940,6 +8108,14 @@ groups:
                 query: "ceph_healthcheck_slow_ops > 0"
                 severity: warning
                 for: 1m
+              - name: Ceph daemon version mismatch
+                description: "The Ceph cluster scraped on {{ $labels.instance }} runs {{ $value }} different daemon versions."
+                query: 'count by (job, instance) (count by (job, instance, release) (label_replace({__name__=~"ceph_(mon|mgr|osd|mds|rgw|rbd_mirror)_metadata", ceph_version=~".*[0-9]+\\.[0-9]+\\.[0-9]+.*"}, "release", "$1", "ceph_version", "[^0-9]*([0-9]+\\.[0-9]+\\.[0-9]+).*"))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  The active mgr reports the version of each daemon.
+                  Only x.y.z is compared, because ceph_version is formatted differently from one daemon type to another.
               #
               # Capacity and trend
               #
@@ -8205,6 +8381,14 @@ groups:
                 for: 5m
                 comments: |
                   MinIO RELEASE.2024-05-10T01-41-38Z (released 2024-05-10) stopped probing the KMS: since then minio_cluster_kms_online is always 1, and only the failed requests show an outage.
+              - name: Minio version mismatch
+                description: "The MinIO cluster scraped on {{ $labels.instance }} runs {{ $value }} different versions."
+                query: 'count by (job, instance) (count by (job, instance, version) (minio_software_version_info)) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Needs /minio/v2/metrics/cluster, which reports each server under the server label.
+                  /minio/v2/metrics/node covers the local server only, so this rule never fires on it.
 
       - name: Velero
         logo: /images/services/velero.svg
@@ -8700,6 +8884,14 @@ groups:
                 query: "sum by (job, tenant) (increase(thanos_receive_head_series_limited_requests_total[5m])) > 0"
                 severity: warning
                 for: 5m
+              - name: Thanos Receive version mismatch
+                description: "Thanos Receive in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (thanos_build_info and on (job, instance) thanos_receive_replication_factor and on (job) (max by (job) (thanos_receive_hashring_nodes) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  thanos_receive_replication_factor marks Receive instances. A job is compared when one of its hashrings has more than 1 node.
+                  With routers and ingestors in separate jobs, ingestors have no hashring metric and are not compared.
               - name: Thanos Receive High Forward Request Failures
                 description: "Thanos Receive {{$labels.job}} is failing to forward {{$value | humanize}}% of requests."
                 query: '(sum by (job) (rate(thanos_receive_forward_requests_total{result="error"}[5m]))/  sum by (job) (rate(thanos_receive_forward_requests_total[5m]))) * 100 > 20 and sum by (job) (rate(thanos_receive_forward_requests_total[5m])) > 0'
@@ -8976,6 +9168,14 @@ groups:
                 for: 5m
                 comments: |
                   Loki < 4.0 uses the loki_boltdb_shipper_ prefix. Loki 4.0 renames it to loki_tsdb_shipper_ (first release candidate on 2026-11-03).
+              - name: Loki version mismatch
+                description: "Loki in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (loki_build_info and on (job, instance) (sum by (job, instance, name) (loki_ring_members{state="ACTIVE"}) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  An instance is compared when it sees a ring with more than 1 active member, which excludes a single Loki process.
+                  With one job per component, drift between components is not detected.
       - name: Promtail
         logo: /images/services/promtail.svg
         exporters:
@@ -9165,6 +9365,15 @@ groups:
                 query: "100 * (sum by (job, instance) (rate(cortex_ruler_write_requests_failed_total[5m])) / sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m]))) > 1 and sum by (job, instance) (rate(cortex_ruler_write_requests_total[5m])) > 0"
                 severity: critical
                 for: 5m
+              - name: Cortex version mismatch
+                description: "Cortex in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (cortex_build_info unless on (job, instance) mimir_build_info and on (job, instance) (sum by (job, instance, name) (cortex_ring_members{state="ACTIVE"}) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  Mimir exposes cortex_build_info too, hence the unless.
+                  An instance is compared when it sees a ring with more than 1 active member, which excludes a single Cortex process.
+                  With one job per component, drift between components is not detected.
               #
               # Capacity and trend
               #
@@ -9378,6 +9587,14 @@ groups:
                   means the block-builder is burning roughly 45% of its cycle budget. Raise the window
                   alongside consume_cycle_duration if you tune it.
                   Replace container="block-builder" if your deployment names the Tempo container differently.
+              - name: Tempo version mismatch
+                description: "Tempo in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (tempo_build_info and on (job, instance) (sum by (job, instance, name) (tempo_ring_members{state="ACTIVE"}) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  An instance is compared when it sees a ring with more than 1 active member, which excludes a single Tempo process.
+                  With one job per component, drift between components is not detected.
               #
               # Info, security, and config
               #
@@ -9733,6 +9950,15 @@ groups:
                 for: 15m
                 comments: |
                   2.5s threshold is a rough default; acceptable latency varies by route and your SLO — adjust based on your baseline.
+              - name: Mimir version mismatch
+                description: "Mimir in job {{ $labels.job }} runs {{ $value }} different versions."
+                query: 'count by (job) (count by (job, version) (mimir_build_info and on (job, instance) (sum by (job, instance, name) (cortex_ring_members{state="ACTIVE"}) > 1))) > 1'
+                severity: warning
+                for: 1h
+                comments: |
+                  An instance is compared when it sees a ring with more than 1 active member, which excludes a single Mimir process.
+                  Mimir ring metrics keep the cortex_ prefix.
+                  With one job per component, drift between components is not detected.
               #
               # Info, security, and config
               #

@@ -15,6 +15,9 @@ The fixtures evaluate complete exporter rule files, including labels, annotation
 pending periods. Their synthetic samples follow these producer contracts, listed
 in the order of their exporters in `_data/rules.yml`:
 
+- [Alertmanager v0.35.1 cluster/delegate.go, lines 78–83](https://github.com/prometheus/alertmanager/blob/v0.35.1/cluster/delegate.go#L78-L83):
+  `alertmanager_cluster_members` counts the instance and its peers, and exists only with clustering enabled.
+  `alertmanager_build_info` carries the release in `version`.
 - [node_exporter v1.13.1 uname.go, lines 24–75](https://github.com/prometheus/node_exporter/blob/v1.13.1/collector/uname.go#L24-L75):
   `node_uname_info` is always 1 and carries the kernel in its `release` and `version` labels,
   so a kernel upgrade ends one series and starts another. A reboot on the same kernel stays quiet.
@@ -30,6 +33,15 @@ in the order of their exporters in `_data/rules.yml`:
   and [Kubernetes v1.38.0 server.go, lines 1482–1518](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/server/server.go#L1482-L1518):
   a standalone cAdvisor labels a container with `id`, `name` and `image`. The kubelet adds `pod`, `namespace` and `container`,
   so `container!=""` selects Kubernetes containers and `pod=""` everything else.
+- [windows_exporter v0.32.3 mscluster_node.go, lines 87–92](https://github.com/prometheus-community/windows_exporter/blob/v0.32.3/internal/collector/mscluster/mscluster_node.go#L87-L92):
+  `windows_mscluster_node_build_number` has one series per node of the failover cluster, named in `node`, with the OS build as its value.
+  Every member serves the whole list.
+- [vmware_exporter 0.18.4](https://pypi.org/project/vmware-exporter/0.18.4/) `vmware_exporter.py`, `host_labels` and `_vmware_get_hosts`:
+  `vmware_host_product_info` has `host_name`, `dc_name`, `cluster_name`, `version` and `build`. `cluster_name` is empty outside a vSphere cluster,
+  and `version` is `unknown` when vCenter returns none.
+- [prometheus-pve-exporter 3.12.0](https://pypi.org/project/prometheus-pve-exporter/3.12.0/) `collector/cluster.py`:
+  `pve_version_info` is the version of the scraped node. `pve_cluster_info` exists only in a cluster, with `id="cluster/<name>"`.
+  Both need `cluster=1`.
 - [Netdata v2.13.1 plugin_diskspace.c, lines 301–325](https://github.com/netdata/netdata/blob/v2.13.1/src/collectors/diskspace.plugin/plugin_diskspace.c#L301-L325):
   each dimension of a chart (`avail`, `used`, `reserved for root`) is its own series with a `dimension` label,
   and the unit of the chart is part of the metric name. Disk space has been in `GiB` since Netdata 1.12,
@@ -50,6 +62,10 @@ in the order of their exporters in `_data/rules.yml`:
   each numeric column of the replica status becomes `mysql_slave_status_<column>`. MySQL 8.4 removed
   `SHOW SLAVE STATUS`, so the exporter falls back to `SHOW REPLICA STATUS`, whose columns are named
   `Replica_*` and `Source_*`. `Seconds_Behind_Source` is NULL, so not exported, while a thread is stopped.
+- [mysqld_exporter v0.21.0 global_variables.go, lines 185–200](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/global_variables.go#L185-L200)
+  and [perf_schema_replication_group_members.go, lines 49–95](https://github.com/prometheus/mysqld_exporter/blob/v0.21.0/collector/perf_schema_replication_group_members.go#L49-L95):
+  `mysql_version_info` has the server string in `version`, suffix included. `mysql_global_variables_server_id` is numeric,
+  and `mysql_galera_variables_info` has `wsrep_cluster_name`. The group members table gives one series per member, with `member_version`.
 - [postgres_exporter v0.21.1 collector/pg_replication_slots.go, line 35](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_replication_slots.go#L35)
   and [collector/pg_locks.go, line 46](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_locks.go#L46):
   `pg_replication_slots_active` has `slot_name` and `database`, `pg_locks_count` has `datname` and `mode`.
@@ -58,6 +74,12 @@ in the order of their exporters in `_data/rules.yml`:
   the table statistics have `datname`, `schemaname` and `relname`. A table that was never auto vacuumed reports 0 as its last time.
 - [postgres_exporter v0.21.1 collector/pg_setting.go, lines 87–89](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_setting.go#L87-L89):
   `pg_settings_pending_restart` has one series per setting that waits for a restart, with the setting in `name`. Every other `pg_settings_*` is a single series.
+- [postgres_exporter v0.21.1 postgres_exporter.go, lines 601–608](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/exporter/postgres_exporter.go#L601-L608)
+  and [collector/pg_stat_replication.go, lines 36–59](https://github.com/prometheus-community/postgres_exporter/blob/v0.21.1/collector/pg_stat_replication.go#L36-L59):
+  `pg_static` has `server`, `version` and `short_version`. `pg_stat_replication_*` has one series per WAL sender, named in
+  `application_name`, so a server has one for a standby, a logical subscriber or a backup tool. `pg_receivewal` and `pg_basebackup`
+  [use their program name](https://doxygen.postgresql.org/streamutil_8c_source.html), and Barman uses
+  [`barman_receive_wal` and `barman_streaming_backup`](https://docs.pgbarman.org/release/3.0.1/barman.5.html).
 - [iamseth/oracledb_exporter](https://github.com/iamseth/oracledb_exporter) 0.6.0, `default-metrics.toml`:
   `oracledb_wait_time_*` is the time waited divided by the length of the interval, so 1 means that one session waits all the time.
 - [Patroni 5.0.0](https://pypi.org/project/patroni/5.0.0/) `patroni/api.py`, `do_GET_metrics` (line 595):
@@ -72,6 +94,9 @@ in the order of their exporters in `_data/rules.yml`:
   `cnpg_collector_up` carries `cluster`, the WAL archive gauge has `value="ready"|"done"`,
   `pg_stat_archiver` runs only on the primary and reports -1 for a time that was never set,
   and the replication lag query reports 0 once everything received has been replayed.
+- [redis_exporter v1.101.1 exporter/info.go, lines 201–228](https://github.com/oliver006/redis_exporter/blob/v1.101.1/exporter/info.go#L201-L228):
+  `redis_instance_info` has `redis_version` and `master_replid`, plus `valkey_version` on Valkey, where `redis_version` stays 7.2.4.
+  `redis_cluster_enabled` is 1 on a Redis Cluster node.
 - [memcached_exporter v0.18.0 exporter.go, lines 1027–1028](https://github.com/prometheus/memcached_exporter/blob/v0.18.0/pkg/exporter/exporter.go#L1027-L1028):
   hits and misses are two series of `memcached_commands_total`, told apart by `status`.
 - [mongodb_exporter v0.56.0 metrics.go, lines 957–980](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/metrics.go#L957-L980)
@@ -85,6 +110,9 @@ in the order of their exporters in `_data/rules.yml`:
   open and free connections are two series of one metric, told apart by `conn_type` or `state`.
 - [mongodb_exporter v0.56.0 topology_info.go, line 38](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/topology_info.go#L38):
   `rs_state` repeats the value of `mongodb_rs_myState`, so a failover ends one series and starts another.
+- [mongodb_exporter v0.56.0 diagnostic_data_collector.go, lines 152–153](https://github.com/percona/mongodb_exporter/blob/v0.56.0/exporter/diagnostic_data_collector.go#L152-L153):
+  `mongodb_version_info` is served in compatible mode only, with the server release in `mongodb`. `mongodb_rs_myState` has `cl_id`
+  and exists only on replica set members.
 - [elasticsearch_exporter v1.11.0 collector.go, lines 193–212](https://github.com/prometheus-community/elasticsearch_exporter/blob/v1.11.0/collector/collector.go#L193-L212):
   `elasticsearch_scrape_success` is one series per enabled `collector`, 0 on any error, missing data included.
   v1.5.0 to v1.11.0 enable only `cluster-info` by default; later releases add `cluster-health` and `nodes`.
@@ -98,6 +126,8 @@ in the order of their exporters in `_data/rules.yml`:
   `cassandra_stats` holds every JMX value under its `name` label. The exporter reads each value again after `maxScrapFrequencyInSec`, 50 seconds by default.
 - [ClickHouse 26.8 ServerAsynchronousMetrics.cpp, lines 400–404](https://github.com/ClickHouse/ClickHouse/blob/v26.8.2.7-lts/src/Interpreters/ServerAsynchronousMetrics.cpp#L400-L404):
   each disk is one series of `DiskAvailable` and `DiskUsed` with a `disk` label. Before 26.8, the disk name ended the metric name.
+- [ClickHouse 26.8 Server.cpp, line 1575](https://github.com/ClickHouse/ClickHouse/blob/v26.8.30.8-lts/programs/server/Server.cpp#L1575):
+  `ClickHouseMetrics_VersionInteger` is the release as a number. `ClickHouseMetrics_ZooKeeperSession` counts Keeper sessions, 0 without Keeper.
 - [couchdb-prometheus-exporter v30.17.0 exporter.go, lines 233–240](https://github.com/gesellix/couchdb-prometheus-exporter/blob/v30.17.0/lib/exporter.go#L233-L240):
   `status_codes` has `code` and `node_name`, `requests` only `node_name`.
 - [rabbitmq_prometheus core metrics collector](https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbitmq_prometheus/src/collectors/prometheus_rabbitmq_core_metrics_collector.erl):
@@ -106,10 +136,15 @@ in the order of their exporters in `_data/rules.yml`:
 - [RabbitMQ images](https://hub.docker.com/_/rabbitmq/tags) 3.8.34 and 3.9.0, with their default configuration:
   both serve `rabbitmq_channel_messages_unroutable_*`, a sum over the open channels, which falls when a channel closes.
   Only 3.9.0 serves `rabbitmq_global_messages_unroutable_*`, one counter per `protocol` for the whole life of the node.
+- [zookeeper-exporter v0.1.13 main.go, lines 148–150](https://github.com/dabealu/zookeeper-exporter/blob/v0.1.13/main.go#L148-L150):
+  `zk_version` has `zk_host` and `version`. `zk_quorum_size` comes from `mntr`, which only ensemble members report.
 - [BookKeeper LedgerDirsManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/LedgerDirsManager.java)
   and [BookieStateManager.java](https://github.com/apache/bookkeeper/blob/master/bookkeeper-server/src/main/java/org/apache/bookkeeper/bookie/BookieStateManager.java):
   the disk usage of a ledger directory is a percentage, and `bookie_SERVER_STATUS` is 1 when writable, 0 when read-only.
   Neither carries a pod name: `kubernetes_pod_name` comes from the PodMonitor of the Pulsar Helm chart.
+- [prometheus-nats-exporter v0.20.3 collector.go, lines 249–257](https://github.com/nats-io/prometheus-nats-exporter/blob/v0.20.3/collector/collector.go#L249-L257):
+  a string of `/varz` becomes a series of value 1 with `server_id` and `value`, such as `gnatsd_varz_version` and `gnatsd_varz_cluster_name`.
+  The vector is reset for each server. `gnatsd_varz_routes` is 0 on a standalone server.
 - [HAProxy v3.3.0 stats-proxy.c, lines 90–163](https://github.com/haproxy/haproxy/blob/v3.3.0/src/stats-proxy.c#L90-L163):
   `requests_denied_total` counts HTTP requests, `denied_connections_total` counts connections.
 - [Envoy v1.40.2 well_known_names.cc, lines 70–71](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/common/config/well_known_names.cc#L70-L71):
@@ -129,6 +164,8 @@ in the order of their exporters in `_data/rules.yml`:
   and [MRAppMetrics.java, lines 41–48](https://github.com/apache/hadoop/blob/rel/release-3.5.0/hadoop-mapreduce-project/hadoop-mapreduce-client/hadoop-mapreduce-client-app/src/main/java/org/apache/hadoop/mapreduce/v2/app/metrics/MRAppMetrics.java#L41-L48):
   the JMX exporter lowercases the attribute names. The heap is in MB and the `put` latency in milliseconds. Checked on HBase 2.5.16, but
   the MapReduce names come from the source only.
+- [Hadoop 3.5.0 sources](https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-hdfs/3.5.0/hadoop-hdfs-3.5.0-sources.jar),
+  `DatanodeManager.java`, lines 1010–1025: `DistinctVersionCount` counts the software versions of the live DataNodes that a NameNode sees.
 - [kube-state-metrics v2.21.0 job.go, lines 43, 282, 370–405](https://github.com/kubernetes/kube-state-metrics/blob/v2.21.0/internal/store/job.go#L43):
   every Job series has only the `namespace` and `job_name` labels. `kube_job_status_completion_time`
   exists only once the Job has succeeded, so `absent()` of it cannot tell running Jobs apart;
@@ -139,6 +176,10 @@ in the order of their exporters in `_data/rules.yml`:
 - [Nomad v2.1.1 state_store.go, lines 6066–6160](https://github.com/hashicorp/nomad/blob/v2.1.1/nomad/state/state_store.go#L6066-L6160):
   the job summary only adds to `Failed` (a terminal client status) and only takes from
   `Lost` when a lost allocation comes back. A failure from an hour ago stays quiet.
+- [consul_exporter v0.13.0 consul_exporter.go, lines 297–338](https://github.com/prometheus/consul_exporter/blob/v0.13.0/pkg/exporter/consul_exporter.go#L297-L338):
+  `consul_serf_lan_member_info` has `member`, `role` (`consul` for a server, `node` for a client) and `version`, and its value is the serf status, 1 when alive.
+- [etcd v3.7.5 membership/cluster.go, lines 846–859](https://github.com/etcd-io/etcd/blob/v3.7.5/server/etcdserver/api/membership/cluster.go#L846-L859):
+  `etcd_network_known_peers` has one series per member, the local one included, at 1, and a removed member at 0.
 - [openstack-exporter v1.7.0 nova.go, lines 28–33](https://github.com/openstack-exporter/openstack-exporter/blob/v1.7.0/exporters/nova.go#L28-L33):
   `openstack_nova_server_status` has one series per server, and its value is the index of the status in this list: 0 for `ACTIVE`, 4 for `ERROR`.
 - [Cluster Autoscaler 1.36.2 metrics.go, lines 195–320](https://github.com/kubernetes/autoscaler/blob/cluster-autoscaler-1.36.2/cluster-autoscaler/metrics/metrics.go#L195-L320)
@@ -206,6 +247,8 @@ in the order of their exporters in `_data/rules.yml`:
 - [MinIO internal/kms/kms.go, lines 264–289](https://github.com/minio/minio/blob/9e49d5e7a648/internal/kms/kms.go#L264-L289):
   `request_failure` counts the 5xx of the KMS, an unreachable KMS included, and `request_error` the 4xx.
   `minio_cluster_kms_online` probes the KMS before RELEASE.2024-05-10T01-41-38Z and is always 1 since.
+- [MinIO cmd/metrics-v2.go, lines 2622–2640](https://github.com/minio/minio/blob/7aac2a2c5b7c/cmd/metrics-v2.go#L2622-L2640):
+  `minio_software_version_info` is 0 and carries the release in `version`. The cluster endpoint serves one series per `server`.
 - [cloudwatch_exporter v0.18.0 CloudWatchCollector.java](https://github.com/prometheus/cloudwatch_exporter/blob/v0.18.0/src/main/java/io/prometheus/cloudwatch/CloudWatchCollector.java):
   `toSnakeCase` splits a CloudWatch name between a lowercase letter or digit and a capital, so `UnHealthyHostCount` becomes `un_healthy_host_count`.
   The exporter sets its own `job` label, which Prometheus stores as `exported_job`.
@@ -229,15 +272,25 @@ in the order of their exporters in `_data/rules.yml`:
   and [replicate/replicator.go, lines 159–162](https://github.com/thanos-io/thanos/blob/v0.42.5/pkg/replicate/replicator.go#L159-L162):
   the last finite bucket is 5 seconds for a receive request (the forward timeout) and 10 seconds for a replication run (the client_golang default).
   A failed read of the hashring file increments the errors and the refreshes, and leaves the reload gauge at 1.
+- [Thanos v0.42.5 receive/config.go, line 356](https://github.com/thanos-io/thanos/blob/v0.42.5/pkg/receive/config.go#L356):
+  `thanos_receive_hashring_nodes` has one series per hashring `name`, on instances that read a hashring file.
+  Every Receive instance serves `thanos_receive_replication_factor`.
 - [Loki v4.0.0-rc.7 compactor/metrics.go, line 60](https://github.com/grafana/loki/blob/v4.0.0-rc.7/pkg/compactor/metrics.go#L60):
   1 on the active compactor and 0 on the others. Loki 3 has the same gauge with `boltdb` instead of `tsdb`.
+- [dskit ring/ring.go, lines 350–358](https://github.com/grafana/dskit/blob/89b1f36eeaa7/ring/ring.go#L350-L358):
+  `loki_ring_members`, `tempo_ring_members` and `cortex_ring_members` (Mimir) count the members of each ring `name` per `state`,
+  as seen by the instance.
 - [Promtail v3.6.11 client.go, lines 106–110](https://github.com/grafana/loki/blob/v3.6.11/clients/pkg/promtail/client/client.go#L106-L110)
   and [lines 442–471](https://github.com/grafana/loki/blob/v3.6.11/clients/pkg/promtail/client/client.go#L442-L471):
   each push is timed by `host` and `status_code`, and the code is -1 when there is no HTTP response.
 - [Cortex v1.22.0 pkg/ring/kv/metrics.go, lines 22–64](https://github.com/cortexproject/cortex/blob/v1.22.0/pkg/ring/kv/metrics.go#L22-L64):
   the KV request duration carries `kv_name`, `operation` and `status_code`. A pod name can only come from the scrape config.
+- [Cortex v1.22.0 ring.go, lines 277–282](https://github.com/cortexproject/cortex/blob/v1.22.0/pkg/ring/ring.go#L277-L282):
+  Cortex splits `cortex_ring_members` by `zone` as well.
 - [dskit runtimeconfig/manager.go, lines 104–109](https://github.com/grafana/dskit/blob/7b333f968c23/runtimeconfig/manager.go#L104-L109):
   Tempo reports the reload of its overrides as a gauge, 0 after a failure, with a `config` label.
+- [Mimir 3.2.0 cmd/mimir/main.go, lines 43–44](https://github.com/grafana/mimir/blob/mimir-3.2.0/cmd/mimir/main.go#L43-L44):
+  Mimir serves both `mimir_build_info` and `cortex_build_info`. Loki, Tempo and Cortex serve only their own `*_build_info`.
 - [Mimir ingester/metrics.go, lines 112–143](https://github.com/grafana/mimir/blob/ce524f73d645/pkg/ingester/metrics.go#L112-L143)
   and [ingester/shipper.go, line 54](https://github.com/grafana/mimir/blob/ce524f73d645/pkg/ingester/shipper.go#L54):
   each instance limit is one series with a `limit` label, and 0 turns it off. Ingested samples have a `user` label, the time of the last upload has none.

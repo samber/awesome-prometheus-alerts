@@ -1,0 +1,959 @@
+# Version mismatch rules. In every case, job "drift" is a cluster that runs 2 versions, job "same" a
+# uniform cluster that shares the same names, and job "alone" standalone servers that differ.
+rule_files:
+- rules/prometheus-self-monitoring/embedded-exporter.yml
+- rules/windows-server/windows-exporter.yml
+- rules/vmware/pryorda-vmware-exporter.yml
+- rules/proxmox-ve/prometheus-pve-exporter.yml
+- rules/mysql/mysqld-exporter.yml
+- rules/postgresql/postgres-exporter.yml
+- rules/patroni/embedded-exporter-patroni.yml
+- rules/cloudnativepg/embedded-exporter.yml
+- rules/redis/oliver006-redis-exporter.yml
+- rules/mongodb/percona-mongodb-exporter.yml
+- rules/clickhouse/embedded-exporter.yml
+- rules/zookeeper/dabealu-zookeeper-exporter.yml
+- rules/nats/nats-exporter.yml
+- rules/hadoop/jmx_exporter.yml
+- rules/consul/consul-exporter.yml
+- rules/etcd/embedded-exporter.yml
+- rules/ceph/embedded-exporter.yml
+- rules/minio/embedded-exporter.yml
+- rules/thanos/thanos-receiver.yml
+- rules/loki/embedded-exporter.yml
+- rules/cortex/embedded-exporter.yml
+- rules/grafana-tempo/embedded-exporter.yml
+- rules/grafana-mimir/embedded-exporter.yml
+evaluation_interval: 1m
+tests:
+- name: AlertManager cluster
+  interval: 1m
+  input_series:
+  - series: 'alertmanager_build_info{job="drift",instance="a",version="0.33.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="drift",instance="a"}'
+    values: 2x80
+  - series: 'alertmanager_build_info{job="drift",instance="b",version="0.34.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="drift",instance="b"}'
+    values: 2x80
+  - series: 'alertmanager_build_info{job="same",instance="a",version="0.34.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="same",instance="a"}'
+    values: 2x80
+  - series: 'alertmanager_build_info{job="same",instance="b",version="0.34.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="same",instance="b"}'
+    values: 2x80
+  - series: 'alertmanager_build_info{job="alone",instance="a",version="0.33.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="alone",instance="a"}'
+    values: 1x80
+  - series: 'alertmanager_build_info{job="alone",instance="b",version="0.34.0"}'
+    values: 1x80
+  - series: 'alertmanager_cluster_members{job="alone",instance="b"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PrometheusAlertmanagerVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Windows failover cluster
+  interval: 1m
+  input_series:
+  - series: 'windows_mscluster_node_build_number{job="drift",instance="n1",node="n1"}'
+    values: 20348x80
+  - series: 'windows_mscluster_node_build_number{job="drift",instance="n1",node="n2"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="drift",instance="n2",node="n1"}'
+    values: 20348x80
+  - series: 'windows_mscluster_node_build_number{job="drift",instance="n2",node="n2"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="same",instance="n1",node="n1"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="same",instance="n1",node="n2"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="same",instance="n2",node="n1"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="same",instance="n2",node="n2"}'
+    values: 26100x80
+  - series: 'windows_mscluster_node_build_number{job="alone",instance="x",node="x"}'
+    values: 20348x80
+  - series: 'windows_mscluster_node_build_number{job="alone",instance="y",node="y"}'
+    values: 26100x80
+  promql_expr_test:
+  - expr: count by (job, instance) (ALERTS{alertname="WindowsServerClusterBuildMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift",instance="n1"}'
+      value: 1
+    - labels: '{job="drift",instance="n2"}'
+      value: 1
+- name: vSphere cluster
+  interval: 1m
+  input_series:
+  - series: 'vmware_host_product_info{job="drift",instance="vcenter",dc_name="dc",cluster_name="c1",host_name="h1",version="8.0.3",build="24280767"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="drift",instance="vcenter",dc_name="dc",cluster_name="c1",host_name="h2",version="8.0.3",build="24674464"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="same",instance="vcenter",dc_name="dc",cluster_name="c1",host_name="h1",version="8.0.3",build="24674464"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="same",instance="vcenter",dc_name="dc",cluster_name="c1",host_name="h2",version="8.0.3",build="24674464"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="same",instance="vcenter",dc_name="dc",cluster_name="c1",host_name="h3",version="unknown",build="unknown"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="same",instance="vcenter",dc_name="dc",cluster_name="c2",host_name="h4",version="7.0.3",build="21424296"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="alone",instance="vcenter",dc_name="dc",cluster_name="",host_name="h1",version="7.0.3",build="21424296"}'
+    values: 1x80
+  - series: 'vmware_host_product_info{job="alone",instance="vcenter",dc_name="dc",cluster_name="",host_name="h2",version="8.0.3",build="24674464"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="VmwareEsxiVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Proxmox VE cluster
+  interval: 1m
+  input_series:
+  - series: 'pve_version_info{job="drift",instance="p1",release="8.3",repoid="x",version="8.3.1"}'
+    values: 1x80
+  - series: 'pve_cluster_info{job="drift",instance="p1",id="cluster/pve",nodes="2",quorate="1",version="2"}'
+    values: 1x80
+  - series: 'pve_version_info{job="drift",instance="p2",release="8.4",repoid="x",version="8.4.0"}'
+    values: 1x80
+  - series: 'pve_cluster_info{job="drift",instance="p2",id="cluster/pve",nodes="2",quorate="1",version="2"}'
+    values: 1x80
+  - series: 'pve_version_info{job="same",instance="p1",release="8.4",repoid="x",version="8.4.0"}'
+    values: 1x80
+  - series: 'pve_cluster_info{job="same",instance="p1",id="cluster/pve",nodes="2",quorate="1",version="2"}'
+    values: 1x80
+  - series: 'pve_version_info{job="same",instance="p2",release="8.4",repoid="x",version="8.4.0"}'
+    values: 1x80
+  - series: 'pve_cluster_info{job="same",instance="p2",id="cluster/pve",nodes="2",quorate="1",version="2"}'
+    values: 1x80
+  - series: 'pve_version_info{job="alone",instance="p1",release="8.3",repoid="x",version="8.3.1"}'
+    values: 1x80
+  - series: 'pve_version_info{job="alone",instance="p2",release="8.4",repoid="x",version="8.4.0"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PveVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: MySQL replication
+  interval: 1m
+  input_series:
+  - series: 'mysql_version_info{job="drift",instance="primary",version="8.0.41",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="drift",instance="primary"}'
+    values: 1x80
+  - series: 'mysql_version_info{job="drift",instance="replica",version="8.4.3",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="drift",instance="replica"}'
+    values: 2x80
+  - series: 'mysql_slave_status_master_server_id{job="drift",instance="replica",master_host="primary"}'
+    values: 1x80
+  - series: 'mysql_version_info{job="same",instance="primary",version="8.4.3-log",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="same",instance="primary"}'
+    values: 1x80
+  - series: 'mysql_version_info{job="same",instance="replica",version="8.4.3",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="same",instance="replica"}'
+    values: 2x80
+  - series: 'mysql_version_info{job="same",instance="unrelated",version="8.0.41",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="same",instance="unrelated"}'
+    values: 7x80
+  - series: 'mysql_slave_status_source_server_id{job="same",instance="replica",master_host="primary"}'
+    values: 1x80
+  - series: 'mysql_version_info{job="alone",instance="a",version="8.0.41",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="alone",instance="a"}'
+    values: 1x80
+  - series: 'mysql_version_info{job="alone",instance="b",version="8.4.3",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_global_variables_server_id{job="alone",instance="b"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MysqlReplicationVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: MySQL Galera
+  interval: 1m
+  input_series:
+  - series: 'mysql_version_info{job="drift",instance="a",version="10.11.6-MariaDB",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="drift",instance="a",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="drift",instance="a"}'
+    values: 2x80
+  - series: 'mysql_version_info{job="drift",instance="b",version="11.4.2-MariaDB",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="drift",instance="b",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="drift",instance="b"}'
+    values: 2x80
+  - series: 'mysql_version_info{job="same",instance="a",version="10.11.6-MariaDB-log",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="same",instance="a",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="same",instance="a"}'
+    values: 2x80
+  - series: 'mysql_version_info{job="same",instance="b",version="10.11.6-MariaDB",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="same",instance="b",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="same",instance="b"}'
+    values: 2x80
+  - series: 'mysql_version_info{job="alone",instance="a",version="10.11.6-MariaDB",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="alone",instance="a",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="alone",instance="a"}'
+    values: 0x80
+  - series: 'mysql_version_info{job="alone",instance="b",version="11.4.2-MariaDB",innodb_version="x",version_comment="x"}'
+    values: 1x80
+  - series: 'mysql_galera_variables_info{job="alone",instance="b",wsrep_cluster_name="g"}'
+    values: 1x80
+  - series: 'mysql_global_status_wsrep_cluster_size{job="alone",instance="b"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MysqlGaleraVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: MySQL Group Replication
+  interval: 1m
+  input_series:
+  - series: 'mysql_perf_schema_replication_group_member_info{job="drift",instance="a",member_id="u1",member_host="u1",member_state="ONLINE",member_version="8.0.41"}'
+    values: 1x80
+  - series: 'mysql_perf_schema_replication_group_member_info{job="drift",instance="a",member_id="u2",member_host="u2",member_state="ONLINE",member_version="8.4.3"}'
+    values: 1x80
+  - series: 'mysql_perf_schema_replication_group_member_info{job="same",instance="a",member_id="u1",member_host="u1",member_state="ONLINE",member_version="8.4.3"}'
+    values: 1x80
+  - series: 'mysql_perf_schema_replication_group_member_info{job="same",instance="a",member_id="u2",member_host="u2",member_state="ONLINE",member_version="8.4.3"}'
+    values: 1x80
+  - series: 'mysql_perf_schema_replication_group_member_info{job="alone",instance="a",member_id="u1",member_host="u1",member_state="ONLINE",member_version="8.0.41"}'
+    values: 1x80
+  - series: 'mysql_perf_schema_replication_group_member_info{job="alone",instance="b",member_id="u2",member_host="u2",member_state="ONLINE",member_version="8.4.3"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MysqlGroupReplicationVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: PostgreSQL replication
+  interval: 1m
+  input_series:
+  - series: 'pg_static{job="drift",instance="primary",server="primary:5432",short_version="16.4.0",version="PostgreSQL 16.4.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="drift",instance="primary"}'
+    values: 0x80
+  - series: 'pg_stat_replication_pg_wal_lsn_diff{job="drift",instance="primary",application_name="walreceiver",client_addr="10.0.0.2",state="streaming"}'
+    values: 0x80
+  - series: 'pg_static{job="drift",instance="standby",server="standby:5432",short_version="16.6.0",version="PostgreSQL 16.6.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="drift",instance="standby"}'
+    values: 1x80
+  - series: 'pg_static{job="same",instance="primary",server="primary:5432",short_version="16.6.0",version="PostgreSQL 16.6.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="same",instance="primary"}'
+    values: 0x80
+  - series: 'pg_stat_replication_pg_wal_lsn_diff{job="same",instance="primary",application_name="walreceiver",client_addr="10.0.0.2",state="streaming"}'
+    values: 0x80
+  - series: 'pg_static{job="same",instance="standby",server="standby:5432",short_version="16.6.0",version="PostgreSQL 16.6.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="same",instance="standby"}'
+    values: 1x80
+  - series: 'pg_static{job="same",instance="unrelated",server="unrelated:5432",short_version="15.8.0",version="PostgreSQL 15.8.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="same",instance="unrelated"}'
+    values: 0x80
+  - series: 'pg_static{job="alone",instance="a",server="a:5432",short_version="15.8.0",version="PostgreSQL 15.8.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="alone",instance="a"}'
+    values: 0x80
+  - series: 'pg_stat_replication_pg_wal_lsn_diff{job="alone",instance="a",application_name="pg_receivewal",client_addr="10.0.0.2",state="streaming"}'
+    values: 0x80
+  - series: 'pg_static{job="alone",instance="b",server="b:5432",short_version="16.6.0",version="PostgreSQL 16.6.0"}'
+    values: 1x80
+  - series: 'pg_replication_is_replica{job="alone",instance="b"}'
+    values: 0x80
+  - series: 'pg_stat_replication_pg_wal_lsn_diff{job="alone",instance="b",application_name="barman_receive_wal",client_addr="10.0.0.2",state="streaming"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PostgresqlReplicationVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Patroni cluster
+  interval: 1m
+  input_series:
+  - series: 'patroni_version{job="drift",instance="a",scope="m",name="a"}'
+    values: 40004x80
+  - series: 'patroni_version{job="drift",instance="b",scope="m",name="b"}'
+    values: 40005x80
+  - series: 'patroni_version{job="same",instance="a",scope="m",name="a"}'
+    values: 40005x80
+  - series: 'patroni_version{job="same",instance="b",scope="m",name="b"}'
+    values: 40005x80
+  - series: 'patroni_version{job="alone",instance="a",scope="x",name="a"}'
+    values: 40004x80
+  - series: 'patroni_version{job="alone",instance="b",scope="y",name="b"}'
+    values: 40005x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PatroniVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Patroni PostgreSQL
+  interval: 1m
+  input_series:
+  - series: 'patroni_postgres_server_version{job="drift",instance="a",scope="m",name="a"}'
+    values: 160004x80
+  - series: 'patroni_postgres_server_version{job="drift",instance="b",scope="m",name="b"}'
+    values: 160006x80
+  - series: 'patroni_postgres_server_version{job="same",instance="a",scope="m",name="a"}'
+    values: 160006x80
+  - series: 'patroni_postgres_server_version{job="same",instance="b",scope="m",name="b"}'
+    values: 160006x80
+  - series: 'patroni_postgres_server_version{job="same",instance="stopped",scope="m",name="stopped"}'
+    values: 0x80
+  - series: 'patroni_postgres_server_version{job="alone",instance="a",scope="x",name="a"}'
+    values: 160004x80
+  - series: 'patroni_postgres_server_version{job="alone",instance="b",scope="y",name="b"}'
+    values: 160006x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="PatroniPostgresqlVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: CloudNativePG cluster
+  interval: 1m
+  input_series:
+  - series: 'cnpg_collector_postgres_version{job="drift",instance="c-1",cluster="c",full="16.1"}'
+    values: 16.1x80
+  - series: 'cnpg_collector_postgres_version{job="drift",instance="c-2",cluster="c",full="16.10"}'
+    values: 16.1x80
+  - series: 'cnpg_collector_postgres_version{job="same",instance="c-1",cluster="c",full="16.10"}'
+    values: 16.1x80
+  - series: 'cnpg_collector_postgres_version{job="same",instance="c-2",cluster="c",full="16.10"}'
+    values: 16.1x80
+  - series: 'cnpg_collector_postgres_version{job="alone",instance="x-1",cluster="x",full="15.8"}'
+    values: 15.8x80
+  - series: 'cnpg_collector_postgres_version{job="alone",instance="y-1",cluster="y",full="16.10"}'
+    values: 16.1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="CloudnativepgPostgresqlVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Redis replication
+  interval: 1m
+  input_series:
+  - series: 'redis_instance_info{job="drift",instance="a",redis_version="7.2.5",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift",instance="a"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="drift",instance="b",redis_version="7.4.1",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift",instance="b"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="drift-valkey",instance="a",redis_version="7.2.4",master_replid="r1",valkey_version="8.0.1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift-valkey",instance="a"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="drift-valkey",instance="b",redis_version="7.2.4",master_replid="r1",valkey_version="8.1.0"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift-valkey",instance="b"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="same",instance="a",redis_version="7.4.1",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="same",instance="a"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="same",instance="b",redis_version="7.4.1",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="same",instance="b"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="alone",instance="a",redis_version="7.2.5",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="alone",instance="a"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="alone",instance="b",redis_version="7.4.1",master_replid="r2"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="alone",instance="b"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="RedisReplicationVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+    - labels: '{job="drift-valkey"}'
+      value: 1
+- name: Redis Cluster
+  interval: 1m
+  input_series:
+  - series: 'redis_instance_info{job="drift",instance="a",redis_version="7.2.5",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift",instance="a"}'
+    values: 1x80
+  - series: 'redis_instance_info{job="drift",instance="b",redis_version="7.4.1",master_replid="r2"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="drift",instance="b"}'
+    values: 1x80
+  - series: 'redis_instance_info{job="same",instance="a",redis_version="7.4.1",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="same",instance="a"}'
+    values: 1x80
+  - series: 'redis_instance_info{job="same",instance="b",redis_version="7.4.1",master_replid="r2"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="same",instance="b"}'
+    values: 1x80
+  - series: 'redis_instance_info{job="same",instance="unrelated",redis_version="6.2.14",master_replid="r3"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="same",instance="unrelated"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="alone",instance="a",redis_version="7.2.5",master_replid="r1"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="alone",instance="a"}'
+    values: 0x80
+  - series: 'redis_instance_info{job="alone",instance="b",redis_version="7.4.1",master_replid="r2"}'
+    values: 1x80
+  - series: 'redis_cluster_enabled{job="alone",instance="b"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="RedisClusterVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: MongoDB replica set
+  interval: 1m
+  input_series:
+  - series: 'mongodb_version_info{job="drift",instance="a",edition="Community",mongodb="7.0.14",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_rs_myState{job="drift",instance="a",cl_id="c1",rs_nm="rs0",rs_state="c1"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="drift",instance="b",edition="Community",mongodb="8.0.4",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_rs_myState{job="drift",instance="b",cl_id="c1",rs_nm="rs0",rs_state="c1"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="same",instance="a",edition="Community",mongodb="8.0.4",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_rs_myState{job="same",instance="a",cl_id="c1",rs_nm="rs0",rs_state="c1"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="same",instance="b",edition="Community",mongodb="8.0.4",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_rs_myState{job="same",instance="b",cl_id="c1",rs_nm="rs0",rs_state="c1"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="same",instance="mongos",edition="Community",mongodb="7.0.14",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="alone",instance="a",edition="Community",mongodb="7.0.14",vendor="MongoDB"}'
+    values: 1x80
+  - series: 'mongodb_version_info{job="alone",instance="b",edition="Community",mongodb="8.0.4",vendor="MongoDB"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MongodbVersionMismatch(percona)",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: ClickHouse replicas
+  interval: 1m
+  input_series:
+  - series: 'ClickHouseMetrics_VersionInteger{job="drift",instance="a"}'
+    values: 25008001x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="drift",instance="a"}'
+    values: 1x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="drift",instance="b"}'
+    values: 25009002x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="drift",instance="b"}'
+    values: 1x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="same",instance="a"}'
+    values: 25009002x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="same",instance="a"}'
+    values: 1x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="same",instance="b"}'
+    values: 25009002x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="same",instance="b"}'
+    values: 1x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="same",instance="unrelated"}'
+    values: 24008001x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="same",instance="unrelated"}'
+    values: 0x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="alone",instance="a"}'
+    values: 25008001x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="alone",instance="a"}'
+    values: 0x80
+  - series: 'ClickHouseMetrics_VersionInteger{job="alone",instance="b"}'
+    values: 25009002x80
+  - series: 'ClickHouseMetrics_ZooKeeperSession{job="alone",instance="b"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ClickhouseVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: ZooKeeper ensemble
+  interval: 1m
+  input_series:
+  - series: 'zk_version{job="drift",instance="a",zk_host="a:2181",version="3.8.4"}'
+    values: 1x80
+  - series: 'zk_quorum_size{job="drift",instance="a",zk_host="a:2181"}'
+    values: 3x80
+  - series: 'zk_version{job="drift",instance="b",zk_host="b:2181",version="3.9.3"}'
+    values: 1x80
+  - series: 'zk_quorum_size{job="drift",instance="b",zk_host="b:2181"}'
+    values: 3x80
+  - series: 'zk_version{job="same",instance="a",zk_host="a:2181",version="3.9.3"}'
+    values: 1x80
+  - series: 'zk_quorum_size{job="same",instance="a",zk_host="a:2181"}'
+    values: 3x80
+  - series: 'zk_version{job="same",instance="b",zk_host="b:2181",version="3.9.3"}'
+    values: 1x80
+  - series: 'zk_quorum_size{job="same",instance="b",zk_host="b:2181"}'
+    values: 3x80
+  - series: 'zk_version{job="same",instance="unrelated",zk_host="unrelated:2181",version="3.7.2"}'
+    values: 1x80
+  - series: 'zk_version{job="alone",instance="a",zk_host="a:2181",version="3.8.4"}'
+    values: 1x80
+  - series: 'zk_version{job="alone",instance="b",zk_host="b:2181",version="3.9.3"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ZookeeperVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: NATS cluster
+  interval: 1m
+  input_series:
+  - series: 'gnatsd_varz_version{job="drift",instance="a",server_id="a",value="2.10.24"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="drift",instance="a",server_id="a"}'
+    values: 4x80
+  - series: 'gnatsd_varz_cluster_name{job="drift",instance="a",server_id="a",value="east"}'
+    values: 1x80
+  - series: 'gnatsd_varz_version{job="drift",instance="b",server_id="b",value="2.11.0"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="drift",instance="b",server_id="b"}'
+    values: 4x80
+  - series: 'gnatsd_varz_cluster_name{job="drift",instance="b",server_id="b",value="east"}'
+    values: 1x80
+  - series: 'gnatsd_varz_version{job="same",instance="a",server_id="a",value="2.11.0"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="same",instance="a",server_id="a"}'
+    values: 4x80
+  - series: 'gnatsd_varz_cluster_name{job="same",instance="a",server_id="a",value="east"}'
+    values: 1x80
+  - series: 'gnatsd_varz_version{job="same",instance="b",server_id="b",value="2.11.0"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="same",instance="b",server_id="b"}'
+    values: 4x80
+  - series: 'gnatsd_varz_cluster_name{job="same",instance="b",server_id="b",value="east"}'
+    values: 1x80
+  - series: 'gnatsd_varz_version{job="same",instance="unrelated",server_id="unrelated",value="2.9.0"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="same",instance="unrelated",server_id="unrelated"}'
+    values: 0x80
+  - series: 'gnatsd_varz_cluster_name{job="same",instance="unrelated",server_id="unrelated",value="east"}'
+    values: 1x80
+  - series: 'gnatsd_varz_version{job="alone",instance="a",server_id="a",value="2.10.24"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="alone",instance="a",server_id="a"}'
+    values: 0x80
+  - series: 'gnatsd_varz_version{job="alone",instance="b",server_id="b",value="2.11.0"}'
+    values: 1x80
+  - series: 'gnatsd_varz_routes{job="alone",instance="b",server_id="b"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job, nats_cluster) (ALERTS{alertname="NatsVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift",nats_cluster="east"}'
+      value: 1
+- name: HDFS DataNodes
+  interval: 1m
+  input_series:
+  - series: 'hadoop_namenode_distinctversioncount{job="drift",instance="nn",name="NameNodeInfo"}'
+    values: 2x80
+  - series: 'hadoop_namenode_distinctversioncount{job="same",instance="nn",name="NameNodeInfo"}'
+    values: 1x80
+  - series: 'hadoop_namenode_distinctversioncount{job="alone",instance="nn",name="NameNodeInfo"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="HadoopHdfsDatanodeVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Consul servers
+  interval: 1m
+  input_series:
+  - series: 'consul_serf_lan_member_info{job="drift",instance="e",member="a",role="consul",version="1.20.1"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="drift",instance="e",member="b",role="consul",version="1.21.0"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="same",instance="e",member="a",role="consul",version="1.21.0"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="same",instance="e",member="b",role="consul",version="1.21.0"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="same",instance="e",member="client",role="node",version="1.20.1"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="same",instance="e",member="failed",role="consul",version="1.19.0"}'
+    values: 4x80
+  - series: 'consul_serf_lan_member_info{job="alone",instance="x",member="x",role="consul",version="1.20.1"}'
+    values: 1x80
+  - series: 'consul_serf_lan_member_info{job="alone",instance="y",member="y",role="consul",version="1.21.0"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ConsulVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: etcd cluster
+  interval: 1m
+  input_series:
+  - series: 'etcd_server_version{job="drift",instance="a",server_version="3.5.17"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="a",Local="a",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="a",Local="a",Remote="1"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="a",Local="a",Remote="2"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="drift",instance="b",server_version="3.6.0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="b",Local="b",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="b",Local="b",Remote="1"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="drift",instance="b",Local="b",Remote="2"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="same",instance="a",server_version="3.6.0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="a",Local="a",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="a",Local="a",Remote="1"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="a",Local="a",Remote="2"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="same",instance="b",server_version="3.6.0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="b",Local="b",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="b",Local="b",Remote="1"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="b",Local="b",Remote="2"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="same",instance="unrelated",server_version="3.4.35"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="same",instance="unrelated",Local="unrelated",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="alone",instance="a",server_version="3.5.17"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="alone",instance="a",Local="a",Remote="0"}'
+    values: 1x80
+  - series: 'etcd_server_version{job="alone",instance="b",server_version="3.6.0"}'
+    values: 1x80
+  - series: 'etcd_network_known_peers{job="alone",instance="b",Local="b",Remote="0"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="EtcdVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Ceph daemons
+  interval: 1m
+  input_series:
+  - series: 'ceph_mon_metadata{job="drift",instance="mgr",ceph_daemon="mon.a",ceph_version="ceph version 19.2.1 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  - series: 'ceph_osd_metadata{job="drift",instance="mgr",ceph_daemon="osd.0",ceph_version="ceph version 19.2.0 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  - series: 'ceph_mon_metadata{job="same",instance="mgr",ceph_daemon="mon.a",ceph_version="ceph version 19.2.1 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  - series: 'ceph_osd_metadata{job="same",instance="mgr",ceph_daemon="osd.0",ceph_version="ceph version 19.2.1 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  - series: 'ceph_rgw_metadata{job="same",instance="mgr",ceph_daemon="rgw.a",ceph_version="19.2.1"}'
+    values: 1x80
+  - series: 'ceph_mds_metadata{job="same",instance="mgr",ceph_daemon="mds.a",ceph_version="unknown"}'
+    values: 1x80
+  - series: 'ceph_mon_metadata{job="alone",instance="x",ceph_daemon="mon.x",ceph_version="ceph version 18.2.4 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  - series: 'ceph_mon_metadata{job="alone",instance="y",ceph_daemon="mon.y",ceph_version="ceph version 19.2.1 (16063ff2022298c9300e49a547a16ffda59baf13) squid (stable)"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="CephDaemonVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: MinIO cluster
+  interval: 1m
+  input_series:
+  - series: 'minio_software_version_info{job="drift",instance="lb",server="m1",version="RELEASE.2025-04-22T22-12-26Z"}'
+    values: 0x80
+  - series: 'minio_software_version_info{job="drift",instance="lb",server="m2",version="RELEASE.2025-09-07T16-13-09Z"}'
+    values: 0x80
+  - series: 'minio_software_version_info{job="same",instance="lb",server="m1",version="RELEASE.2025-09-07T16-13-09Z"}'
+    values: 0x80
+  - series: 'minio_software_version_info{job="same",instance="lb",server="m2",version="RELEASE.2025-09-07T16-13-09Z"}'
+    values: 0x80
+  - series: 'minio_software_version_info{job="alone",instance="x",server="x",version="RELEASE.2025-04-22T22-12-26Z"}'
+    values: 0x80
+  - series: 'minio_software_version_info{job="alone",instance="y",server="y",version="RELEASE.2025-09-07T16-13-09Z"}'
+    values: 0x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MinioVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Thanos Receive hashring
+  interval: 1m
+  input_series:
+  - series: 'thanos_build_info{job="drift",instance="router",version="0.39.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="drift",instance="router"}'
+    values: 3x80
+  - series: 'thanos_receive_hashring_nodes{job="drift",instance="router",name="default"}'
+    values: 3x80
+  - series: 'thanos_build_info{job="drift",instance="ingestor",version="0.40.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="drift",instance="ingestor"}'
+    values: 1x80
+  - series: 'thanos_build_info{job="same",instance="a",version="0.40.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="same",instance="a"}'
+    values: 3x80
+  - series: 'thanos_receive_hashring_nodes{job="same",instance="a",name="default"}'
+    values: 3x80
+  - series: 'thanos_build_info{job="same",instance="b",version="0.40.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="same",instance="b"}'
+    values: 3x80
+  - series: 'thanos_receive_hashring_nodes{job="same",instance="b",name="default"}'
+    values: 3x80
+  - series: 'thanos_build_info{job="same",instance="query",version="0.39.0"}'
+    values: 1x80
+  - series: 'thanos_build_info{job="alone",instance="a",version="0.39.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="alone",instance="a"}'
+    values: 1x80
+  - series: 'thanos_receive_hashring_nodes{job="alone",instance="a",name="default"}'
+    values: 1x80
+  - series: 'thanos_build_info{job="alone",instance="b",version="0.40.0"}'
+    values: 1x80
+  - series: 'thanos_receive_replication_factor{job="alone",instance="b"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="ThanosReceiveVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Loki ring
+  interval: 1m
+  input_series:
+  - series: 'loki_build_info{job="drift",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="drift",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_ring_members{job="drift",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_build_info{job="drift",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="drift",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_ring_members{job="drift",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_build_info{job="same",instance="a",version="3.4.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="same",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_ring_members{job="same",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_build_info{job="same",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="same",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_ring_members{job="same",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'loki_build_info{job="alone",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="alone",instance="a",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="alone",instance="a",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  - series: 'loki_build_info{job="alone",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="alone",instance="b",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'loki_ring_members{job="alone",instance="b",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="LokiVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Tempo ring
+  interval: 1m
+  input_series:
+  - series: 'tempo_build_info{job="drift",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="drift",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_ring_members{job="drift",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_build_info{job="drift",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="drift",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_ring_members{job="drift",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_build_info{job="same",instance="a",version="3.4.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="same",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_ring_members{job="same",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_build_info{job="same",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="same",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_ring_members{job="same",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'tempo_build_info{job="alone",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="alone",instance="a",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="alone",instance="a",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  - series: 'tempo_build_info{job="alone",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="alone",instance="b",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'tempo_ring_members{job="alone",instance="b",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="TempoVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Mimir ring
+  interval: 1m
+  input_series:
+  - series: 'mimir_build_info{job="drift",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'cortex_ring_members{job="drift",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'mimir_build_info{job="drift",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'cortex_ring_members{job="drift",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'mimir_build_info{job="same",instance="a",version="3.4.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="a",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'cortex_ring_members{job="same",instance="a",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'mimir_build_info{job="same",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="b",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'cortex_ring_members{job="same",instance="b",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'mimir_build_info{job="alone",instance="a",version="3.3.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="a",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="a",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  - series: 'mimir_build_info{job="alone",instance="b",version="3.4.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="b",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="b",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="MimirVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
+- name: Cortex ring
+  interval: 1m
+  input_series:
+  - series: 'cortex_build_info{job="drift",instance="a",version="1.18.1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="a",name="ingester",state="ACTIVE",zone="z1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="a",name="ingester",state="ACTIVE",zone="z2"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="drift",instance="b",version="1.19.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="b",name="ingester",state="ACTIVE",zone="z1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="drift",instance="b",name="ingester",state="ACTIVE",zone="z2"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="same",instance="a",version="1.19.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="a",name="ingester",state="ACTIVE",zone="z1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="a",name="ingester",state="ACTIVE",zone="z2"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="same",instance="b",version="1.19.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="b",name="ingester",state="ACTIVE",zone="z1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="b",name="ingester",state="ACTIVE",zone="z2"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="alone",instance="a",version="1.18.1"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="a",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="a",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="alone",instance="b",version="1.19.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="b",name="ingester",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="alone",instance="b",name="distributor",state="ACTIVE"}'
+    values: 1x80
+  - series: 'cortex_build_info{job="same",instance="mimir",version="2.16.0"}'
+    values: 1x80
+  - series: 'cortex_ring_members{job="same",instance="mimir",name="ingester",state="ACTIVE"}'
+    values: 3x80
+  - series: 'cortex_ring_members{job="same",instance="mimir",name="distributor",state="ACTIVE"}'
+    values: 3x80
+  - series: 'mimir_build_info{job="same",instance="mimir",version="2.16.0"}'
+    values: 1x80
+  promql_expr_test:
+  - expr: count by (job) (ALERTS{alertname="CortexVersionMismatch",alertstate="firing"})
+    eval_time: 70m
+    exp_samples:
+    - labels: '{job="drift"}'
+      value: 1
