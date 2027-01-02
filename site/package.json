@@ -30,7 +30,7 @@
     "@types/js-yaml": "^4.0.0",
     "eslint": "^10.8.0",
     "eslint-plugin-astro": "^3.2.3",
-    "globals": "^17.7.0",
+    "globals": "^17.15.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.62.1"
   },
